@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 
 type StatusBadgeProps = {
   status: string;
@@ -48,7 +49,8 @@ const statusColorMap: Record<string, string> = {
 
 export function StatusBadge({ status }: StatusBadgeProps) {
   return (
-    <span
+    <Badge
+      variant="secondary"
       className={cn(
         "inline-flex items-center rounded-full px-2 py-1 text-xs font-medium",
         statusColorMap[status] ??
@@ -56,6 +58,6 @@ export function StatusBadge({ status }: StatusBadgeProps) {
       )}
     >
       {status.replaceAll("_", " ")}
-    </span>
+    </Badge>
   );
 }

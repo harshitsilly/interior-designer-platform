@@ -1,4 +1,4 @@
-# Interior Designer Platform - Phase 1 Architecture
+# Interior Designer Platform - Architecture (Phase 1 + Phase 2 Roadmap)
 
 ## 1) Recommended Technical Stack
 
@@ -117,7 +117,7 @@ erDiagram
 
 ## 4) High-Level API Surface (Phase 1)
 
-Base namespace: `/api/v1`
+Base namespace: `/api`
 
 ### Auth and session
 - `POST /auth/login`
@@ -167,6 +167,30 @@ Base namespace: `/api/v1`
 ### Feedback
 - `POST /projects/:projectId/feedback-requests`
 - `GET /projects/:projectId/feedback-requests`
+
+### Implemented route handlers (current codebase)
+- `GET /api/projects`
+- `POST /api/projects`
+- `PATCH /api/projects/:projectId`
+- `GET /api/estimates`
+- `POST /api/estimates`
+- `PATCH /api/estimates/:estimateId`
+- `GET /api/invoices`
+- `POST /api/invoices`
+- `PATCH /api/invoices/:invoiceId`
+- `GET /api/work-orders`
+- `POST /api/work-orders`
+- `GET /api/labor-assignments`
+- `POST /api/labor-assignments`
+- `GET /api/attendance`
+- `POST /api/attendance`
+- `GET /api/progress-updates`
+- `POST /api/progress-updates`
+- `GET /api/improvement-requests`
+- `POST /api/improvement-requests`
+- `PATCH /api/improvement-requests/:requestId`
+- `GET /api/auth/[...nextauth]`
+- `POST /api/auth/[...nextauth]`
 
 ### Cross-cutting behavior
 - Input schema validation on every write route (Zod)
@@ -267,3 +291,141 @@ Future addition only:
 - Vendor onboarding and role-specific authentication context
 - Purchase orders, material catalog, delivery tracking
 - Vendor invoice reconciliation against project procurement
+
+---
+
+## 9) Phase 2 Vendor Management Scope and Features (Roadmap Only)
+
+This section documents the planned vendor management MVP for Phase 2. It is a design and rollout plan only; these capabilities are **not implemented yet**.
+
+### In-scope MVP capabilities
+- Vendor master management (create, update, archive vendors)
+- Vendor assignment to projects
+- Vendor invoice intake, status tracking, and reconciliation metadata
+- Contractor-facing procurement dashboard views
+- Vendor-facing dashboard views for assignments and invoice submission state
+
+### Out-of-scope for Phase 2 MVP
+- Full purchase-order lifecycle automation
+- Inventory and warehouse management
+- Automated accounting export integrations
+- Advanced payment rails or bank settlement orchestration
+
+### Functional features
+- Vendor profile with contact details, service category, and tax metadata
+- Assignment lifecycle: `INVITED -> ACTIVE -> PAUSED -> COMPLETED`
+- Invoice lifecycle: `DRAFT -> SUBMITTED -> APPROVED -> REJECTED -> PAID`
+- Project-level vendor cost summaries and pending approval queues
+- Audit logging for assignment and invoice status transitions
+
+## 10) Data Model Extensions for Vendor Management
+
+Planned Prisma additions (Phase 2):
+
+### Enum extensions
+- Add `VENDOR` to `UserRole`
+- Add `VENDOR` to `ProjectRole`
+- Add new enums:
+  - `VendorAssignmentStatus` (`INVITED`, `ACTIVE`, `PAUSED`, `COMPLETED`, `CANCELLED`)
+  - `VendorInvoiceStatus` (`DRAFT`, `SUBMITTED`, `APPROVED`, `REJECTED`, `PAID`, `CANCELLED`)
+
+### New entities
+- `VendorProfile`
+  - `id`, `userId`, `organizationName`, `contactName`, `phone`, `email`, `address`, `taxId`, `serviceCategory`, `isActive`, timestamps
+  - 1:1 with `User` where role is `VENDOR`
+- `VendorAssignment`
+  - `id`, `projectId`, `vendorId`, `assignedById`, `scopeOfWork`, `startsOn`, `endsOn`, `status`, `notes`, timestamps
+  - Links vendor to project with lifecycle status
+- `VendorInvoice`
+  - `id`, `projectId`, `vendorAssignmentId`, `vendorId`, `invoiceNumber`, `amount`, `currency`, `status`, `submittedAt`, `approvedAt`, `paidAt`, `attachmentUrl`, `notes`, timestamps
+  - Tracks vendor billing and review status
+
+### Relationship map updates
+- `User (VENDOR)` 1:1 `VendorProfile`
+- `Project` 1:N `VendorAssignment`
+- `VendorProfile` 1:N `VendorAssignment`
+- `VendorAssignment` 1:N `VendorInvoice`
+- `Project` 1:N `VendorInvoice`
+
+### Indexing and integrity guidance
+- Unique: `VendorInvoice(invoiceNumber, vendorId)`
+- Index: `VendorAssignment(projectId, status)`
+- Index: `VendorInvoice(projectId, status)`
+- Index: `VendorInvoice(vendorId, createdAt)`
+- Guard: invoices must reference an assignment under the same project
+
+## 11) Phase 2 Vendor API Endpoints and UI Flows
+
+All routes below are planned for `/api/*` style alignment with current implementation conventions.
+
+### Planned API endpoints
+
+#### Vendor master
+- `GET /api/vendors` (Contractor)
+- `POST /api/vendors` (Contractor)
+- `PATCH /api/vendors/:vendorId` (Contractor)
+- `GET /api/vendors/:vendorId` (Contractor, Vendor self)
+
+#### Project vendor assignments
+- `GET /api/vendor-assignments?projectId=:projectId` (Contractor, Vendor scoped)
+- `POST /api/vendor-assignments` (Contractor)
+- `PATCH /api/vendor-assignments/:assignmentId` (Contractor)
+
+#### Vendor invoices
+- `GET /api/vendor-invoices?projectId=:projectId` (Contractor)
+- `GET /api/vendor-invoices?vendorId=:vendorId` (Vendor self, Contractor)
+- `POST /api/vendor-invoices` (Vendor)
+- `PATCH /api/vendor-invoices/:vendorInvoiceId` (Vendor draft edit, Contractor status decision)
+- `POST /api/vendor-invoices/:vendorInvoiceId/decision` (Contractor approve/reject)
+
+### Planned UI flows
+
+#### Contractor flow
+1. Navigate to vendor directory and create vendor profile.
+2. Assign vendor to project with scope and dates.
+3. Review submitted vendor invoices in project procurement queue.
+4. Approve/reject invoice and mark payment progression.
+
+#### Vendor flow
+1. Sign in and open vendor dashboard.
+2. Review active assignments and expected deliverables.
+3. Submit invoice with attachment for specific assignment.
+4. Track invoice state transitions and remarks.
+
+### Authorization model alignment
+- Continue using server-side guards from the existing API utility pattern.
+- Contractor remains owner/approver for project procurement decisions.
+- Vendor access is constrained to own profile, own assignments, own invoices.
+
+## 12) Phase 2 Implementation Timeline and Dependencies
+
+### Milestone plan (MVP)
+1. **Schema and role groundwork (Week 1)**
+   - Add `VENDOR` role and new vendor tables
+   - Create migrations and baseline indexes
+2. **Core vendor APIs (Week 2)**
+   - Vendor CRUD + assignment CRUD
+   - Validation and permission checks
+3. **Vendor invoice APIs (Week 3)**
+   - Invoice submit/list/update + decision endpoint
+   - Audit trail for invoice state transitions
+4. **Dashboard UI integration (Week 4)**
+   - Contractor vendor screens
+   - Vendor dashboard screens
+5. **Stabilization and rollout (Week 5)**
+   - QA, seed updates, docs refresh, release checklist
+
+### Dependencies
+- Existing authentication/session pipeline in `src/lib/auth.ts`
+- Existing role-gated dashboard routing conventions
+- Existing API utility helpers for authz + pagination + error handling
+- Prisma migration workflow and seeded bootstrap users
+- shadcn/ui component library and current dashboard layout primitives
+
+### Risks and mitigations
+- **Risk**: Role expansion impacts existing guards
+  - **Mitigation**: Centralize role constants and guard tests before rollout
+- **Risk**: Cross-project vendor data leakage
+  - **Mitigation**: Enforce project/org scoping in every query path
+- **Risk**: Invoice workflow ambiguity
+  - **Mitigation**: Keep explicit enum-driven status transitions and audit logs

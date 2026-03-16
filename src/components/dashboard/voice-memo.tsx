@@ -2,6 +2,8 @@
 
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { AudioPlayer } from "@/components/ui/audio-player";
+import { FileUpload } from "@/components/ui/file-upload";
 
 type VoiceMemoFieldProps = {
   value: string;
@@ -36,23 +38,11 @@ export function VoiceMemoField({
             onChange={(event) => onChange(event.target.value)}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const fileInput = document.createElement("input");
-                fileInput.type = "file";
-                fileInput.accept = "audio/*";
-                fileInput.onchange = () => {
-                  const nextFile = fileInput.files?.[0] ?? null;
-                  handleFileUpload(nextFile);
-                };
-                fileInput.click();
-              }}
-            >
-              Upload voice memo
-            </Button>
+            <FileUpload
+              accept="audio/*"
+              label="Upload voice memo"
+              onFileSelect={handleFileUpload}
+            />
             {value ? (
               <Button
                 type="button"
@@ -67,7 +57,7 @@ export function VoiceMemoField({
         </>
       ) : null}
       {value ? (
-        <audio src={value} controls className="w-full" />
+        <AudioPlayer src={value} className="w-full" />
       ) : (
         <p className="text-xs text-neutral-500">No voice memo attached</p>
       )}

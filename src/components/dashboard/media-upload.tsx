@@ -3,6 +3,7 @@
 import { useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FileUpload } from "@/components/ui/file-upload";
 import { Input } from "@/components/ui/input";
 
 type MediaUploadProps = {
@@ -37,30 +38,20 @@ export function MediaUpload({
             onChange={(event) => onChange(event.target.value)}
           />
           <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                const fileInput = document.createElement("input");
-                fileInput.type = "file";
-                fileInput.accept = "image/*,video/*";
-                fileInput.onchange = () => {
-                  const file = fileInput.files?.[0] ?? null;
-                  if (!file) return;
-                  const reader = new FileReader();
-                  reader.onload = () => {
-                    const next =
-                      typeof reader.result === "string" ? reader.result : "";
-                    onChange(next);
-                  };
-                  reader.readAsDataURL(file);
+            <FileUpload
+              accept="image/*,video/*"
+              label="Upload media"
+              onFileSelect={(file) => {
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = () => {
+                  const next =
+                    typeof reader.result === "string" ? reader.result : "";
+                  onChange(next);
                 };
-                fileInput.click();
+                reader.readAsDataURL(file);
               }}
-            >
-              Upload media
-            </Button>
+            />
             {value ? (
               <Button
                 type="button"

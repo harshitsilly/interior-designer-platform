@@ -2,8 +2,14 @@
 
 import { type FormEvent, type ReactNode, useState } from "react";
 
-import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 type FormDialogProps = {
   triggerLabel: string;
@@ -54,28 +60,39 @@ export function FormDialog({
       </Button>
       <Dialog
         open={open}
-        onClose={() => {
+        onOpenChange={(nextOpen) => {
+          if (nextOpen) {
+            setOpen(true);
+            return;
+          }
+
           if (!submitting) {
             setSubmitError(null);
             setOpen(false);
           }
         }}
-        title={title}
-        description={description}
       >
-        <form className="space-y-3" onSubmit={handleSubmit}>
-          {children}
-          {submitError ? (
-            <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
-              {submitError}
-            </p>
-          ) : null}
-          <div className="flex justify-end">
-            <Button type="submit" disabled={submitting}>
-              {submitting ? "Saving..." : submitLabel}
-            </Button>
-          </div>
-        </form>
+        <DialogContent className="max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+            {description ? (
+              <DialogDescription>{description}</DialogDescription>
+            ) : null}
+          </DialogHeader>
+          <form className="space-y-3" onSubmit={handleSubmit}>
+            {children}
+            {submitError ? (
+              <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300">
+                {submitError}
+              </p>
+            ) : null}
+            <div className="flex justify-end">
+              <Button type="submit" disabled={submitting}>
+                {submitting ? "Saving..." : submitLabel}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
       </Dialog>
     </>
   );
