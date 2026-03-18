@@ -79,6 +79,11 @@ type LaborAssignment = {
   status: (typeof LABOR_ASSIGNMENT_STATUSES)[number];
 };
 
+type LaborUser = {
+  id: string;
+  name: string;
+};
+
 type Attendance = {
   id: string;
   projectId: string;
@@ -237,6 +242,13 @@ export function EstimatesPage({ canMutate }: { canMutate: boolean }) {
   const query = useMemo(() => toQueryString({ status }), [status]);
   const { data, loading, error } = useList<Estimate>(`/api/estimates${query}`);
 
+  // Fetch projects for dropdown
+  const {
+    data: projects,
+    loading: projectsLoading,
+    error: projectsError,
+  } = useList<Project>("/api/projects");
+
   const [projectId, setProjectId] = useState("");
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
@@ -316,12 +328,26 @@ export function EstimatesPage({ canMutate }: { canMutate: boolean }) {
                   title="Create Estimate"
                   onSubmit={createEstimate}
                 >
-                  <Input
-                    placeholder="Project ID"
-                    value={projectId}
-                    onChange={(e) => setProjectId(e.target.value)}
-                    required
-                  />
+                  {projectsLoading ? (
+                    <p className="text-sm text-neutral-500">
+                      Loading projects...
+                    </p>
+                  ) : projectsError ? (
+                    <p className="text-sm text-red-600">{projectsError}</p>
+                  ) : (
+                    <Select
+                      value={projectId}
+                      onChange={(e) => setProjectId(e.target.value)}
+                      required
+                    >
+                      <option value="">Select Project</option>
+                      {projects.map((project) => (
+                        <option key={project.id} value={project.id}>
+                          {project.name}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
                   <Input
                     placeholder="Title"
                     value={title}
@@ -431,6 +457,13 @@ export function InvoicesPage({ canMutate }: { canMutate: boolean }) {
   const query = useMemo(() => toQueryString({ status }), [status]);
   const { data, loading, error } = useList<Invoice>(`/api/invoices${query}`);
 
+  // Fetch projects for dropdown
+  const {
+    data: projects,
+    loading: projectsLoading,
+    error: projectsError,
+  } = useList<Project>("/api/projects");
+
   const [projectId, setProjectId] = useState("");
   const [estimateId, setEstimateId] = useState("");
   const [editId, setEditId] = useState("");
@@ -513,12 +546,26 @@ export function InvoicesPage({ canMutate }: { canMutate: boolean }) {
                   title="Create Invoice"
                   onSubmit={createInvoice}
                 >
-                  <Input
-                    placeholder="Project ID"
-                    value={projectId}
-                    onChange={(e) => setProjectId(e.target.value)}
-                    required
-                  />
+                  {projectsLoading ? (
+                    <p className="text-sm text-neutral-500">
+                      Loading projects...
+                    </p>
+                  ) : projectsError ? (
+                    <p className="text-sm text-red-600">{projectsError}</p>
+                  ) : (
+                    <Select
+                      value={projectId}
+                      onChange={(e) => setProjectId(e.target.value)}
+                      required
+                    >
+                      <option value="">Select Project</option>
+                      {projects.map((project) => (
+                        <option key={project.id} value={project.id}>
+                          {project.name}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
                   <Input
                     placeholder="Estimate ID (optional)"
                     value={estimateId}
@@ -646,6 +693,13 @@ export function WorkOrdersPage({
     `/api/work-orders${query}`,
   );
 
+  // Fetch projects for dropdown
+  const {
+    data: projects,
+    loading: projectsLoading,
+    error: projectsError,
+  } = useList<Project>("/api/projects");
+
   const [projectId, setProjectId] = useState("");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -697,12 +751,26 @@ export function WorkOrdersPage({
                 title="Create Work Order"
                 onSubmit={createWorkOrder}
               >
-                <Input
-                  placeholder="Project ID"
-                  value={projectId}
-                  onChange={(e) => setProjectId(e.target.value)}
-                  required
-                />
+                {projectsLoading ? (
+                  <p className="text-sm text-neutral-500">
+                    Loading projects...
+                  </p>
+                ) : projectsError ? (
+                  <p className="text-sm text-red-600">{projectsError}</p>
+                ) : (
+                  <Select
+                    value={projectId}
+                    onChange={(e) => setProjectId(e.target.value)}
+                    required
+                  >
+                    <option value="">Select Project</option>
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
                 <Input
                   placeholder="Title"
                   value={title}
@@ -776,6 +844,18 @@ export function LaborAssignmentsPage() {
     `/api/labor-assignments${query}`,
   );
 
+  // Fetch projects and labor users for dropdowns
+  const {
+    data: projects,
+    loading: projectsLoading,
+    error: projectsError,
+  } = useList<Project>("/api/projects");
+  const {
+    data: laborUsers,
+    loading: laborLoading,
+    error: laborError,
+  } = useList<LaborUser>("/api/labor?role=LABOR");
+
   const [projectId, setProjectId] = useState("");
   const [workOrderId, setWorkOrderId] = useState("");
   const [laborUserId, setLaborUserId] = useState("");
@@ -828,23 +908,49 @@ export function LaborAssignmentsPage() {
               title="Create Labor Assignment"
               onSubmit={createAssignment}
             >
-              <Input
-                placeholder="Project ID"
-                value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
-                required
-              />
+              {projectsLoading ? (
+                <p className="text-sm text-neutral-500">Loading projects...</p>
+              ) : projectsError ? (
+                <p className="text-sm text-red-600">{projectsError}</p>
+              ) : (
+                <Select
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  required
+                >
+                  <option value="">Select Project</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <Input
                 placeholder="Work Order ID (optional)"
                 value={workOrderId}
                 onChange={(e) => setWorkOrderId(e.target.value)}
               />
-              <Input
-                placeholder="Labor User ID"
-                value={laborUserId}
-                onChange={(e) => setLaborUserId(e.target.value)}
-                required
-              />
+              {laborLoading ? (
+                <p className="text-sm text-neutral-500">
+                  Loading labor users...
+                </p>
+              ) : laborError ? (
+                <p className="text-sm text-red-600">{laborError}</p>
+              ) : (
+                <Select
+                  value={laborUserId}
+                  onChange={(e) => setLaborUserId(e.target.value)}
+                  required
+                >
+                  <option value="">Select Labor User</option>
+                  {laborUsers.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <Textarea
                 placeholder="Notes"
                 value={notes}
@@ -908,6 +1014,18 @@ export function AttendancePage({
     `/api/attendance${query}`,
   );
 
+  // Fetch projects and labor users for dropdowns
+  const {
+    data: projects,
+    loading: projectsLoading,
+    error: projectsError,
+  } = useList<Project>("/api/projects");
+  const {
+    data: laborUsers,
+    loading: laborLoading,
+    error: laborError,
+  } = useList<LaborUser>("/api/labor?role=LABOR");
+
   const [projectId, setProjectId] = useState("");
   const [laborUserId, setLaborUserId] = useState("");
   const [date, setDate] = useState("");
@@ -964,18 +1082,44 @@ export function AttendancePage({
               title="Attendance Entry"
               onSubmit={markAttendance}
             >
-              <Input
-                placeholder="Project ID"
-                value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
-                required
-              />
-              <Input
-                placeholder="Labor User ID"
-                value={laborUserId}
-                onChange={(e) => setLaborUserId(e.target.value)}
-                required
-              />
+              {projectsLoading ? (
+                <p className="text-sm text-neutral-500">Loading projects...</p>
+              ) : projectsError ? (
+                <p className="text-sm text-red-600">{projectsError}</p>
+              ) : (
+                <Select
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  required
+                >
+                  <option value="">Select Project</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+              {laborLoading ? (
+                <p className="text-sm text-neutral-500">
+                  Loading labor users...
+                </p>
+              ) : laborError ? (
+                <p className="text-sm text-red-600">{laborError}</p>
+              ) : (
+                <Select
+                  value={laborUserId}
+                  onChange={(e) => setLaborUserId(e.target.value)}
+                  required
+                >
+                  <option value="">Select Labor User</option>
+                  {laborUsers.map((user) => (
+                    <option key={user.id} value={user.id}>
+                      {user.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <Input
                 placeholder="Date"
                 type="date"
@@ -1048,6 +1192,13 @@ export function ProgressUpdatesPage({ canCreate }: { canCreate: boolean }) {
     "/api/progress-updates",
   );
 
+  // Fetch projects for dropdown
+  const {
+    data: projects,
+    loading: projectsLoading,
+    error: projectsError,
+  } = useList<Project>("/api/projects");
+
   const [projectId, setProjectId] = useState("");
   const [workOrderId, setWorkOrderId] = useState("");
   const [message, setMessage] = useState("");
@@ -1102,12 +1253,24 @@ export function ProgressUpdatesPage({ canCreate }: { canCreate: boolean }) {
               title="Create Progress Update"
               onSubmit={createProgress}
             >
-              <Input
-                placeholder="Project ID"
-                value={projectId}
-                onChange={(e) => setProjectId(e.target.value)}
-                required
-              />
+              {projectsLoading ? (
+                <p className="text-sm text-neutral-500">Loading projects...</p>
+              ) : projectsError ? (
+                <p className="text-sm text-red-600">{projectsError}</p>
+              ) : (
+                <Select
+                  value={projectId}
+                  onChange={(e) => setProjectId(e.target.value)}
+                  required
+                >
+                  <option value="">Select Project</option>
+                  {projects.map((project) => (
+                    <option key={project.id} value={project.id}>
+                      {project.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
               <Input
                 placeholder="Work Order ID (optional)"
                 value={workOrderId}
@@ -1175,6 +1338,13 @@ export function ImprovementRequestsPage({
   const { data, loading, error } = useList<ImprovementRequest>(
     `/api/improvement-requests${query}`,
   );
+
+  // Fetch projects for dropdown
+  const {
+    data: projects,
+    loading: projectsLoading,
+    error: projectsError,
+  } = useList<Project>("/api/projects");
 
   const [projectId, setProjectId] = useState("");
   const [title, setTitle] = useState("");
@@ -1250,12 +1420,26 @@ export function ImprovementRequestsPage({
                 title="Create Improvement Request"
                 onSubmit={createRequest}
               >
-                <Input
-                  placeholder="Project ID"
-                  value={projectId}
-                  onChange={(e) => setProjectId(e.target.value)}
-                  required
-                />
+                {projectsLoading ? (
+                  <p className="text-sm text-neutral-500">
+                    Loading projects...
+                  </p>
+                ) : projectsError ? (
+                  <p className="text-sm text-red-600">{projectsError}</p>
+                ) : (
+                  <Select
+                    value={projectId}
+                    onChange={(e) => setProjectId(e.target.value)}
+                    required
+                  >
+                    <option value="">Select Project</option>
+                    {projects.map((project) => (
+                      <option key={project.id} value={project.id}>
+                        {project.name}
+                      </option>
+                    ))}
+                  </Select>
+                )}
                 <Input
                   placeholder="Title"
                   value={title}

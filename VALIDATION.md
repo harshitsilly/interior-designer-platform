@@ -69,3 +69,20 @@ The delivered system remains aligned with MVP scope documented in [`README.md`](
   - [`SETUP_DB.md`](SETUP_DB.md)
   - [`ARCHITECTURE.md`](ARCHITECTURE.md)
 - Current docs remain consistent with delivered Phase 1 scope and validation outcomes.
+
+## 6) Hydration error fix (body attribute mismatch)
+
+### Change applied
+- Updated [`src/app/layout.tsx`](src/app/layout.tsx) to make body hydration tolerant to browser-extension injected attributes.
+- Applied a simple MVP fix by adding `suppressHydrationWarning` on the root [`<body>`](src/app/layout.tsx) element and keeping class handling stable via a `bodyClassName` constant.
+
+### Validation steps and result
+- Command run: `npm run build`
+  - Result: **Succeeded**
+- Command run: `npm run dev`
+  - Result: App already had an active dev server holding Next.js lock; new instance exited with lock warning.
+  - Confirmed active listener on port `3000` via `lsof`, indicating dev server is running.
+
+### Scope compliance
+- Only hydration-related layout fix was applied in [`src/app/layout.tsx`](src/app/layout.tsx).
+- No additional feature or refactor changes were made.

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { AudioPlayer } from "@/components/ui/audio-player";
@@ -16,14 +17,34 @@ export function VoiceMemoField({
   onChange,
   canEdit = true,
 }: VoiceMemoFieldProps) {
-  function handleFileUpload(file: File | null) {
+  const [uploading, setUploading] = useState(false);
+
+  async function handleFileUpload(file: File | null) {
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const next = typeof reader.result === "string" ? reader.result : "";
-      onChange(next);
-    };
-    reader.readAsDataURL(file);
+
+    setUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("bucket", "voice-memos");
+
+      const response = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to upload file");
+      }
+
+      const data = await response.json();
+      onChange(data.url);
+    } catch (error) {
+      console.error("Upload error:", error);
+      alert("Failed to upload voice memo. Please try again.");
+    } finally {
+      setUploading(false);
+    }
   }
 
   return (
@@ -40,8 +61,9 @@ export function VoiceMemoField({
           <div className="flex flex-wrap items-center gap-2">
             <FileUpload
               accept="audio/*"
-              label="Upload voice memo"
+              label={uploading ? "Uploading..." : "Upload voice memo"}
               onFileSelect={handleFileUpload}
+              disabled={uploading}
             />
             {value ? (
               <Button

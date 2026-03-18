@@ -9,6 +9,11 @@ type RoleFrameProps = {
 };
 
 export function RoleFrame({ role, children }: RoleFrameProps) {
+  // For labor users, don't show the sidebar/dashboard
+  if (role === "LABOR") {
+    return <>{children}</>;
+  }
+
   return (
     <main className="min-h-screen bg-neutral-50 p-4 dark:bg-neutral-950 md:p-6">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 md:flex-row md:gap-6">

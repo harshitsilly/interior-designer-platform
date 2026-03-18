@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import { WorkerHome } from "@/components/dashboard/worker-home";
 
-export default function LaborIndexPage() {
-  redirect("/labor/attendance");
+export default function LaborPage() {
+  return <WorkerHome />;
 }

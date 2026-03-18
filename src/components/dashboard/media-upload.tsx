@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useState, useMemo } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FileUpload } from "@/components/ui/file-upload";
@@ -11,6 +11,7 @@ type MediaUploadProps = {
   onChange: (value: string) => void;
   label?: string;
   canEdit?: boolean;
+  bucket?: string;
 };
 
 export function MediaUpload({
@@ -18,7 +19,9 @@ export function MediaUpload({
   onChange,
   label = "Media URL",
   canEdit = true,
+  bucket = "progress-photos",
 }: MediaUploadProps) {
+  const [uploading, setUploading] = useState(false);
   const previewType = useMemo(() => {
     const lower = value.toLowerCase();
     if (/\.(png|jpg|jpeg|gif|webp|svg)$/.test(lower)) return "image";
@@ -40,17 +43,34 @@ export function MediaUpload({
           <div className="flex flex-wrap items-center gap-2">
             <FileUpload
               accept="image/*,video/*"
-              label="Upload media"
-              onFileSelect={(file) => {
+              label={uploading ? "Uploading..." : "Upload media"}
+              onFileSelect={async (file) => {
                 if (!file) return;
-                const reader = new FileReader();
-                reader.onload = () => {
-                  const next =
-                    typeof reader.result === "string" ? reader.result : "";
-                  onChange(next);
-                };
-                reader.readAsDataURL(file);
+                setUploading(true);
+                try {
+                  const formData = new FormData();
+                  formData.append("file", file);
+                  formData.append("bucket", bucket);
+
+                  const response = await fetch("/api/upload", {
+                    method: "POST",
+                    body: formData,
+                  });
+
+                  if (!response.ok) {
+                    throw new Error("Failed to upload file");
+                  }
+
+                  const data = await response.json();
+                  onChange(data.url);
+                } catch (error) {
+                  console.error("Upload error:", error);
+                  alert("Failed to upload file. Please try again.");
+                } finally {
+                  setUploading(false);
+                }
               }}
+              disabled={uploading}
             />
             {value ? (
               <Button

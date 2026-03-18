@@ -1,26 +1,30 @@
 # Database Setup (Prisma + NextAuth)
 
-## 1) Required environment variables
+## 1) Environment contract (`.env.local`)
 
-Create a local env file:
+Create local env file:
 
 ```bash
 cp .env.example .env.local
 ```
 
-Set at least:
+### Required auth + database variables
 
-- `DATABASE_URL` – PostgreSQL connection string
-- `NEXTAUTH_SECRET` – long random secret string
-- `NEXTAUTH_URL` – app base URL (local: `http://localhost:3000`)
+- `DATABASE_URL` – PostgreSQL connection string.
+- `NEXTAUTH_SECRET` – long random secret used to sign session/JWT.
+- `NEXTAUTH_URL` – base app URL (local: `http://localhost:3000`).
 
-Optional local bootstrap variables (for initial API testing without login UI):
+### Optional bootstrap/mock session variables
 
-- `ALLOW_MOCK_SESSION=true`
-- `MOCK_USER_ID=<existing-user-id>`
-- `MOCK_USER_NAME=<name>`
-- `MOCK_USER_EMAIL=<email>`
-- `MOCK_USER_ROLE=CONTRACTOR`
+These are only for local/dev fallback when no NextAuth session is present:
+
+- `ALLOW_MOCK_SESSION=true|false` (default: disabled)
+- `MOCK_USER_ID` (default fallback: `bootstrap-contractor`)
+- `MOCK_USER_NAME` (default fallback: `Bootstrap User`)
+- `MOCK_USER_EMAIL` (default fallback: `bootstrap@local.dev`)
+- `MOCK_USER_ROLE=CONTRACTOR|LABOR|USER` (invalid/missing falls back to `CONTRACTOR`)
+
+When `ALLOW_MOCK_SESSION=true`, server auth helpers can return a synthetic user from the above env contract.
 
 ## 2) Prisma generate + migrate
 
@@ -37,33 +41,36 @@ If migrations already exist in your branch, use:
 npx prisma migrate dev
 ```
 
-## 3) Seed the first contractor user
+## 3) Seed deterministic role users
 
-Passwords are validated against `passwordHash` using bcrypt. Generate a hash first:
+Use the project seed script to create/update three deterministic users (upsert by email):
 
 ```bash
-npx node -e "const b=require('bcryptjs'); b.hash('ChangeMe123!',10).then(h=>console.log(h));"
+npm run prisma:seed
 ```
 
-Use the output hash in SQL:
+Seeded users:
 
-```sql
-INSERT INTO "User" ("id", "name", "email", "passwordHash", "role", "createdAt", "updatedAt")
-VALUES (
-  'bootstrap-contractor',
-  'Bootstrap Contractor',
-  'contractor@local.dev',
-  '$2a$10$REPLACE_WITH_GENERATED_HASH',
-  'CONTRACTOR',
-  NOW(),
-  NOW()
-)
-ON CONFLICT ("email") DO NOTHING;
-```
+1. Contractor
+   - `contractor@local.dev`
+   - Password: `Contractor123!`
+2. Labor
+   - `labor@local.dev`
+   - Password: `Labor123!`
+3. User
+   - `user@local.dev`
+   - Password: `User123!`
 
-You can run this SQL via `psql` or Prisma Studio-connected database client.
+The seed stores deterministic bcrypt hashes in `passwordHash` and can be run repeatedly.
 
-## 4) Local run sequence
+## 4) Session diagnostics endpoint
+
+For identity verification in local testing:
+
+- `GET /api/auth/session` → raw NextAuth session payload
+- `GET /api/auth/session-diagnostics` → auth source (`nextauth|mock|none`), effective user, and bootstrap env visibility
+
+## 5) Local run sequence
 
 1. Start PostgreSQL and ensure `DATABASE_URL` works.
 2. Generate Prisma client:
@@ -74,7 +81,10 @@ You can run this SQL via `psql` or Prisma Studio-connected database client.
    ```bash
    npm run prisma:migrate:dev
    ```
-4. Seed first contractor user (SQL above).
+4. Seed role users:
+   ```bash
+   npm run prisma:seed
+   ```
 5. Run app:
    ```bash
    npm run dev
@@ -83,4 +93,3 @@ You can run this SQL via `psql` or Prisma Studio-connected database client.
    ```bash
    npm run prisma:studio
    ```
-

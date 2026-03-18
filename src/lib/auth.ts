@@ -14,6 +14,19 @@ type BootstrapSessionUser = {
   role: AppUserRole;
 };
 
+export type SessionDiagnostics = {
+  authenticated: boolean;
+  source: "nextauth" | "mock" | "none";
+  user: BootstrapSessionUser | null;
+  allowMockSession: boolean;
+  bootstrapEnv: {
+    MOCK_USER_ID: string | null;
+    MOCK_USER_NAME: string | null;
+    MOCK_USER_EMAIL: string | null;
+    MOCK_USER_ROLE: string | null;
+  };
+};
+
 function parseBootstrapRole(value: string | null | undefined): AppUserRole {
   if (!value) return "CONTRACTOR";
 
@@ -108,4 +121,62 @@ export async function getAuthSession() {
   }
 
   return null;
+}
+
+export async function getSessionDiagnostics(): Promise<SessionDiagnostics> {
+  const session = await getServerSession(authOptions);
+  const allowMockSession = process.env.ALLOW_MOCK_SESSION === "true";
+
+  if (session?.user?.id && session.user.role) {
+    return {
+      authenticated: true,
+      source: "nextauth",
+      user: {
+        id: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        role: session.user.role,
+      },
+      allowMockSession,
+      bootstrapEnv: {
+        MOCK_USER_ID: process.env.MOCK_USER_ID ?? null,
+        MOCK_USER_NAME: process.env.MOCK_USER_NAME ?? null,
+        MOCK_USER_EMAIL: process.env.MOCK_USER_EMAIL ?? null,
+        MOCK_USER_ROLE: process.env.MOCK_USER_ROLE ?? null,
+      },
+    };
+  }
+
+  if (allowMockSession) {
+    return {
+      authenticated: true,
+      source: "mock",
+      user: {
+        id: process.env.MOCK_USER_ID ?? "bootstrap-contractor",
+        name: process.env.MOCK_USER_NAME ?? "Bootstrap User",
+        email: process.env.MOCK_USER_EMAIL ?? "bootstrap@local.dev",
+        role: parseBootstrapRole(process.env.MOCK_USER_ROLE),
+      },
+      allowMockSession,
+      bootstrapEnv: {
+        MOCK_USER_ID: process.env.MOCK_USER_ID ?? null,
+        MOCK_USER_NAME: process.env.MOCK_USER_NAME ?? null,
+        MOCK_USER_EMAIL: process.env.MOCK_USER_EMAIL ?? null,
+        MOCK_USER_ROLE: process.env.MOCK_USER_ROLE ?? null,
+      },
+    };
+  }
+
+  return {
+    authenticated: false,
+    source: "none",
+    user: null,
+    allowMockSession,
+    bootstrapEnv: {
+      MOCK_USER_ID: process.env.MOCK_USER_ID ?? null,
+      MOCK_USER_NAME: process.env.MOCK_USER_NAME ?? null,
+      MOCK_USER_EMAIL: process.env.MOCK_USER_EMAIL ?? null,
+      MOCK_USER_ROLE: process.env.MOCK_USER_ROLE ?? null,
+    },
+  };
 }
