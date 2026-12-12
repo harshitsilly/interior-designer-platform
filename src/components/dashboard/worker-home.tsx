@@ -1048,6 +1048,7 @@ export function WorkerHome() {
                         audioRef.current.pause();
                         setIsPlaying(false);
                       }
+                      if (!selectedWorkOrder.voiceMemoUrl) return;
                       const audio = new Audio(selectedWorkOrder.voiceMemoUrl);
                       audioRef.current = audio;
                       audio.play();
