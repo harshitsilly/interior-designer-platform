@@ -1,0 +1,22 @@
+<svg width="240" height="180" viewBox="0 0 240 180" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="240" height="180" rx="12" fill="url(#paint0_linear)"/>
+  <defs>
+    <linearGradient id="paint0_linear" x1="0" y1="0" x2="240" y2="180">
+      <stop stop-color="#F8F4E3"/>
+      <stop offset="1" stop-color="#E8E2D0"/>
+    </linearGradient>
+  </defs>
+  <!-- Sofa -->
+  <path d="M40 120H200C208 120 214 114 214 106V80H26V106C26 114 32 120 40 120Z" fill="#8B4513"/>
+  <path d="M40 80H200V60H40V80Z" fill="#8B4513"/>
+  <!-- Lamp -->
+  <circle cx="120" cy="40" r="12" fill="#FFD700"/>
+  <rect x="115" y="52" width="10" height="20" fill="#8B4513"/>
+  <!-- Coffee table -->
+  <rect x="80" y="100" width="80" height="20" rx="4" fill="#DEB887"/>
+  <!-- Rug -->
+  <path d="M60 120H180C188 120 194 114 194 106V80H86V106C86 114 92 120 60 120Z" fill="#D2B48C" opacity="0.3"/>
+  <!-- Wall decor -->
+  <rect x="60" y="20" width="120" height="30" rx="4" fill="#CD853F"/>
+  <circle cx="120" cy="35" r="8" fill="#FFFFFF"/>
+</svg>

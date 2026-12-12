@@ -7,7 +7,7 @@ export default function ContractorProjectsPage() {
   return (
     <div className="space-y-3">
       <RefreshButton />
-      <ProjectsOverviewPage />
+      <ProjectsOverviewPage canMutate />
     </div>
   );
 }

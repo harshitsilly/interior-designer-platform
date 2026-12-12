@@ -7,7 +7,7 @@ export default function LaborWorkOrdersPage() {
   return (
     <div className="space-y-3">
       <RefreshButton />
-      <WorkOrdersPage canMutate={false} voiceReadOnly />
+      <WorkOrdersPage canMutate={false} />
     </div>
   );
 }

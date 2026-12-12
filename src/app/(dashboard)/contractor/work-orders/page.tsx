@@ -9,7 +9,7 @@ export default function ContractorWorkOrdersPage() {
     <div className="space-y-3">
       <RefreshButton />
       <ContractorControls />
-      <WorkOrdersPage canMutate voiceReadOnly={false} />
+      <WorkOrdersPage canMutate />
     </div>
   );
 }

@@ -4,7 +4,6 @@ import {
   createContext,
   useContext,
   useState,
-  useEffect,
   type ReactNode,
 } from "react";
 import { type Language, t as translate } from "@/lib/translations";
@@ -20,14 +19,11 @@ const LanguageContext = createContext<LanguageContextType | undefined>(
 );
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>("en");
-
-  useEffect(() => {
-    const saved = localStorage.getItem("worker-language");
-    if (saved === "en" || saved === "hi") {
-      setLanguageState(saved);
-    }
-  }, []);
+  const [language, setLanguageState] = useState<Language>(() => {
+    if (typeof window === "undefined") return "en";
+    const saved = window.localStorage.getItem("worker-language");
+    return saved === "en" || saved === "hi" ? saved : "en";
+  });
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);
