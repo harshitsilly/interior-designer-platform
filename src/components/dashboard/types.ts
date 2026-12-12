@@ -2,6 +2,18 @@ import { type AppUserRole } from "@/lib/auth";
 
 export type DashboardRole = AppUserRole;
 
+export const PROJECT_SECTIONS = [
+  { id: "project-dashboard", label: "Overview" },
+  { id: "progress-updates", label: "Site updates" },
+  { id: "work-orders", label: "Work orders" },
+] as const;
+
+export type ProjectSection = (typeof PROJECT_SECTIONS)[number]["id"];
+
+export function getProjectSectionFromSegment(segment: string) {
+  return PROJECT_SECTIONS.find(({ id }) => id === segment)?.id;
+}
+
 export const PROJECT_STATUSES = [
   "PLANNING",
   "ACTIVE",
@@ -56,6 +68,7 @@ export type DashboardNavItem = {
 
 export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
   CONTRACTOR: [
+    { label: "Site dashboard", href: "/contractor" },
     { label: "Projects", href: "/contractor/projects" },
     { label: "Estimates", href: "/contractor/estimates" },
     { label: "Invoices", href: "/contractor/invoices" },

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -192,7 +193,7 @@ function throwIf(condition: boolean, message: string) {
   if (condition) throw new Error(message);
 }
 
-export function ProjectsOverviewPage() {
+export function ProjectsOverviewPage({ canMutate = false }: { canMutate?: boolean } = {}) {
   const [status, setStatus] = useState("");
   const query = useMemo(() => toQueryString({ status }), [status]);
   const { data, loading, error } = useList<Project>(`/api/projects${query}`);
@@ -222,7 +223,12 @@ export function ProjectsOverviewPage() {
                 className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <p className="font-medium">{project.name}</p>
+                  <Link
+                    className="font-medium underline"
+                    href={`/${canMutate ? "contractor" : "user"}/projects/${encodeURIComponent(project.id)}`}
+                  >
+                    {project.name}
+                  </Link>
                   <StatusBadge status={project.status} />
                 </div>
                 <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
