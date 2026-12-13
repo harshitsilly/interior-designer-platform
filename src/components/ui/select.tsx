@@ -46,6 +46,8 @@ function Select({
   );
 
   if (optionChildren.length > 0) {
+    const placeholder = optionChildren.find((o) => o.props.value === "")?.props
+      .children;
     return (
       <SelectPrimitive.Root
         data-slot="select"
@@ -53,17 +55,19 @@ function Select({
         {...props}
       >
         <SelectTrigger className={className}>
-          <SelectValue />
+          <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
-          {optionChildren.map((option) => (
-            <SelectItem
-              key={`${String(option.props.value)}-${String(option.key ?? "")}`}
-              value={String(option.props.value ?? "")}
-            >
-              {option.props.children}
-            </SelectItem>
-          ))}
+          {optionChildren
+            .filter((o) => o.props.value)
+            .map((option) => (
+              <SelectItem
+                key={`${String(option.props.value)}-${String(option.key ?? "")}`}
+                value={String(option.props.value ?? "")}
+              >
+                {option.props.children}
+              </SelectItem>
+            ))}
         </SelectContent>
       </SelectPrimitive.Root>
     );

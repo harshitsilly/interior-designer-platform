@@ -4,6 +4,7 @@ import {
   createContext,
   useContext,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { type Language, t as translate } from "@/lib/translations";
@@ -19,17 +20,10 @@ const LanguageContext = createContext<LanguageContextType | undefined>(
 );
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(() => {
-    if (typeof window === "undefined") return "en";
-    const saved = window.localStorage.getItem("worker-language");
-    return saved === "en" || saved === "hi" ? saved : "en";
-  });
-
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang);
-    localStorage.setItem("worker-language", lang);
-  };
-
+  const [choice,setChoice]=useState<Language|null>(null)
+  const saved=useSyncExternalStore(()=>()=>{},()=>window.localStorage.getItem("worker-language"),()=>null)
+  const language=choice??(saved==="en"?"en":"hi")
+  function setLanguage(lang:Language){setChoice(lang);localStorage.setItem("worker-language",lang)}
   const t = (
     key: keyof typeof import("@/lib/translations").translations.en,
   ): string => {

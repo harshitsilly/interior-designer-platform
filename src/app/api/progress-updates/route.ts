@@ -42,9 +42,29 @@ export async function GET(request: NextRequest) {
 
     const { skip, take, page, limit } = parsePagination(request);
 
+    const user = sessionResult.user;
+    if (user.role === "USER") {
+      const items = await prisma.progressUpdate.findMany({
+        where: {
+          project: { clientUserId: user.id },
+          id: { startsWith: "daily-" },
+          projectId: query.projectId,
+          workOrderId: query.workOrderId,
+        },
+        select: { id: true, message: true, projectId: true, createdAt: true },
+        skip,
+        take,
+        orderBy: { createdAt: "desc" },
+      });
+      return jsonOk({ items, page, limit });
+    }
     const progressUpdates = await prisma.progressUpdate.findMany({
       where: {
-        project: projectVisibilityWhere(sessionResult.user),
+        project: projectVisibilityWhere(user),
+        OR: [
+          { NOT: { id: { startsWith: "issue-" } } },
+          { project: { contractorId: user.id } },
+        ],
         ...(query.projectId ? { projectId: query.projectId } : {}),
         ...(query.workOrderId ? { workOrderId: query.workOrderId } : {}),
       },

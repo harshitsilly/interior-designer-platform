@@ -209,24 +209,6 @@ export function WorkerEndDay() {
       setAttendance(data);
       setSuccess(checkOut ? t("attendanceUpdated") : t("workStarted"));
 
-      // If checking out, also complete the work order
-      if (checkOut && selectedWorkOrder) {
-        await fetch(`/api/work-orders/${selectedWorkOrder}`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ status: "DONE" }),
-        });
-
-        // Update labor assignment
-        await fetch("/api/labor-assignments", {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            workOrderId: selectedWorkOrder,
-            status: "COMPLETED",
-          }),
-        });
-      }
     } catch (err) {
       console.error("Error marking attendance:", err);
       setError(t("errorOccurred"));
@@ -250,10 +232,10 @@ export function WorkerEndDay() {
         await submitProgressUpdate();
       }
 
-      // Mark checkout and complete work
+      // Mark checkout only
       await markAttendance(true);
 
-      setSuccess(t("workCompleted"));
+      setSuccess(t("attendanceUpdated"));
       router.push("/labor");
     } catch (err) {
       console.error("Error completing work:", err);

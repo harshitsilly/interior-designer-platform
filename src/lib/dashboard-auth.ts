@@ -3,8 +3,8 @@ import { redirect } from "next/navigation";
 import { type AppUserRole, getAuthSession } from "@/lib/auth";
 
 const ROLE_HOME: Record<AppUserRole, string> = {
-  CONTRACTOR: "/contractor/projects",
-  LABOR: "/labor/attendance",
+  CONTRACTOR: "/contractor",
+  LABOR: "/labor",
   USER: "/user/projects",
 };
 

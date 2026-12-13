@@ -61,7 +61,7 @@ export async function GET(request: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
 
-    return jsonOk({ items: workOrders, page, limit });
+    return jsonOk({ items: sessionResult.user.role==="USER"?workOrders.map(w=>({...w,voiceMemoUrl:null})):workOrders, page, limit });
   } catch (error) {
     return apiErrorResponse(error);
   }

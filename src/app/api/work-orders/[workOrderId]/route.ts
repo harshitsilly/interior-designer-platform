@@ -62,7 +62,7 @@ export async function GET(
     );
     if (!access.ok) return access.response;
 
-    return jsonOk(workOrder);
+    return jsonOk(sessionResult.user.role==="USER"?{...workOrder,voiceMemoUrl:null}:workOrder);
   } catch (error) {
     return apiErrorResponse(error);
   }

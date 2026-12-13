@@ -30,7 +30,7 @@ export function WorkerLayout({ children }: WorkerLayoutProps) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={handleLogout}
+            aria-label={language==="hi"?"लॉग आउट":"Sign out"} onClick={handleLogout}
             className="text-gray-600 hover:text-gray-900"
           >
             <svg

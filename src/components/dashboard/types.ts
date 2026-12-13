@@ -80,6 +80,7 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
     { label: "Users", href: "/contractor/users" },
   ],
   LABOR: [
+    {label:"आज की रिपोर्ट", href:"/labor"},
     { label: "Attendance", href: "/labor/attendance" },
     { label: "Work Orders", href: "/labor/work-orders" },
     { label: "Progress Updates", href: "/labor/progress-updates" },
