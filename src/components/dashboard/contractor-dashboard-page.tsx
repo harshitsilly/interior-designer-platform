@@ -1,259 +1,670 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  FolderOpen,
+  Users,
+  ClipboardList,
+  FileText,
+  ChevronRight,
+} from "lucide-react";
 import { requireDashboardSession } from "@/lib/dashboard-auth";
 import { prisma } from "@/lib/prisma";
-
-const dateFormat = new Intl.DateTimeFormat("en-IN", {
-  dateStyle: "medium",
-  timeZone: "Asia/Kolkata",
-});
-const currency = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  minimumFractionDigits: 0,
-});
-const views = ["sites", "attendance", "requests", "invoices"];
-
-export async function ContractorDashboardPage({
-  view = "sites",
-}: {
-  view?: string;
-}) {
-  const session = await requireDashboardSession(["CONTRACTOR"]);
-  const now = new Date();
-  const day = new Intl.DateTimeFormat("sv-SE", {
+import { indiaDay } from "@/lib/daily";
+import { successor } from "@/lib/quote-server";
+import { SiteAction } from "./site-actions";
+import { QuotePage } from "./quote-page";
+const cash = (n: number) =>
+  n.toLocaleString("en-IN", {
+    style: "currency",
+    currency: "INR",
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 0,
+  });
+const date = (d: Date) =>
+  d.toLocaleDateString("en-IN", {
     timeZone: "Asia/Kolkata",
-  }).format(now);
-  const selected = views.includes(view) ? view : "sites";
-  const projects = await prisma.project.findMany({
-    where: { contractorId: session.user.id },
-    orderBy: [{ updatedAt: "desc" }, { id: "asc" }],
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+const sections = [
+  ["", "Overview"],
+  ["work-orders", "Work orders"],
+  ["estimates", "Estimates"],
+  ["team", "Team"],
+  ["progress-updates", "Site updates"],
+  ["payments", "Payments"],
+];
+export async function ContractorDashboardPage({
+  view = "",
+  projectId,
+  create = false,
+  quote,
+}: {
+  quote?: string;
+  view?: string;
+  projectId?: string;
+  create?: boolean;
+}) {
+  const { user } = await requireDashboardSession(["CONTRACTOR"]);
+  const now = new Date(),
+    day = indiaDay(now),
+    today = new Date(day + "T00:00:00+05:30");
+  const all = await prisma.project.findMany({
+    where: { contractorId: user.id, id: projectId },
+    orderBy: { updatedAt: "desc" },
     select: {
       id: true,
       name: true,
+      description: true,
       status: true,
-      progressUpdates: {
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: { createdAt: true, percentComplete: true, workOrderId: true },
-      },
-      attendance: {
-        where: {
-          date: new Date(day + "T00:00:00Z"),
-          status: { in: ["PRESENT", "HALF_DAY"] },
-        },
-        select: { laborUserId: true },
+      estimates: {
+        orderBy: { updatedAt: "desc" },
+        select: { id: true, title: true, status: true, amount: true },
       },
       invoices: {
-        where: { status: { in: ["ISSUED", "PARTIALLY_PAID", "OVERDUE"] } },
-        select: { id: true, title: true, status: true, amount: true },
+        where: { status: { in: ["OVERDUE", "ISSUED", "PARTIALLY_PAID"] } },
+        select: { title: true, status: true, amount: true, id: true },
       },
       improvementRequests: {
         where: { status: { in: ["OPEN", "IN_REVIEW"] } },
-        select: { id: true, title: true, status: true },
+        select: { id: true, title: true },
       },
-      _count: {
+      attendance: {
+        where: { date: new Date(day + "T00:00:00Z") },
         select: {
-          workOrders: { where: { status: { in: ["OPEN", "IN_PROGRESS"] } } },
+          laborUserId: true,
+          status: true,
+          laborUser: { select: { name: true } },
         },
       },
+      laborAssignments: {
+        where: {
+          status: { in: ["ASSIGNED", "IN_PROGRESS"] },
+          AND: [
+            { OR: [{ startsOn: null }, { startsOn: { lte: now } }] },
+            { OR: [{ endsOn: null }, { endsOn: { gte: today } }] },
+          ],
+        },
+        select: {
+          laborUserId: true,
+          workOrderId: true,
+          laborUser: { select: { name: true } },
+        },
+      },
+      workOrders: {
+        where:
+          view === "work-orders"
+            ? {}
+            : { status: { in: ["OPEN", "IN_PROGRESS"] } },
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          description: view === "work-orders",
+          voiceMemoUrl: view === "work-orders",
+          progressUpdates: {
+            where: { id: { startsWith: "issue-review-" } },
+            select: { id: true },
+          },
+        },
+      },
+      progressUpdates: {
+        where: { NOT: { id: { startsWith: "issue-review-" } } },
+        orderBy: { createdAt: "desc" },
+        take: view === "progress-updates" ? 50 : 1,
+        select: { message: true, createdAt: true, id: true },
+      },
     },
   });
-  const blockers = await prisma.progressUpdate.findMany({
-    where: {
-      project: { contractorId: session.user.id, status: "ACTIVE" },
-      id: { startsWith: "issue-" },
-      createdAt: { gte: new Date(day + "T00:00:00+05:30") },
-    },
-    select: {
-      projectId: true,
-      message: true,
-      workOrder: { select: { title: true } },
-    },
-  });
-  const sites = projects.filter((p) =>
-    ["ACTIVE", "PLANNING", "ON_HOLD"].includes(p.status),
+  if (projectId && !all.length) notFound();
+  const one = projectId ? all[0] : null;
+  const sites = all.map(({ id, name }) => ({ id, name }));
+  const base = (id: string) => "/contractor/projects/" + encodeURIComponent(id);
+  type Site = (typeof all)[number];
+  const link = (p: Site, k = "") => base(p.id) + (k ? "/" + k : "");
+  const live = all.filter((p) =>
+    ["PLANNING", "ACTIVE", "ON_HOLD"].includes(p.status),
   );
-  const active = sites.filter((p) => p.status === "ACTIVE");
-  const stale = active.filter(
-    (p) =>
-      !p.progressUpdates.length ||
-      now.getTime() - p.progressUpdates[0].createdAt.getTime() > 7 * 86400000,
+  const orders = all.flatMap((p) =>
+    p.workOrders.map((w) => ({
+      p,
+      w,
+      team: p.laborAssignments.filter((a) => a.workOrderId === w.id),
+    })),
   );
-  const people = new Set(
-    projects.flatMap((p) => p.attendance.map((a) => a.laborUserId)),
+  const open = orders.filter(({ w }) =>
+    ["OPEN", "IN_PROGRESS"].includes(w.status),
   );
-  const invoices = projects.flatMap((p) => p.invoices);
-  const requests = projects.flatMap((p) => p.improvementRequests);
-  const overdue = invoices.filter((i) => i.status === "OVERDUE");
-  const cards = [
-    ["Active sites", active.length, stale.length + " need site notes"],
-    ["Attendance", people.size, "Present or half day"],
-    ["Change requests", requests.length, "Open or in review"],
-    ["Open invoices", invoices.length, overdue.length + " overdue"],
+  const flags = open.filter((x) => x.w.progressUpdates.length);
+  const free = open.filter(
+    (x) => !x.team.length && !x.w.progressUpdates.length,
+  );
+  const duplicate = (p: Site, title: string) =>
+    open.filter(
+      (x) =>
+        x.p.id === p.id &&
+        x.w.title.trim().toLowerCase() === title.trim().toLowerCase(),
+    ).length > 1;
+  const matches = open.filter(
+    (x, i) =>
+      duplicate(x.p, x.w.title) &&
+      open.findIndex(
+        (y) =>
+          y.p.id === x.p.id &&
+          y.w.title.trim().toLowerCase() === x.w.title.trim().toLowerCase(),
+      ) === i,
+  );
+  const waiting = all.flatMap((p) =>
+    p.estimates
+      .filter(
+        (q) =>
+          q.status === "SUBMITTED" &&
+          !p.estimates.some(
+            (v) => v.id === successor(q.id) && v.status !== "DRAFT",
+          ),
+      )
+      .map((q) => ({ p, q })),
+  );
+  const here = new Set(
+    all.flatMap((p) =>
+      p.attendance
+        .filter((a) => ["PRESENT", "HALF_DAY"].includes(a.status))
+        .map((a) => a.laborUserId),
+    ),
+  );
+  const workforce = new Set([
+    ...here,
+    ...all
+      .filter((p) => p.status === "ACTIVE")
+      .flatMap((p) => p.laborAssignments.map((a) => a.laborUserId)),
+  ]);
+  const people =
+    view === "work-orders"
+      ? await prisma.user.findMany({
+          where: { role: "LABOR" },
+          select: { id: true, name: true },
+          orderBy: { name: "asc" },
+        })
+      : [];
+  const issueList =
+    !one && !view
+      ? await prisma.progressUpdate.findMany({
+          where: {
+            project: { contractorId: user.id },
+            createdAt: { gte: today },
+            id: { startsWith: "issue-" },
+            NOT: { id: { startsWith: "issue-review-" } },
+          },
+          select: {
+            workOrder: { select: { title: true } },
+            project: { select: { name: true, id: true } },
+            message: true,
+          },
+        })
+      : [];
+  const task = (title: string, detail: string, url: string, key: string) => (
+    <Link className="cs-task" key={key} href={url}>
+      <span>
+        <b>{title}</b>
+        <small>{detail}</small>
+      </span>
+      <ChevronRight size={18} />
+    </Link>
+  );
+  const tasks = [
+    ...issueList.map((x, i) =>
+      task(
+        x.message,
+        x.project.name + " · " + (x.workOrder?.title || "Site"),
+        link(x.project as Site, "work-orders"),
+        "blocked" + i,
+      ),
+    ),
+    ...flags.map(({ p, w }) =>
+      task(
+        "Flagged for review",
+        p.name + " · " + w.title,
+        link(p, "work-orders"),
+        w.id,
+      ),
+    ),
+    ...matches
+      .filter(({ p }) => !flags.some((x) => x.p === p))
+      .map(({ p, w }) =>
+        task(
+          "Check matching work orders",
+          p.name + " · " + w.title,
+          link(p, "work-orders"),
+          "match" + w.id,
+        ),
+      ),
+    ...all.flatMap((p) =>
+      p.invoices
+        .filter((i) => i.status === "OVERDUE")
+        .map((i) =>
+          task(
+            "Overdue invoice",
+            p.name + " · " + i.title,
+            link(p, "payments"),
+            i.id,
+          ),
+        ),
+    ),
+    ...all.flatMap((p) =>
+      p.improvementRequests.map((r) =>
+        task(
+          "Review change request",
+          p.name + " · " + r.title,
+          "/contractor/improvement-requests",
+          r.id,
+        ),
+      ),
+    ),
+    ...all
+      .filter((p) => free.some((x) => x.p === p))
+      .map((p) =>
+        task(
+          "Assign labour",
+          p.name + " · " + free.filter((x) => x.p === p).length + " unassigned",
+          link(p, "work-orders"),
+          "assign" + p.id,
+        ),
+      ),
+    ...live
+      .filter((p) => p.status === "PLANNING")
+      .map((p) =>
+        task("Review site readiness", p.name + " · Planning", base(p.id), p.id),
+      ),
+    ...live
+      .filter(
+        (p) =>
+          p.status === "ACTIVE" &&
+          (!p.progressUpdates.length ||
+            p.progressUpdates[0].createdAt.getTime() <
+              now.getTime() - 604800000),
+      )
+      .map((p) =>
+        task("Site update due", p.name, link(p, "progress-updates"), p.id),
+      ),
   ];
-  const projectUrl = (id: string) =>
-    "/contractor/projects/" + encodeURIComponent(id);
-  const rows: { title: string; detail: string; url: string; action: string }[] =
-    [];
-  for (const p of projects) {
-    if (selected === "sites") {
-      for (const b of blockers.filter((b) => b.projectId === p.id))
-        rows.push({
-          title: p.name,
-          detail: [b.workOrder?.title, b.message].filter(Boolean).join(" · "),
-          url: projectUrl(p.id),
-          action: "Review blocker",
-        });
-      if (stale.includes(p))
-        rows.push({
-          title: p.name,
-          detail: p.progressUpdates.length
-            ? "No site note in seven days"
-            : "First site note pending",
-          url: projectUrl(p.id),
-          action: "Review site",
-        });
-      for (const i of p.invoices.filter((i) => i.status === "OVERDUE"))
-        rows.push({
-          title: p.name,
-          detail: i.title + " · Overdue",
-          url: "/contractor/invoices",
-          action: "View invoices",
-        });
-    }
-    if (
-      selected === "attendance" &&
-      (p.status === "ACTIVE" || p.attendance.length)
-    )
-      rows.push({
-        title: p.name,
-        detail: p.attendance.length + " marked present or half day",
-        url: "/contractor/attendance",
-        action: "Attendance register",
-      });
-    if (selected === "requests" || selected === "sites")
-      for (const r of p.improvementRequests)
-        rows.push({
-          title: p.name,
-          detail: r.title + (r.status === "OPEN" ? " · Open" : " · In review"),
-          url: "/contractor/improvement-requests",
-          action: "Review requests",
-        });
-    if (selected === "invoices")
-      for (const i of p.invoices)
-        rows.push({
-          title: p.name,
-          detail:
-            i.title +
-            " · " +
-            i.status.replaceAll("_", " ").toLowerCase() +
-            " · Invoice total " +
-            currency.format(Number(i.amount)),
-          url: "/contractor/invoices",
-          action: "View invoices",
-        });
-  }
-  return (
-    <div className="space-y-4">
-      <section className="rounded-2xl bg-[#143e35] p-4 text-white sm:p-6">
-        <p className="text-sm text-emerald-100">
-          {dateFormat.format(now)} · Contractor & interior designer
-        </p>
-        <h1 className="my-4 text-3xl font-medium">Today at your sites</h1>
-        <nav
-          aria-label="Dashboard summaries"
-          className="grid grid-cols-2 gap-2 lg:grid-cols-4"
-        >
-          {cards.map(([title, count, hint], i) => (
-            <Link
-              key={views[i]}
-              href={"/contractor?view=" + views[i]}
-              aria-current={selected === views[i] ? "page" : undefined}
-              className="rounded-xl bg-white/10 p-3 hover:bg-white/20 aria-[current=page]:bg-[#fae9ca] aria-[current=page]:text-[#163d34]"
-            >
-              <span className="text-sm">{title}</span>
-              <strong className="my-1 block text-3xl">{count}</strong>
-              <span className="text-xs">{hint}</span>
-            </Link>
-          ))}
-        </nav>
-      </section>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="min-w-0 rounded-xl border p-4">
-          <h2 className="text-xl font-semibold">
-            {selected === "sites"
-              ? "Needs attention"
-              : cards[views.indexOf(selected)][0]}
-          </h2>
-          {selected === "invoices" && (
-            <p className="text-sm">Totals include payments already made.</p>
-          )}
-          {!rows.length && (
-            <p className="py-5 text-sm">
-              {selected === "sites"
-                ? "No overdue invoices, pending changes or site notes due."
-                : "No matching records."}
+  const art = (p: Site) => (
+    <div
+      aria-hidden="true"
+      className="cs-art"
+      style={{ backgroundImage: "url(/room-" + (all.indexOf(p) % 2) + ".svg)" }}
+    />
+  );
+  const cards = (list: Site[]) => (
+    <div className="cs-cards">
+      {list.map((p) => (
+        <Link className="cs-card" key={p.id} href={base(p.id)}>
+          {art(p)}
+          <div>
+            <header>
+              <h3>{p.name}</h3>
+              <span>{p.status.replace("_", " ").toLowerCase()}</span>
+            </header>
+            <p>
+              {open.filter((o) => o.p === p).length} open work orders ·{" "}
+              {waiting.filter((x) => x.p === p).length} awaiting approval
             </p>
-          )}
-          {rows.map((r, i) => (
-            <Link
-              key={i}
-              href={r.url}
-              className="mt-3 block rounded-lg border p-3 break-words hover:border-emerald-600"
-            >
-              <strong>{r.title}</strong>
-              <p className="my-1 text-sm">{r.detail}</p>
-              <span className="text-sm underline">{r.action} →</span>
-            </Link>
-          ))}
-        </section>
-        <section className="min-w-0 rounded-xl border p-4">
-          <div className="flex flex-wrap justify-between gap-2">
-            <h2 className="text-xl font-semibold">Site progress</h2>
-            <Link className="underline" href="/contractor/projects">
-              Manage projects
-            </Link>
+            <b>Open project →</b>
           </div>
-          {!sites.length && (
-            <p className="py-4">
-              Open Manage projects to create your first site.
-            </p>
-          )}
-          {sites.map((p) => {
-            const last = p.progressUpdates[0];
-            const pct = last?.workOrderId ? null : last?.percentComplete;
-            return (
-              <Link
-                key={p.id}
-                href={projectUrl(p.id)}
-                className="mt-3 block rounded-lg border p-3 break-words hover:border-emerald-600"
-              >
-                <strong>{p.name}</strong>
-                <p className="text-sm capitalize">
-                  {p.status.replaceAll("_", " ").toLowerCase()} ·{" "}
-                  {p._count.workOrders} open work orders
-                </p>
-                <p className="text-sm">
-                  {last
-                    ? "Site note · " + dateFormat.format(last.createdAt)
-                    : "No site note yet"}
-                </p>
-                {pct != null && (
-                  <div className="flex items-center gap-2">
-                    <progress
-                      aria-label={p.name + " progress"}
-                      className="h-2 min-w-0 flex-1 accent-emerald-700"
-                      max={100}
-                      value={pct}
-                    />
-                    {pct}%
-                  </div>
-                )}
-              </Link>
-            );
-          })}
-        </section>
+        </Link>
+      ))}
+    </div>
+  );
+  const strip = one && (
+    <>
+      <Link href="/contractor/projects">← All projects</Link>
+      <header>
+        <h1>{one.name}</h1>
+        <span>{one.status.replace("_", " ")}</span>
+      </header>
+      <nav className="cs-tabs">
+        {sections.map(([key, label]) => (
+          <Link
+            aria-current={key === view ? "page" : undefined}
+            href={link(one, key)}
+            key={key}
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
+    </>
+  );
+  const header = (title: string) => (
+    <header>
+      <h1>{title}</h1>
+    </header>
+  );
+  if (view === "projects")
+    return (
+      <div className="cs-page">
+        <header>
+          <h1>Projects</h1>
+          <SiteAction kind="New project" auto={create} />
+        </header>
+        {cards(all)}
       </div>
+    );
+  if (one && view === "estimates")
+    return (
+      <div className="cs-page">
+        {strip}
+        <QuotePage owner quote={quote} projectId={one.id} />
+      </div>
+    );
+  if (view === "work-orders")
+    return (
+      <div className="cs-page">
+        {strip}
+        <header>
+          <h2>Work orders</h2>
+          <SiteAction
+            kind="New work order"
+            sites={sites}
+            site={one?.id}
+            auto={create}
+          />
+        </header>
+        {!orders.length && <p>No work orders yet.</p>}
+        {orders.map(({ p, w, team }) => (
+          <article key={w.id}>
+            <header>
+              <Link href={base(p.id)}>
+                {p.name} · WO-{w.id.slice(-6)}
+              </Link>
+              <span>{w.status.replace("_", " ")}</span>
+            </header>
+            <h2>{w.title}</h2>
+            <p>{w.description}</p>
+            <p>
+              {team.map((a) => a.laborUser.name).join(", ") || "Unassigned"}
+            </p>
+            {w.voiceMemoUrl && (
+              <audio controls preload="none" src={w.voiceMemoUrl} />
+            )}
+            {["OPEN", "IN_PROGRESS"].includes(w.status) && (
+              <>
+                {p.status !== "ACTIVE" && (
+                  <p>Daily reporting starts when the site is active.</p>
+                )}
+                {duplicate(p, w.title) && (
+                  <p className="cs-alert">
+                    Another open order has this title. Check scope and order
+                    number.
+                  </p>
+                )}
+                <div className="cs-row">
+                  {!w.progressUpdates.length && (
+                    <SiteAction
+                      kind="Assign labour"
+                      site={p.id}
+                      order={w.id}
+                      people={people.filter(
+                        (t) => !team.some((a) => a.laborUserId === t.id),
+                      )}
+                    />
+                  )}
+                  <SiteAction
+                    kind="Flag duplicate"
+                    site={p.id}
+                    order={w.id}
+                    flagged={!!w.progressUpdates.length}
+                  />
+                </div>
+              </>
+            )}
+          </article>
+        ))}
+        <Link href="/contractor/work-orders/manage">
+          Manage work order audio and attachments →
+        </Link>
+      </div>
+    );
+  if (view === "team" || view === "attendance")
+    return (
+      <div className="cs-page">
+        {strip}
+        {header("Team & attendance")}
+        <p>
+          {date(now)} · {here.size} present or half day
+        </p>
+        {all.map((p) => (
+          <article key={p.id}>
+            <h2>{p.name}</h2>
+            {!p.laborAssignments.length && !p.attendance.length && (
+              <p>No current assignments.</p>
+            )}
+            {Array.from(
+              new Map(
+                [...p.laborAssignments, ...p.attendance].map((a) => [
+                  a.laborUserId,
+                  a.laborUser.name,
+                ]),
+              ).entries(),
+            ).map(([id, name]) => {
+              const mark = p.attendance.find((a) => a.laborUserId === id);
+              return (
+                <header key={id}>
+                  <b>{name}</b>
+                  {mark ? (
+                    <span>{mark.status.replace("_", " ")}</span>
+                  ) : p.status === "ACTIVE" ? (
+                    <SiteAction
+                      kind="Check in"
+                      site={p.id}
+                      people={[{ id, name }]}
+                    />
+                  ) : (
+                    <p>Site inactive</p>
+                  )}
+                </header>
+              );
+            })}
+            <Link href={link(p, "work-orders")}>Review assignments →</Link>
+          </article>
+        ))}
+        <Link href="/contractor/attendance/register">
+          Open attendance register →
+        </Link>
+      </div>
+    );
+  if (one && view === "progress-updates")
+    return (
+      <div className="cs-page">
+        {strip}
+        <article>
+          <h2>Site updates</h2>
+          {!one.progressUpdates.length && (
+            <p>No updates yet. Labour reports appear here automatically.</p>
+          )}
+          {one.progressUpdates.map((x) => (
+            <div className="cs-task" key={x.id}>
+              <div>
+                <small>
+                  {date(x.createdAt)} ·{" "}
+                  {x.id.startsWith("daily-") ? "Client timeline" : "Internal"}
+                </small>
+                {x.message}
+              </div>
+            </div>
+          ))}
+          <Link href="/contractor/progress-updates">Manage site notes →</Link>
+        </article>
+      </div>
+    );
+  if (one && view === "payments")
+    return (
+      <div className="cs-page">
+        {strip}
+        <article>
+          <h2>Open invoices</h2>
+          {!one.invoices.length && <p>No outstanding invoices.</p>}
+          {one.invoices.map((i) => (
+            <div key={i.id} className="cs-task">
+              <span>
+                {i.title}
+                <small>{i.status} · Invoice total</small>
+              </span>
+              {cash(Number(i.amount))}
+            </div>
+          ))}
+          <Link href="/contractor/invoices">Manage invoices →</Link>
+        </article>
+      </div>
+    );
+  if (one && view) notFound();
+  if (one)
+    return (
+      <div className="cs-page">
+        {strip}
+        <div className="cs-grid">
+          <article>
+            {art(one)}
+            <h2>Site readiness</h2>
+            <p>{one.description}</p>
+            <p>
+              {one.progressUpdates[0]
+                ? "Latest site note · " + date(one.progressUpdates[0].createdAt)
+                : "No site updates yet."}
+            </p>
+            {["PLANNING", "ON_HOLD"].includes(one.status) && (
+              <>
+                <p>Activate this site when workers are ready to report.</p>
+                <SiteAction kind="Mark active" site={one.id} />
+              </>
+            )}
+          </article>
+          <article>
+            <h2>At a glance</h2>
+            {task(
+              "Estimates",
+              waiting.length + " awaiting approval",
+              link(one, "estimates"),
+              "q",
+            )}
+            {task(
+              "Work orders",
+              open.length + " open · " + free.length + " unassigned",
+              link(one, "work-orders"),
+              "w",
+            )}
+            {task("Team", here.size + " checked in", link(one, "team"), "a")}
+            {task(
+              "Payments",
+              one.invoices.length + " open invoices",
+              link(one, "payments"),
+              "i",
+            )}
+          </article>
+        </div>
+      </div>
+    );
+  const pending = waiting.reduce((sum, x) => sum + Number(x.q.amount), 0);
+  const stats = [
+    {
+      name: "Projects",
+      number: live.length,
+      detail:
+        live.filter((p) => p.status === "ACTIVE").length +
+        " active · " +
+        live.filter((p) => p.status === "PLANNING").length +
+        " planning",
+      href: "projects",
+      Icon: FolderOpen,
+    },
+    {
+      name: "Work orders",
+      number: open.length,
+      detail: free.length + " unassigned",
+      href: "work-orders",
+      Icon: ClipboardList,
+    },
+    {
+      name: "Awaiting approval",
+      number: waiting.length,
+      detail: cash(pending) + " submitted",
+      href: "estimates",
+      Icon: FileText,
+    },
+    {
+      name: "Attendance",
+      number: here.size + " / " + workforce.size,
+      detail: "Present or half day",
+      href: "attendance",
+      Icon: Users,
+    },
+  ];
+  return (
+    <div className="cs-page">
+      <header>
+        <div>
+          <h1>Your day on site</h1>
+          <p>{date(now)} · Contractor & interior designer</p>
+        </div>
+      </header>
+      <div className="cs-stats">
+        {stats.map(({ name, number, detail, href, Icon }) => (
+          <Link href={"/contractor/" + href} key={name}>
+            <header>
+              {name}
+              <Icon size={19} />
+            </header>
+            <strong>{number}</strong>
+            <small>{detail}</small>
+          </Link>
+        ))}
+      </div>
+      <div className="cs-grid">
+        <article>
+          <h2>Needs attention</h2>
+          {tasks.length ? tasks.slice(0, 4) : <p>No urgent actions today.</p>}
+          {tasks.length > 4 && (
+            <details>
+              <summary>View {tasks.length - 4} more</summary>
+              {tasks.slice(4)}
+            </details>
+          )}
+        </article>
+        <article className="cs-feature">
+          <small>{waiting.length ? "Waiting on client" : "Estimates"}</small>
+          <h1>{waiting.length ? cash(pending) : "Prepare a quote"}</h1>
+          {waiting.length ? (
+            waiting.map(({ p, q }) => (
+              <Link
+                className="cs-task"
+                href={
+                  link(p, "estimates") + "?quote=" + encodeURIComponent(q.id)
+                }
+                key={q.id}
+              >
+                <span>
+                  <b>{p.name}</b>
+                  <small>
+                    {q.title} · {cash(Number(q.amount))}
+                  </small>
+                </span>
+                <ChevronRight />
+              </Link>
+            ))
+          ) : (
+            <p>Start with a blank estimate or home template.</p>
+          )}
+          <Link className="cs-btn" href="/contractor/estimates">
+            {waiting.length ? "Review estimates" : "Open estimates"} →
+          </Link>
+        </article>
+      </div>
+      <header>
+        <h2>Your projects</h2>
+        <SiteAction kind="New project" />
+      </header>
+      {cards(live)}
     </div>
   );
 }

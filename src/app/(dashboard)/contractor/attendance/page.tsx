@@ -1,13 +1,15 @@
-import {
-  AttendancePage,
-  RefreshButton,
-} from "@/components/dashboard/phase1-pages";
-
-export default function ContractorAttendancePage() {
+import { ContractorDashboardPage } from "@/components/dashboard/contractor-dashboard-page";
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<{ create?: string; quote?: string }>;
+}) {
+  const q = await searchParams;
   return (
-    <div className="space-y-3">
-      <RefreshButton />
-      <AttendancePage contractorMode />
-    </div>
+    <ContractorDashboardPage
+      view="attendance"
+      quote={q.quote}
+      create={q.create === "1"}
+    />
   );
 }

@@ -19,6 +19,7 @@ type Props = {
   projects: Project[];
   initial: Quote[];
   owner: boolean;
+  create?: boolean;
   demo?: boolean;
 };
 type Action =
@@ -39,6 +40,7 @@ export function EstimateStudio({
   projects,
   initial,
   owner,
+  create = false,
   demo = false,
 }: Props) {
   const [rows, setRows] = useState(initial);
@@ -52,6 +54,12 @@ export function EstimateStudio({
   const [editor, setEditor] = useState<Line | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [mode, setMode] = useState("");
+  useEffect(() => {
+    if (create && owner && projects.length) {
+      setMode("New estimate");
+      dialog.current?.showModal();
+    }
+  }, [create, owner, projects.length]);
   const [problem, setProblem] = useState("");
   const q = selected;
   const editing = owner && q?.status === "DRAFT" && !preview;

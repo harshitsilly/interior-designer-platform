@@ -1,15 +1,15 @@
 import { ContractorDashboardPage } from "@/components/dashboard/contractor-dashboard-page";
-import { RefreshButton } from "@/components/dashboard/phase1-pages";
-
-export default async function ContractorIndexPage({
+export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ create?: string; quote?: string }>;
 }) {
+  const q = await searchParams;
   return (
-    <div className="space-y-3">
-      <RefreshButton />
-      <ContractorDashboardPage view={(await searchParams).view} />
-    </div>
+    <ContractorDashboardPage
+      view=""
+      quote={q.quote}
+      create={q.create === "1"}
+    />
   );
 }

@@ -1,3 +1,4 @@
+import { ContractorShell } from "./contractor-shell";
 import { type ReactNode } from "react";
 
 import { RoleSidebar } from "@/components/dashboard/role-sidebar";
@@ -9,6 +10,8 @@ type RoleFrameProps = {
 };
 
 export function RoleFrame({ role, children }: RoleFrameProps) {
+  if (role === "CONTRACTOR")
+    return <ContractorShell>{children}</ContractorShell>;
   // For labor users, don't show the sidebar/dashboard
   if (role === "LABOR") {
     return <>{children}</>;

@@ -193,7 +193,9 @@ function throwIf(condition: boolean, message: string) {
   if (condition) throw new Error(message);
 }
 
-export function ProjectsOverviewPage({ canMutate = false }: { canMutate?: boolean } = {}) {
+export function ProjectsOverviewPage({
+  canMutate = false,
+}: { canMutate?: boolean } = {}) {
   const [status, setStatus] = useState("");
   const query = useMemo(() => toQueryString({ status }), [status]);
   const { data, loading, error } = useList<Project>(`/api/projects${query}`);
@@ -1553,12 +1555,7 @@ export function ImprovementRequestsPage({
 }
 
 export function ContractorControls() {
-  return (
-    <div className="rounded-md border border-dashed border-neutral-300 p-3 text-xs text-neutral-600 dark:border-neutral-700 dark:text-neutral-400">
-      Contractor actions are enabled for estimate/invoice/work order/labor
-      assignment create and edit flows.
-    </div>
-  );
+  return null;
 }
 
 export function RefreshButton() {
