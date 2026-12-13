@@ -17,8 +17,8 @@ import { Input } from "@/components/ui/input";
 
 export function LoginForm() {
   const router = useRouter();
-  const [email, setEmail] = useState("contractor@local.dev");
-  const [password, setPassword] = useState("Contractor123!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -48,9 +48,7 @@ export function LoginForm() {
     <Card className="w-full max-w-md">
       <CardHeader>
         <CardTitle>Sign in</CardTitle>
-        <CardDescription>
-          Use your seeded credentials to access role dashboards.
-        </CardDescription>
+        <CardDescription>Enter your account email and password.</CardDescription>
       </CardHeader>
       <CardContent>
         <form className="space-y-4" onSubmit={onSubmit}>
@@ -94,3 +92,4 @@ export function LoginForm() {
     </Card>
   );
 }
+
