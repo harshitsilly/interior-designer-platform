@@ -13,7 +13,7 @@
 <main>
 <div class="eyebrow">Staging prototype · Sample flat</div>
 <h1>From site visit to first draft</h1>
-<p>Record the walkthrough, confirm the measured plan, then open an editable 2D and 3D layout.</p>
+<p>Turn a site conversation and measured room into an editable AI layout.</p>
 <div class="grid">
 <div>
 <section class="card">
@@ -22,34 +22,41 @@
 <div class="row"><button class="soft" id="record" type="button">Record conversation</button><button class="soft" id="sample" type="button">Use sample visit</button></div>
 <p class="status" role="status" id="capture-status"></p>
 <audio id="audio" class="media" controls hidden></audio>
+<button class="soft" id="transcribe" type="button" hidden>Transcribe with AI</button>
 <label for="video">Walkthrough video</label><input id="video" type="file" accept="video/*" capture="environment">
 <video id="walkthrough" class="media" controls playsinline hidden></video>
 <label for="plan">Floor-plan image</label><input id="plan" type="file" accept="image/png,image/jpeg,image/webp">
 <img id="plan-image" class="media" alt="Uploaded floor plan for reference" hidden>
-<p>Media is previewed in this tab. The demo does not upload files or infer measurements from video.</p>
+<label class="check"><input id="visuals" type="checkbox"> Include the floor-plan image and up to three walkthrough frames when generating the draft.</label>
+<p>AI uses images as context. Confirm measurements and the positions of openings and services separately.</p>
 </section>
 <section class="card">
 <h2>Review the design brief</h2>
 <label for="brief">Requirements from the visit</label>
-<textarea id="brief" rows="4" maxlength="1500" placeholder="Example: Sink below the window, tall pantry and deep drawers."></textarea>
-<p>The sample visit fills in a brief. In the premium workflow, this is where the designer would review AI’s interpretation of the recording.</p>
+<textarea id="brief" rows="5" maxlength="3000" placeholder="Example: Sink below the window, tall pantry and deep drawers."></textarea>
+<p>Review the transcript or type requirements. Specify where confirmed doors, windows, or plumbing sit relative to the left wall.</p>
 </section>
 </div>
 <div>
 <section class="card">
 <h2>Confirm the measured room</h2>
 <form id="measure">
-<label for="room">Room type</label><select id="room"><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living room</option></select>
+<label for="room">Room type</label><select id="room"><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living room</option><option value="bathroom">Bathroom</option></select>
 <div class="dim"><label>Inside width (mm)<input id="width" type="number" min="2200" max="10000" required></label><label>Inside depth (mm)<input id="depth" type="number" min="2000" max="10000" required></label></div>
 <div class="drawing" id="drawing" hidden><small id="dimension-label"></small></div>
 <label class="check"><input id="verified" type="checkbox" required> I checked both measurements against the site or a dimensioned drawing.</label>
-<button class="primary">Open editable first draft</button>
+<label class="check"><input id="ai-consent" type="checkbox"> I have permission to share this brief and any selected references with the AI service. Transcribing sends the recorded audio.</label>
+<button class="primary" id="generate">Generate AI draft</button>
 <p class="status" role="status" id="design-status"></p>
+<p id="ai-sign-in" hidden><a href="/?signin=1" target="_blank" rel="noopener">Open contractor sign-in in a new tab</a>. Come back here after signing in.</p>
 </form>
 </section>
-<section class="card">
-<h2>What the draft includes</h2>
-<p>A scaled rectangular room and a starting arrangement from the selected room’s catalogue. In the editor, change dimensions, move and resize items, and orbit the 3D view.</p>
+<section class="card" id="ai-result" hidden>
+<div class="eyebrow">AI concept draft</div>
+<h2 id="ai-measurement"></h2>
+<p id="ai-summary"></p>
+<ul id="ai-verify"></ul>
+<button class="primary" type="button" id="open-draft">Open editable 2D &amp; 3D plan</button>
 </section>
 </div>
 </div>
@@ -57,7 +64,7 @@
 <script>
 const byId=id=>document.getElementById(id);
 const status=message=>{byId("capture-status").textContent=message;};
-let recorder=null,stream=null,audioUrl="",videoUrl="",imageUrl="";
+let recorder=null,stream=null,audioUrl="",videoUrl="",imageUrl="",recordTimer=null;
 byId("record").onclick=async()=>{
   if(recorder?.state==="recording"){recorder.stop();return;}
   if(!byId("consent").checked){status("Confirm consent before recording.");return;}
@@ -69,11 +76,14 @@ byId("record").onclick=async()=>{
     const chunks=[];
     recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
     recorder.onstop=()=>{
+      clearTimeout(recordTimer);
       stream?.getTracks().forEach(track=>track.stop());
       stream=null;
       if(chunks.length){
         if(audioUrl)URL.revokeObjectURL(audioUrl);
-        audioUrl=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
+        const audio=new Blob(chunks,{type:recorder.mimeType});
+        audioUrl=URL.createObjectURL(audio);
+        window.dispatchEvent(new CustomEvent("survey-recorded",{detail:audio}));
         byId("audio").src=audioUrl;
         byId("audio").hidden=false;
       }
@@ -81,6 +91,7 @@ byId("record").onclick=async()=>{
       status("Recording ready to replay.");
     };
     recorder.start();
+    recordTimer=setTimeout(()=>{if(recorder.state==="recording")recorder.stop();},90000);
     button.textContent="Stop recording";
     status("Microphone recording is on.");
   }catch{
@@ -121,26 +132,7 @@ byId("sample").onclick=()=>{
   status("Sample brief and dimensions loaded. Confirm measurements before drafting.");
   diagram();
 };
-const templates={
-  kitchen:[["drawers",600,600,860],["sink",800,600,860],["pantry",650,650,2100]],
-  bedroom:[["queen",1600,2100,500],["wardrobe",1600,620,2300],["nightstand",450,450,500]],
-  living:[["sofa",2200,880,780],["coffee",1000,550,420],["tv",1650,420,520]]
-};
-const overlaps=(a,b,gap)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.d+gap&&a.y+a.d+gap>b.y;
-byId("measure").onsubmit=event=>{
-  event.preventDefault();
-  const width=Number(byId("width").value),depth=Number(byId("depth").value),room=byId("room").value,items=[];
-  for(const [type,w,d,h] of templates[room]){
-    search: for(let y=0;y+d<=depth;y+=50)for(let x=0;x+w<=width;x+=50){
-      const item={id:items.length+1,type,w,d,h,x,y};
-      if(items.every(other=>!overlaps(item,other,room==="kitchen"?0:300))){items.push(item);break search;}
-    }
-  }
-  try{
-    sessionStorage.setItem("interior-survey-draft",JSON.stringify({width,depth,verified:true,fixtures:false,items,next:items.length+1}));
-    location.href="/floor-plan.html?survey=1";
-  }catch{byId("design-status").textContent="This browser could not keep the draft. Allow session storage and try again.";}
-};
 </script>
+<script src="/survey-ai.js"></script>
 </body>
 </html>
