@@ -1319,10 +1319,31 @@ export function ProgressUpdatesPage({ canCreate }: { canCreate: boolean }) {
                 </p>
                 {row.mediaUrl ? (
                   <div className="mt-2">
-                    <MediaUpload
-                      value={row.mediaUrl}
-                      onChange={() => undefined}
-                    />
+                    {row.mediaUrl.startsWith("/api/worker-media/") ? (
+                      row.mediaUrl.includes("-voice?") ? (
+                        <audio
+                          aria-label="Worker voice note"
+                          controls
+                          preload="none"
+                          src={row.mediaUrl}
+                          className="w-full max-w-sm"
+                        />
+                      ) : (
+                        <a
+                          href={row.mediaUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="font-medium underline"
+                        >
+                          Open site photo
+                        </a>
+                      )
+                    ) : (
+                      <MediaUpload
+                        value={row.mediaUrl}
+                        onChange={() => undefined}
+                      />
+                    )}
                   </div>
                 ) : null}
               </div>

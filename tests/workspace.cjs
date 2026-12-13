@@ -42,11 +42,24 @@ function load(path) {
   return mod;
 }
 mocks["@/lib/daily"] = load("lib/daily.ts");
+mocks["./daily"] = mocks["@/lib/daily"];
+mocks["@/lib/worker-report"] = load("lib/worker-report.ts");
+mocks["./worker-drafts"] = load("components/dashboard/worker-drafts.ts");
+mocks["./worker-voice"] = { WorkerVoice: () => null };
 const { DailyForm } = load("components/dashboard/daily-form.tsx");
 for (language of ["hi", "en"])
-  for (const jobs of [[], [{ name: "Marble", id: "1", sent: "" }]]) {
+  for (const jobs of [
+    [],
+    [{ title: "Marble", projectId: "site", id: "1", sent: "" }],
+  ]) {
     const html = render(
-      React.createElement(DailyForm, { jobs, day: "2026-12-13" }),
+      React.createElement(DailyForm, {
+        jobs,
+        day: "2026-12-13",
+        workerId: "worker",
+        projects: [{ id: "site", name: "4 BHK" }],
+        shifts: {},
+      }),
     );
     assert(html.includes(language === "hi" ? "आज की रिपोर्ट" : "Daily report"));
     assert.equal(html.includes("Marble"), !!jobs.length);

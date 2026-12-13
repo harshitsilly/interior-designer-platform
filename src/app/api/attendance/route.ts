@@ -165,9 +165,13 @@ export async function POST(request: NextRequest) {
       },
       update: {
         status: body.status,
-        checkInAt: body.checkInAt ? new Date(body.checkInAt) : null,
-        checkOutAt: body.checkOutAt ? new Date(body.checkOutAt) : null,
-        notes: body.notes ?? null,
+        ...(body.checkInAt !== undefined && {
+          checkInAt: body.checkInAt ? new Date(body.checkInAt) : null,
+        }),
+        ...(body.checkOutAt !== undefined && {
+          checkOutAt: body.checkOutAt ? new Date(body.checkOutAt) : null,
+        }),
+        ...(body.notes !== undefined && { notes: body.notes }),
         markedById: sessionResult.user.id,
       },
       create: {
