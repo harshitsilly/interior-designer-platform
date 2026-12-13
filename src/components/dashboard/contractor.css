@@ -64,6 +64,25 @@
   justify-content: space-between;
   gap: 10px;
 }
+.floor-plan-page iframe {
+  display: block;
+  width: 100%;
+  height: max(760px, calc(100dvh - 150px));
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #eef2ed;
+}
+.floor-plan-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  font-weight: 650;
+}
+.cs-content:has(.floor-plan-page) {
+  max-width: 1900px;
+  padding-inline: clamp(10px, 2vw, 26px);
+}
 .cs-head {
   background: white;
   border-bottom: 1px solid var(--line);

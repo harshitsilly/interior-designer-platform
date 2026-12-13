@@ -49,6 +49,7 @@ export const authOptions: NextAuthOptions = {
       credentials: {
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
+        role: { label: "Account type", type: "text" },
       },
       async authorize(credentials) {
         const email = credentials?.email?.trim().toLowerCase();
@@ -62,7 +63,11 @@ export const authOptions: NextAuthOptions = {
           where: { email },
         });
 
-        if (!user || !user.passwordHash) {
+        if (
+          !user ||
+          !user.passwordHash ||
+          (credentials.role && credentials.role !== user.role)
+        ) {
           return null;
         }
 

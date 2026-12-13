@@ -29,6 +29,7 @@ const date = (d: Date) =>
   });
 const sections = [
   ["", "Overview"],
+  ["floor-plan", "Floor plan"],
   ["work-orders", "Work orders"],
   ["estimates", "Estimates"],
   ["team", "Team"],

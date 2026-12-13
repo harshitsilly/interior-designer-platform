@@ -1,0 +1,8 @@
+CREATE TABLE "ProjectFloorPlan" (
+  "projectId" TEXT NOT NULL PRIMARY KEY REFERENCES "Project"("id") ON DELETE CASCADE,
+  "layout" JSONB NOT NULL,
+  "version" INTEGER NOT NULL DEFAULT 1,
+  "updatedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+ALTER TABLE "ProjectFloorPlan" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE "ProjectFloorPlan" FROM anon, authenticated;
