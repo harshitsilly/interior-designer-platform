@@ -5,7 +5,7 @@ import {
   apiErrorResponse,
   jsonOk,
   parsePagination,
-  projectVisibilityWhere,
+  jsonError,
   requireProjectAccess,
   requireProjectContractor,
   requireSessionUser,
@@ -55,9 +55,15 @@ export async function GET(request: NextRequest) {
 
     const { skip, take, page, limit } = parsePagination(request);
 
+    if (sessionResult.user.role === "LABOR") return jsonError("Forbidden", 403);
     const invoices = await prisma.invoice.findMany({
       where: {
-        project: projectVisibilityWhere(sessionResult.user),
+        ...(sessionResult.user.role === "USER"
+          ? {
+              project: { clientUserId: sessionResult.user.id },
+              NOT: { status: "DRAFT" as const },
+            }
+          : { project: { contractorId: sessionResult.user.id } }),
         ...(query.projectId ? { projectId: query.projectId } : {}),
         ...(query.estimateId ? { estimateId: query.estimateId } : {}),
         ...(query.status ? { status: query.status } : {}),
@@ -95,10 +101,14 @@ export async function POST(request: NextRequest) {
     if (body.estimateId) {
       const estimate = await prisma.estimate.findUnique({
         where: { id: body.estimateId },
-        select: { id: true, projectId: true },
+        select: { id: true, projectId: true, status: true },
       });
 
-      if (!estimate || estimate.projectId !== body.projectId) {
+      if (
+        !estimate ||
+        estimate.status !== "APPROVED" ||
+        estimate.projectId !== body.projectId
+      ) {
         throw new Error("Estimate is invalid for this project");
       }
     }

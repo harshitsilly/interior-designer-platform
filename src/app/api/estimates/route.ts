@@ -1,104 +1,75 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-
 import {
   apiErrorResponse,
+  jsonError,
   jsonOk,
-  parsePagination,
-  projectVisibilityWhere,
-  requireProjectAccess,
-  requireProjectContractor,
   requireSessionUser,
+  parsePagination,
 } from "@/app/api/_utils";
 import { prisma } from "@/lib/prisma";
-
-const ESTIMATE_STATUSES = [
-  "DRAFT",
-  "SUBMITTED",
-  "APPROVED",
-  "REJECTED",
-] as const;
-
-const estimateStatusSchema = z.enum(ESTIMATE_STATUSES);
-
-const listEstimateQuerySchema = z
-  .object({
-    projectId: z.string().trim().optional(),
-    status: estimateStatusSchema.optional(),
-  })
-  .strict();
-
-const createEstimateSchema = z
-  .object({
-    projectId: z.string().trim().min(1),
-    title: z.string().trim().min(1),
-    notes: z.string().trim().optional().nullable(),
-    amount: z.coerce.number().positive(),
-    status: estimateStatusSchema.optional(),
-  })
-  .strict();
-
-export async function GET(request: NextRequest) {
-  const sessionResult = await requireSessionUser();
-  if (!sessionResult.ok) return sessionResult.response;
-
+import { template, total } from "@/lib/quote";
+import { encodeQuote, readQuote, visibility } from "@/lib/quote-server";
+export async function GET(req: NextRequest) {
+  const s = await requireSessionUser();
+  if (!s.ok) return s.response;
+  if (s.user.role === "LABOR") return jsonError("Forbidden", 403);
   try {
-    const query = listEstimateQuerySchema.parse({
-      projectId: request.nextUrl.searchParams.get("projectId") ?? undefined,
-      status: request.nextUrl.searchParams.get("status") ?? undefined,
-    });
-
-    const { skip, take, page, limit } = parsePagination(request);
-
-    const estimates = await prisma.estimate.findMany({
+    const { page, limit, take, skip } = parsePagination(req);
+    const status = z
+      .enum(["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"])
+      .nullable()
+      .parse(req.nextUrl.searchParams.get("status"));
+    const rows = await prisma.estimate.findMany({
       where: {
-        project: projectVisibilityWhere(sessionResult.user),
-        ...(query.projectId ? { projectId: query.projectId } : {}),
-        ...(query.status ? { status: query.status } : {}),
+        AND: [
+          visibility(s.user),
+          {
+            projectId: req.nextUrl.searchParams.get("projectId") || undefined,
+            status: status ?? undefined,
+          },
+        ],
       },
-      skip,
       take,
-      orderBy: { createdAt: "desc" },
+      skip,
+      orderBy: { updatedAt: "desc" },
     });
-
-    return jsonOk({ items: estimates, page, limit });
-  } catch (error) {
-    return apiErrorResponse(error);
+    return jsonOk({ items: rows.map(readQuote), page, limit });
+  } catch (e) {
+    return apiErrorResponse(e);
   }
 }
-
-export async function POST(request: NextRequest) {
-  const sessionResult = await requireSessionUser();
-  if (!sessionResult.ok) return sessionResult.response;
-
+const create = z
+  .object({
+    projectId: z.string().min(1),
+    title: z.string().trim().min(1).max(120),
+    bedrooms: z.union([z.literal(0), z.literal(2), z.literal(3), z.literal(4)]),
+  })
+  .strict();
+export async function POST(req: Request) {
+  const s = await requireSessionUser();
+  if (!s.ok) return s.response;
+  if (s.user.role !== "CONTRACTOR") return jsonError("Forbidden", 403);
   try {
-    const body = createEstimateSchema.parse(await request.json());
-
-    const access = await requireProjectAccess(
-      body.projectId,
-      sessionResult.user,
-    );
-    if (!access.ok) return access.response;
-
-    const ownerError = requireProjectContractor(
-      sessionResult.user,
-      access.project,
-    );
-    if (ownerError) return ownerError;
-
-    const estimate = await prisma.estimate.create({
+    const b = create.parse(await req.json());
+    const project = await prisma.project.findFirst({
+      where: { id: b.projectId, contractorId: s.user.id },
+      select: { id: true },
+    });
+    if (!project) return jsonError("Project unavailable", 404);
+    const scope = template(b.bedrooms);
+    const row = await prisma.estimate.create({
       data: {
-        projectId: body.projectId,
-        createdById: sessionResult.user.id,
-        title: body.title,
-        notes: body.notes ?? null,
-        amount: body.amount,
-        status: body.status,
+        title: b.title,
+        projectId: b.projectId,
+        createdById: s.user.id,
+        status: "DRAFT",
+        amount: (total(scope) / 100).toFixed(2),
+        notes: encodeQuote({ scope, previous: null, version: 1, response: "" }),
       },
     });
-
-    return jsonOk(estimate, 201);
-  } catch (error) {
-    return apiErrorResponse(error);
+    return jsonOk(readQuote(row), 201);
+  } catch (e) {
+    return apiErrorResponse(e);
   }
 }

@@ -17,8 +17,14 @@ export function RoleFrame({ role, children }: RoleFrameProps) {
   return (
     <main className="min-h-screen bg-neutral-50 p-4 dark:bg-neutral-950 md:p-6">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 md:flex-row md:gap-6">
-        <RoleSidebar role={role} />
-        <section className="flex-1 space-y-4">{children}</section>
+        <details className="md:hidden">
+          <summary className="cursor-pointer p-2 font-medium">Menu</summary>
+          <RoleSidebar role={role} />
+        </details>
+        <div className="hidden md:block">
+          <RoleSidebar role={role} />
+        </div>
+        <section className="min-w-0 flex-1 space-y-4">{children}</section>
       </div>
     </main>
   );

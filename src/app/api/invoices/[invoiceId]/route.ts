@@ -62,10 +62,14 @@ export async function PATCH(
     if (body.estimateId) {
       const estimate = await prisma.estimate.findUnique({
         where: { id: body.estimateId },
-        select: { id: true, projectId: true },
+        select: { id: true, projectId: true, status: true },
       });
 
-      if (!estimate || estimate.projectId !== existing.projectId) {
+      if (
+        !estimate ||
+        estimate.status !== "APPROVED" ||
+        estimate.projectId !== existing.projectId
+      ) {
         return jsonError("Estimate is invalid for this invoice project", 400);
       }
     }
