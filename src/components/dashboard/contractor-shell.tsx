@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useRef, type ReactNode } from "react";
@@ -33,6 +33,10 @@ const links = [
   ["improvement-requests", "Change requests", MessageSquare],
   ["users", "People", UserPlus],
 ] as const;
+function NavigationStatus() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="cs-spinner cs-nav-spinner" role="status" aria-label="Opening page" /> : null;
+}
 export function ContractorShell({ children }: { children: ReactNode }) {
   const path = usePathname(),
     menu = useRef<HTMLDialogElement>(null),
@@ -53,6 +57,7 @@ export function ContractorShell({ children }: { children: ReactNode }) {
       >
         <Icon size={18} />
         {short || label}
+        <NavigationStatus />
       </Link>
     );
   }
@@ -81,6 +86,7 @@ export function ContractorShell({ children }: { children: ReactNode }) {
         <LogOut size={17} />
         Sign out
       </button>
+      <Link href="/demo?role=contractor">Try staging demo</Link>
     </>
   );
   return (

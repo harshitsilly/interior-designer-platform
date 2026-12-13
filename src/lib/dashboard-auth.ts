@@ -1,6 +1,9 @@
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 import { type AppUserRole, getAuthSession } from "@/lib/auth";
+
+const readSession = cache(getAuthSession);
 
 const ROLE_HOME: Record<AppUserRole, string> = {
   CONTRACTOR: "/contractor",
@@ -9,7 +12,7 @@ const ROLE_HOME: Record<AppUserRole, string> = {
 };
 
 export async function requireDashboardSession(allowedRoles?: AppUserRole[]) {
-  const session = await getAuthSession();
+  const session = await readSession();
 
   if (!session?.user?.id || !session.user.role) {
     redirect("/");

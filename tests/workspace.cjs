@@ -4,12 +4,13 @@ const ts = require("typescript"),
   React = require("react"),
   render = require("react-dom/server").renderToStaticMarkup;
 let language = "hi",
-  sites = [];
+  sites = [],
+  projectQueries = 0;
 const mocks = {
   "./language-context": { useLanguage: () => ({ language }) },
   "./worker-home": {},
   "./site-actions": { SiteAction: ({ kind }) => kind },
-  "./quote-page": { QuotePage: () => null },
+  "./quote-page": { QuotePage: ({projectId}) => "Estimates for "+projectId },
   "@/lib/dashboard-auth": {
     requireDashboardSession: async () => ({ user: { id: "owner" } }),
   },
@@ -18,6 +19,7 @@ const mocks = {
     prisma: {
       project: {
         findMany: async ({ where }) => {
+          projectQueries++;
           assert.equal(where.contractorId, "owner");
           return sites;
         },
@@ -46,6 +48,7 @@ mocks["./daily"] = mocks["@/lib/daily"];
 mocks["@/lib/worker-report"] = load("lib/worker-report.ts");
 mocks["./worker-drafts"] = load("components/dashboard/worker-drafts.ts");
 mocks["./worker-voice"] = { WorkerVoice: () => null };
+mocks["./project-navigation"] = load("components/dashboard/project-navigation.tsx");
 const { DailyForm } = load("components/dashboard/daily-form.tsx");
 for (language of ["hi", "en"])
   for (const jobs of [
@@ -94,6 +97,9 @@ const { ContractorDashboardPage: page } = load(
     render(await page({ projectId: "p", view: "work-orders" })),
     /WO-2/,
   );
+  const queriesBeforeEstimate = projectQueries;
+  assert.match(render(await page({projectId:"p",view:"estimates"})),/Estimates for p/);
+  assert.equal(projectQueries,queriesBeforeEstimate);
   console.log(
     "Hindi and English daily form, contractor overview and work order render checks passed",
   );

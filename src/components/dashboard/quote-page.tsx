@@ -2,6 +2,8 @@ import { requireDashboardSession } from "@/lib/dashboard-auth";
 import { prisma } from "@/lib/prisma";
 import { readQuote, visibility } from "@/lib/quote-server";
 import { EstimateStudio } from "./estimate-studio";
+import { ProjectNavigation } from "./project-navigation";
+import { notFound } from "next/navigation";
 export async function QuotePage({
   owner,
   projectId,
@@ -21,7 +23,7 @@ export async function QuotePage({
       where: owner
         ? { contractorId: user.id, id: projectId }
         : { clientUserId: user.id },
-      select: { id: true, name: true },
+      select: { id: true, name: true, status: true },
       orderBy: { name: "asc" },
     }),
     prisma.estimate.findMany({
@@ -29,7 +31,9 @@ export async function QuotePage({
       orderBy: { updatedAt: "desc" },
     }),
   ]);
-  return (
+  const project = owner && projectId ? projects[0] : undefined;
+  if (owner && projectId && !project) notFound();
+  const studio = (
     <EstimateStudio
       owner={owner}
       create={create}
@@ -40,4 +44,5 @@ export async function QuotePage({
         .map(readQuote)}
     />
   );
+  return project ? <div className="cs-page"><ProjectNavigation project={project} view="estimates" />{studio}</div> : studio;
 }

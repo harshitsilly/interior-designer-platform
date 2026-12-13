@@ -13,6 +13,7 @@ import { indiaDay } from "@/lib/daily";
 import { successor } from "@/lib/quote-server";
 import { SiteAction } from "./site-actions";
 import { QuotePage } from "./quote-page";
+import { ProjectNavigation } from "./project-navigation";
 const cash = (n: number) =>
   n.toLocaleString("en-IN", {
     style: "currency",
@@ -27,15 +28,6 @@ const date = (d: Date) =>
     month: "short",
     year: "numeric",
   });
-const sections = [
-  ["", "Overview"],
-  ["floor-plan", "Floor plan"],
-  ["work-orders", "Work orders"],
-  ["estimates", "Estimates"],
-  ["team", "Team"],
-  ["progress-updates", "Site updates"],
-  ["payments", "Payments"],
-];
 export async function ContractorDashboardPage({
   view = "",
   projectId,
@@ -47,6 +39,9 @@ export async function ContractorDashboardPage({
   projectId?: string;
   create?: boolean;
 }) {
+  if (projectId && view === "estimates") {
+    return <QuotePage owner quote={quote} projectId={projectId} />;
+  }
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
   const now = new Date(),
     day = indiaDay(now),
@@ -317,26 +312,7 @@ export async function ContractorDashboardPage({
       ))}
     </div>
   );
-  const strip = one && (
-    <>
-      <Link href="/contractor/projects">← All projects</Link>
-      <header>
-        <h1>{one.name}</h1>
-        <span>{one.status.replace("_", " ")}</span>
-      </header>
-      <nav className="cs-tabs">
-        {sections.map(([key, label]) => (
-          <Link
-            aria-current={key === view ? "page" : undefined}
-            href={link(one, key)}
-            key={key}
-          >
-            {label}
-          </Link>
-        ))}
-      </nav>
-    </>
-  );
+  const strip = one && <ProjectNavigation project={one} view={view}/>;
   const header = (title: string) => (
     <header>
       <h1>{title}</h1>
@@ -350,13 +326,6 @@ export async function ContractorDashboardPage({
           <SiteAction kind="New project" auto={create} />
         </header>
         {cards(all)}
-      </div>
-    );
-  if (one && view === "estimates")
-    return (
-      <div className="cs-page">
-        {strip}
-        <QuotePage owner quote={quote} projectId={one.id} />
       </div>
     );
   if (view === "work-orders")

@@ -96,6 +96,14 @@
 .cs-bottom {
   display: none;
 }
+.cs-loading { display: grid; gap: 18px; }
+.cs-loading p { display: flex; align-items: center; gap: 9px; font-weight: 650; }
+.cs-loading-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 16px; }
+.cs-loading-cards > div { min-height: 116px; border: 1px solid var(--line); border-radius: 18px; background: #eaf0e8; }
+.cs-spinner { border: 2px solid currentColor; border-right-color: transparent; display: inline-block; width: 15px; height: 15px; border-radius: 50%; animation: cs-spin 700ms linear infinite; flex: none; }
+.cs-nav-spinner { margin-inline-start: auto; }
+@keyframes cs-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .cs-spinner { animation: none; } }
 .cs-modal,
 .cs-menu {
   margin: auto;
