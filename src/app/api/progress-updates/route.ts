@@ -61,6 +61,7 @@ export async function GET(request: NextRequest) {
     const progressUpdates = await prisma.progressUpdate.findMany({
       where: {
         project: projectVisibilityWhere(user),
+        ...(user.role === "LABOR" ? { authorId: user.id } : {}),
         OR: [
           { NOT: { id: { startsWith: "issue-" } } },
           { project: { contractorId: user.id } },
@@ -97,7 +98,10 @@ export async function POST(request: NextRequest) {
 
     if (body.workOrderId) {
       const workOrder = await prisma.workOrder.findUnique({
-        where: { id: body.workOrderId },
+        where: {
+          id: body.workOrderId,
+          ...(sessionResult.user.role === "LABOR" ? { laborAssignments: { some: { laborUserId: sessionResult.user.id } } } : {}),
+        },
         select: { id: true, projectId: true },
       });
       if (!workOrder || workOrder.projectId !== body.projectId) {

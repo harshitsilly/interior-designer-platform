@@ -53,7 +53,7 @@ export async function POST(request: NextRequest) {
 
     // Get project with location data
     const project = await prisma.project.findUnique({
-      where: { id: body.projectId },
+      where: { id: body.projectId, laborAssignments: { some: { laborUserId: sessionResult.user.id } } },
       select: {
         id: true,
         name: true,

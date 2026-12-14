@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   apiErrorResponse,
+  jsonError,
   jsonOk,
   parsePagination,
   projectVisibilityWhere,
@@ -44,6 +45,7 @@ export async function GET(request: NextRequest) {
   if (!sessionResult.ok) return sessionResult.response;
 
   try {
+    if (sessionResult.user.role === "LABOR") return jsonError("Forbidden", 403);
     const query = listImprovementRequestQuerySchema.parse({
       projectId: request.nextUrl.searchParams.get("projectId") ?? undefined,
       status: request.nextUrl.searchParams.get("status") ?? undefined,
@@ -91,7 +93,7 @@ export async function POST(request: NextRequest) {
         title: body.title,
         description: body.description,
         mediaUrl: body.mediaUrl ?? null,
-        status: body.status,
+        status: sessionResult.user.role === "USER" ? "OPEN" : body.status,
       },
     });
 
@@ -100,3 +102,4 @@ export async function POST(request: NextRequest) {
     return apiErrorResponse(error);
   }
 }
+

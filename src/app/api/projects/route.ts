@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   apiErrorResponse,
+  knownClient,
   jsonError,
   jsonOk,
   parsePagination,
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
 
     const projects = await prisma.project.findMany({
       where: {
-        ...projectVisibilityWhere(sessionResult.user),
+        AND: [projectVisibilityWhere(sessionResult.user)],
         ...(query.status ? { status: query.status } : {}),
         ...(query.contractorId ? { contractorId: query.contractorId } : {}),
         ...(query.clientUserId ? { clientUserId: query.clientUserId } : {}),
@@ -83,16 +84,17 @@ export async function POST(request: NextRequest) {
   try {
     const body = createProjectSchema.parse(await request.json());
 
-    if (body.contractorId && body.contractorId !== sessionResult.user.id) {
-      return jsonError("Contractor can only create projects for self", 403);
-    }
+    if (body.contractorId != null && body.contractorId !== sessionResult.user.id)
+      return jsonError("Project ownership cannot be transferred here.", 403);
+    if (body.clientUserId != null && !(await knownClient(sessionResult.user.id, body.clientUserId)))
+      return jsonError("Invite this client from the Team page first.", 403);
 
     const project = await prisma.project.create({
       data: {
         name: body.name,
         description: body.description ?? null,
         status: body.status,
-        contractorId: body.contractorId ?? sessionResult.user.id,
+        contractorId: sessionResult.user.id,
         clientUserId: body.clientUserId ?? null,
       },
     });

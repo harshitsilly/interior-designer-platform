@@ -3,7 +3,9 @@ import { z } from "zod";
 
 import {
   apiErrorResponse,
+  knownClient,
   jsonOk,
+  jsonError,
   requireAnyRole,
   requireProjectContractor,
   requireProjectAccess,
@@ -55,6 +57,11 @@ export async function PATCH(
 
     const body = updateProjectSchema.parse(await request.json());
 
+    if (body.contractorId != null && body.contractorId !== sessionResult.user.id)
+      return jsonError("Project ownership cannot be transferred here.", 403);
+    if (body.clientUserId != null && !(await knownClient(sessionResult.user.id, body.clientUserId)))
+      return jsonError("Invite this client from the Team page first.", 403);
+
     const project = await prisma.project.update({
       where: { id: projectId },
       data: {
@@ -63,9 +70,6 @@ export async function PATCH(
           ? { description: body.description }
           : {}),
         ...(body.status !== undefined ? { status: body.status } : {}),
-        ...(body.contractorId !== undefined
-          ? { contractorId: body.contractorId }
-          : {}),
         ...(body.clientUserId !== undefined
           ? { clientUserId: body.clientUserId }
           : {}),

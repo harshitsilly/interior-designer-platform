@@ -3,6 +3,7 @@ import {
   jsonOk,
   jsonError,
   apiErrorResponse,
+  workspaceWorkers,
 } from "@/app/api/_utils";
 import { prisma } from "@/lib/prisma";
 import { indiaDay } from "@/lib/daily";
@@ -96,7 +97,7 @@ export async function POST(req: Request) {
           return jsonOk(true);
         }
         if (
-          !(await tx.user.findFirst({ where: { id: worker, role: "LABOR" } }))
+          !(await tx.user.findFirst({ where: { id: worker, ...workspaceWorkers(owner) } }))
         )
           return jsonError("Select a worker", 400);
         if (

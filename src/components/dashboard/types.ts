@@ -77,7 +77,9 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
     { label: "Attendance", href: "/contractor/attendance" },
     { label: "Progress Updates", href: "/contractor/progress-updates" },
     { label: "Improvements", href: "/contractor/improvement-requests" },
-    { label: "Users", href: "/contractor/users" },
+    { label: "Team", href: "/contractor/team" },
+    { label: "Design studio", href: "/contractor/studio" },
+    { label: "Subscription", href: "/contractor/subscription" },
   ],
   LABOR: [
     {label:"आज की रिपोर्ट", href:"/labor"},
@@ -92,3 +94,4 @@ export const DASHBOARD_NAV: Record<DashboardRole, DashboardNavItem[]> = {
     { label: "Improvements", href: "/user/improvement-requests" },
   ],
 };
+

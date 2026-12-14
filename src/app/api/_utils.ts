@@ -89,27 +89,31 @@ export function normalizeDateOnly(value: string | Date): Date | null {
 }
 
 export function projectVisibilityWhere(user: ApiSessionUser) {
-  if (user.role === "CONTRACTOR") {
-    return {
-      OR: [
-        { contractorId: user.id },
-        { members: { some: { userId: user.id } } },
-      ],
-    };
-  }
-
-  if (user.role === "LABOR") {
-    return {
-      OR: [
-        { members: { some: { userId: user.id } } },
-        { laborAssignments: { some: { laborUserId: user.id } } },
-      ],
-    };
-  }
-
-  return {
-    OR: [{ clientUserId: user.id }, { members: { some: { userId: user.id } } }],
+  if (user.role === "CONTRACTOR") return { contractorId: user.id };
+  if (user.role === "LABOR") return {
+    OR: [
+      { members: { some: { userId: user.id, role: "LABOR" as const } } },
+      { laborAssignments: { some: { laborUserId: user.id } } },
+    ],
   };
+  return { clientUserId: user.id };
+}
+
+export function workspaceWorkers(contractorId: string) {
+  return {
+    role: "LABOR" as const,
+    OR: [
+      { projectMemberships: { some: { role: "LABOR" as const, project: { contractorId } } } },
+      { laborAssignments: { some: { project: { contractorId } } } },
+    ],
+  };
+}
+
+export async function knownClient(contractorId: string, id: string) {
+  return prisma.user.findFirst({
+    where: { id, role: "USER", clientProjects: { some: { contractorId } } },
+    select: { id: true },
+  });
 }
 
 export async function requireProjectAccess(
@@ -190,7 +194,9 @@ export function apiErrorResponse(error: unknown): NextResponse {
   }
 
   if (error instanceof Error) {
-    return jsonError(error.message, 400);
+    if (error.message.includes("ACTIVE_PROJECT_LIMIT"))
+      return jsonError("Active project limit reached. Complete an active project or upgrade your plan.", 409);
+    return jsonError("Unable to process this request.", 400);
   }
 
   return jsonError("Internal Server Error", 500);

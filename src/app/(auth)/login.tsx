@@ -22,7 +22,6 @@ const testAccounts = {
 };
 
 export function LoginForm() {
-
   const [role, setRole] = useState<"CONTRACTOR" | "LABOR" | "USER">(
     "CONTRACTOR",
   );
@@ -97,13 +96,17 @@ export function LoginForm() {
             </div>
           </fieldset>
           <label className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
-            <input type="checkbox" checked={testMode} disabled={loading}
+            <input
+              type="checkbox"
+              checked={testMode}
+              disabled={loading}
               onChange={(event) => {
                 setTestMode(event.target.checked);
                 setEmail(event.target.checked ? testAccounts[role] : "");
                 setPassword("");
                 setError(null);
-              }} />
+              }}
+            />
             Use a staging test account
           </label>
           <div className="space-y-1.5">

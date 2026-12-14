@@ -170,8 +170,8 @@ export function SiteAction({
                 </select>
               </label>
             ) : (
-              <Link href="/contractor/users">
-                No available workers · Manage people
+              <Link href="/contractor/team">
+                No workers available. Invite a team member
               </Link>
             ))}
           {kind === "Mark active" && (
@@ -206,3 +206,4 @@ export function SiteAction({
     </>
   );
 }
+

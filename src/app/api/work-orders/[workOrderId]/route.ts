@@ -40,7 +40,10 @@ export async function GET(
     const { workOrderId } = await params;
 
     const workOrder = await prisma.workOrder.findUnique({
-      where: { id: workOrderId },
+      where: {
+        id: workOrderId,
+        ...(sessionResult.user.role === "LABOR" ? { laborAssignments: { some: { laborUserId: sessionResult.user.id } } } : {}),
+      },
       include: {
         project: {
           select: {
@@ -83,7 +86,10 @@ export async function PATCH(
     const body = updateWorkOrderSchema.parse(await request.json());
 
     const workOrder = await prisma.workOrder.findUnique({
-      where: { id: workOrderId },
+      where: {
+        id: workOrderId,
+        ...(sessionResult.user.role === "LABOR" ? { laborAssignments: { some: { laborUserId: sessionResult.user.id } } } : {}),
+      },
       select: { id: true, projectId: true },
     });
 
@@ -97,8 +103,15 @@ export async function PATCH(
     );
     if (!access.ok) return access.response;
 
+    if (sessionResult.user.role === "LABOR" && (body.title !== undefined ||
+      body.description !== undefined || body.voiceMemoUrl !== undefined ||
+      (body.status !== "IN_PROGRESS" && body.status !== "DONE")))
+      return jsonError("Only work progress can be updated.", 403);
     const updatedWorkOrder = await prisma.workOrder.update({
-      where: { id: workOrderId },
+      where: {
+        id: workOrderId,
+        ...(sessionResult.user.role === "LABOR" ? { laborAssignments: { some: { laborUserId: sessionResult.user.id } } } : {}),
+      },
       data: {
         ...(body.title !== undefined && { title: body.title }),
         ...(body.description !== undefined && {

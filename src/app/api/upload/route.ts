@@ -1,132 +1,93 @@
+import { randomUUID, createHash } from "node:crypto";
 import { NextRequest } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { jsonError, projectVisibilityWhere, requireSessionUser, type ApiSessionUser } from "@/app/api/_utils";
+import { prisma } from "@/lib/prisma";
+import { workerStorage } from "@/lib/worker-media";
+
+const bucket = "workspace-media-private";
+const types = new Map([
+  ["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"],
+  ["image/gif", "gif"], ["video/mp4", "mp4"], ["video/webm", "webm"],
+  ["video/quicktime", "mov"], ["audio/mp4", "m4a"], ["audio/webm", "webm"],
+  ["audio/ogg", "ogg"], ["audio/mpeg", "mp3"], ["audio/wav", "wav"],
+]);
+const ownerKey = (id: string) => createHash("sha256").update(id).digest("hex");
+
+async function privateStorage(create = false) {
+  const storage = workerStorage();
+  let state = await storage.getBucket(bucket);
+  if (create && state.error) {
+    await storage.createBucket(bucket, { public: false, fileSizeLimit: 4000000 });
+    state = await storage.getBucket(bucket);
+  }
+  if (!state.data || state.data.public) throw new Error("Private storage unavailable");
+  return storage.from(bucket);
+}
 
 export async function POST(request: NextRequest) {
+  const session = await requireSessionUser();
+  if (!session.ok) return session.response;
   try {
-    // Get the NextAuth session
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
+    const data = await request.formData();
+    const file = data.get("file");
+    const target = data.get("bucket");
+    if (!(file instanceof File) || !file.size || file.size > 4000000)
+      return jsonError("Choose a file up to 4 MB.");
+    const type = file.type.split(";")[0].toLowerCase();
+    const ext = types.get(type);
+    if (!ext || !(target === "voice-memos" ? type.startsWith("audio/") :
+      target === "progress-photos" && /^(video|image)\//.test(type)))
+      return jsonError("Unsupported attachment.");
+    const path = ownerKey(session.user.id) + "/" + randomUUID() + "." + ext;
+    const storage = await privateStorage(true);
+    const result = await storage.upload(path, await file.arrayBuffer(), { contentType: type, upsert: false });
+    if (result.error) throw result.error;
+    return Response.json({ url: new URL("/api/upload?media=" + path, request.url).href, path });
+  } catch {
+    return jsonError("Unable to save a private attachment.", 503);
+  }
+}
 
-    const formData = await request.formData();
-    const file = formData.get("file") as File;
-    const bucket = formData.get("bucket") as string;
-
-    if (!file) {
-      return new Response(JSON.stringify({ error: "No file provided" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    if (!bucket) {
-      return new Response(JSON.stringify({ error: "No bucket specified" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
-    const fileName = `${Date.now()}-${file.name}`;
-
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-    if (!supabaseUrl || !supabaseAnonKey) {
-      return new Response(
-        JSON.stringify({
-          error:
-            "Supabase not configured. Please set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in .env.local",
-        }),
-        {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        },
-      );
-    }
-
-    // Create client with user's access token to satisfy RLS
-    const client: SupabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-      },
+// An upload is visible only to its uploader until linked by its creator to
+// a project. Matching the creator also prevents copying URLs to gain access.
+async function canRead(user: ApiSessionUser, owner: string, url: string) {
+  if (ownerKey(user.id) === owner) return true;
+  const project = projectVisibilityWhere(user);
+  if (user.role === "CONTRACTOR") {
+    const update = await prisma.progressUpdate.findFirst({
+      where: { project, mediaUrl: url }, select: { authorId: true },
     });
-
-    // Set the user's access token from NextAuth session
-    // The session should contain the Supabase access token if user logged in via Supabase
-    // But since we're using NextAuth with our own DB, we need to create a JWT for Supabase
-    // For now, we'll use the service role key approach if available, otherwise we need to adjust RLS
-
-    // Try to get service role key for server-side upload
-    const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (supabaseServiceKey) {
-      // Recreate client with service role
-      const adminClient = createClient(supabaseUrl, supabaseServiceKey, {
-        auth: { persistSession: false, autoRefreshToken: false },
-      });
-
-      const { error } = await adminClient.storage
-        .from(bucket)
-        .upload(fileName, buffer, {
-          contentType: file.type,
-          upsert: false,
-        });
-
-      if (error) {
-        console.error("Supabase upload error:", error);
-        return new Response(JSON.stringify({ error: error.message }), {
-          status: 500,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
-
-      const {
-        data: { publicUrl },
-      } = adminClient.storage.from(bucket).getPublicUrl(fileName);
-
-      return new Response(JSON.stringify({ url: publicUrl, path: fileName }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    // Fallback: Use anon client - this will fail RLS unless we adjust policies
-    const { error } = await client.storage
-      .from(bucket)
-      .upload(fileName, buffer, {
-        contentType: file.type,
-        upsert: false,
-      });
-
-    if (error) {
-      console.error("Supabase upload error:", error);
-      return new Response(JSON.stringify({ error: error.message }), {
-        status: 500,
-        headers: { "Content-Type": "application/json" },
-      });
-    }
-
-    const {
-      data: { publicUrl },
-    } = client.storage.from(bucket).getPublicUrl(fileName);
-
-    return new Response(JSON.stringify({ url: publicUrl, path: fileName }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" },
+    if (update && ownerKey(update.authorId) === owner) return true;
+  }
+  if (user.role === "LABOR") {
+    const order = await prisma.workOrder.findFirst({
+      where: { project, voiceMemoUrl: url, laborAssignments: { some: { laborUserId: user.id } } },
+      select: { createdById: true },
     });
-  } catch (error) {
-    console.error("Upload error:", error);
-    return new Response(JSON.stringify({ error: "Failed to upload file" }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" },
-    });
+    return !!order && ownerKey(order.createdById) === owner;
+  }
+  const change = await prisma.improvementRequest.findFirst({
+    where: { project, mediaUrl: url }, select: { requestedById: true },
+  });
+  return !!change && ownerKey(change.requestedById) === owner;
+}
+
+export async function GET(request: NextRequest) {
+  const session = await requireSessionUser();
+  if (!session.ok) return session.response;
+  const path = request.nextUrl.searchParams.get("media") ?? "";
+  if (!/^[a-f0-9]{64}\/[a-f0-9-]{36}\.[a-z0-9]{3,4}$/.test(path))
+    return jsonError("Attachment not found", 404);
+  try {
+    if (!(await canRead(session.user, path.split("/")[0], request.url)))
+      return jsonError("Attachment not found", 404);
+    const { data } = await (await privateStorage()).download(path);
+    if (!data || !types.has(data.type.split(";")[0])) return jsonError("Attachment not found", 404);
+    return new Response(data, { headers: {
+      "Content-Type": data.type, "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'; sandbox",
+    } });
+  } catch {
+    return jsonError("Private attachment unavailable", 503);
   }
 }

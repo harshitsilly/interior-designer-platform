@@ -2,6 +2,7 @@ import Link from "next/link";
 
 const sections = [
   ["", "Overview"],
+  ["diary", "Site diary"],
   ["floor-plan", "Floor plan"],
   ["work-orders", "Work orders"],
   ["estimates", "Estimates"],
@@ -23,3 +24,4 @@ export function ProjectNavigation({ project, view }: {
     </nav>
   </>;
 }
+

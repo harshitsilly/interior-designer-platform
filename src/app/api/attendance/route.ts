@@ -60,43 +60,15 @@ export async function GET(request: NextRequest) {
       return jsonError("Invalid date format", 400);
     }
 
+    if (sessionResult.user.role === "USER") return jsonError("Forbidden", 403);
     const where = {
       ...(query.projectId ? { projectId: query.projectId } : {}),
       ...(query.laborUserId ? { laborUserId: query.laborUserId } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(normalizedDate ? { date: normalizedDate } : {}),
       ...(sessionResult.user.role === "CONTRACTOR"
-        ? {
-            project: {
-              OR: [
-                { contractorId: sessionResult.user.id },
-                { members: { some: { userId: sessionResult.user.id } } },
-              ],
-            },
-          }
-        : {}),
-      ...(sessionResult.user.role === "LABOR"
-        ? {
-            OR: [
-              { laborUserId: sessionResult.user.id },
-              {
-                project: {
-                  members: { some: { userId: sessionResult.user.id } },
-                },
-              },
-            ],
-          }
-        : {}),
-      ...(sessionResult.user.role === "USER"
-        ? {
-            project: {
-              OR: [
-                { clientUserId: sessionResult.user.id },
-                { members: { some: { userId: sessionResult.user.id } } },
-              ],
-            },
-          }
-        : {}),
+        ? { project: { contractorId: sessionResult.user.id } }
+        : { laborUserId: sessionResult.user.id }),
     };
 
     const attendance = await prisma.attendance.findMany({
@@ -147,8 +119,14 @@ export async function POST(request: NextRequest) {
       return jsonError("Labor can only mark own attendance", 403);
     }
 
-    const laborUser = await prisma.user.findUnique({
-      where: { id: body.laborUserId },
+    const laborUser = await prisma.user.findFirst({
+      where: {
+        id: body.laborUserId,
+        OR: [
+          { projectMemberships: { some: { projectId: body.projectId, role: "LABOR" } } },
+          { laborAssignments: { some: { projectId: body.projectId } } },
+        ],
+      },
       select: { id: true, role: true },
     });
     if (!laborUser || laborUser.role !== "LABOR") {

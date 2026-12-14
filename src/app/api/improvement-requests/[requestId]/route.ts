@@ -46,7 +46,7 @@ export async function PATCH(
       select: {
         id: true,
         requestedById: true,
-        project: { select: { contractorId: true } },
+        project: { select: { contractorId: true, clientUserId: true } },
       },
     });
 
@@ -59,7 +59,8 @@ export async function PATCH(
         contractorId: existing.project.contractorId,
       });
       if (ownerError) return ownerError;
-    } else if (sessionResult.user.id !== existing.requestedById) {
+    } else if (sessionResult.user.role !== "USER" || existing.project.clientUserId !== sessionResult.user.id ||
+      sessionResult.user.id !== existing.requestedById || body.response !== undefined || body.status !== undefined) {
       return jsonError("Forbidden", 403);
     }
 

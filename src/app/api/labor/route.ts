@@ -6,6 +6,7 @@ import {
   jsonError,
   jsonOk,
   parsePagination,
+  workspaceWorkers,
   requireSessionUser,
 } from "@/app/api/_utils";
 import { prisma } from "@/lib/prisma";
@@ -21,15 +22,14 @@ export async function GET(request: NextRequest) {
   if (!sessionResult.ok) return sessionResult.response;
 
   try {
-    const query = listLaborQuerySchema.parse({
+    if (sessionResult.user.role !== "CONTRACTOR") return jsonError("Forbidden", 403);
+    listLaborQuerySchema.parse({
       role: request.nextUrl.searchParams.get("role") ?? undefined,
     });
 
     const { skip, take, page, limit } = parsePagination(request);
 
-    const where = {
-      ...(query.role ? { role: query.role } : {}),
-    };
+    const where = workspaceWorkers(sessionResult.user.id);
 
     const laborUsers = await prisma.user.findMany({
       where,

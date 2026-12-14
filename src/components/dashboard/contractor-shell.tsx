@@ -4,89 +4,83 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useRef, type ReactNode } from "react";
 import {
-  House,
-  FolderOpen,
-  ClipboardList,
-  FileText,
-  Users,
-  Wallet,
-  CalendarCheck,
-  ImageIcon,
-  MessageSquare,
-  UserPlus,
-  Plus,
-  Menu,
-  LogOut,
-  Building2,
-  X,
+  House, FolderOpen, ClipboardList, FileText, Users, Wallet, CalendarCheck,
+  ImageIcon, MessageSquare, UserPlus, Plus, Menu, LogOut, Building2, X,
+  DraftingCompass, CreditCard, HardHat, Camera,
 } from "lucide-react";
 import "./contractor.css";
-const links = [
-  ["", "Overview", House],
-  ["projects", "Projects", FolderOpen],
-  ["work-orders", "Work orders", ClipboardList],
-  ["labor-assignments", "Labour assignments", Users],
-  ["attendance", "Attendance", CalendarCheck],
-  ["progress-updates", "Site updates", ImageIcon],
-  ["estimates", "Estimates", FileText],
-  ["invoices", "Invoices", Wallet],
-  ["improvement-requests", "Change requests", MessageSquare],
-  ["users", "People", UserPlus],
+
+const groups = [
+  ["Workspace", [
+    ["", "Home", House],
+    ["projects", "Projects", FolderOpen],
+    ["studio", "Design studio", DraftingCompass],
+  ]],
+  ["Site management", [
+    ["work-orders", "Work orders", ClipboardList],
+    ["progress-updates", "Site updates", ImageIcon],
+  ]],
+  ["Team", [
+    ["team", "Members & invites", Users],
+    ["labor-assignments", "Assignments", HardHat],
+    ["attendance", "Attendance", CalendarCheck],
+  ]],
+  ["Finance", [
+    ["estimates", "Estimates", FileText],
+    ["invoices", "Invoices", Wallet],
+  ]],
+  ["Approvals", [["improvement-requests", "Change requests", MessageSquare]]],
+  ["Settings", [["subscription", "Subscription", CreditCard]]],
 ] as const;
+
+const links = groups.flatMap(([, entries]) => [...entries]);
+type Entry = (typeof links)[number];
+
 function NavigationStatus() {
   const { pending } = useLinkStatus();
   return pending ? <span className="cs-spinner cs-nav-spinner" role="status" aria-label="Opening page" /> : null;
 }
+
 export function ContractorShell({ children }: { children: ReactNode }) {
-  const path = usePathname(),
-    menu = useRef<HTMLDialogElement>(null),
-    add = useRef<HTMLDialogElement>(null);
-  function entry(i: number, short?: string) {
-    const [slug, label, Icon] = links[i],
-      url = "/contractor" + (slug ? "/" + slug : "");
+  const path = usePathname();
+  const menu = useRef<HTMLDialogElement>(null);
+  const add = useRef<HTMLDialogElement>(null);
+  const segment = path.split("/")[2] || "";
+  const currentProject = path.match(/^\/contractor\/projects\/[^/]+/)?.[0];
+  const actions = [
+    [currentProject ? currentProject + "/diary" : "/contractor/studio?tool=diary", "Scan bill or add diary entry", Camera],
+    ["/contractor/projects?create=1", "New project", FolderOpen],
+    ["/contractor/estimates?create=1", "New estimate", FileText],
+    ["/contractor/work-orders?create=1", "New work order", ClipboardList],
+    ["/contractor/team", "Invite team member", UserPlus],
+  ] as const;
+  function entry([slug, label, Icon]: Entry, short?: string) {
     return (
       <Link
         onClick={() => menu.current?.close()}
-        aria-current={
-          path === url || (slug && path.startsWith(url + "/"))
-            ? "page"
-            : undefined
-        }
-        key={i}
-        href={url}
+        aria-current={segment === slug ? "page" : undefined}
+        key={slug}
+        href={"/contractor" + (slug ? "/" + slug : "")}
       >
-        <Icon size={18} />
+        <Icon size={18} aria-hidden="true" />
         {short || label}
         <NavigationStatus />
       </Link>
     );
   }
+
   const nav = (
     <>
-      <div className="cs-brand">
-        <Building2 /> Interior
-      </div>
-      {links.map((_, i) => (
-        <div key={i}>
-          {[0, 2, 6, 8].includes(i) && (
-            <small>
-              {i === 0
-                ? "Workspace"
-                : i === 2
-                  ? "Site activity"
-                  : i === 6
-                    ? "Commercial"
-                    : "Management"}
-            </small>
-          )}
-          {entry(i)}
-        </div>
+      <div className="cs-brand"><Building2 /> Interior</div>
+      {groups.map(([group, entries]) => (
+        <nav key={group} aria-label={group}>
+          <small>{group}</small>
+          {entries.map(item => entry(item))}
+        </nav>
       ))}
       <button onClick={() => signOut({ callbackUrl: "/" })}>
-        <LogOut size={17} />
-        Sign out
+        <LogOut size={17} /> Sign out
       </button>
-      <Link href="/demo?role=contractor">Try staging demo</Link>
     </>
   );
   return (
@@ -94,59 +88,38 @@ export function ContractorShell({ children }: { children: ReactNode }) {
       <aside className="cs-rail">{nav}</aside>
       <div className="cs-body">
         <header className="cs-head">
-          <span>
-            Interior /{" "}
-            {links.find(([s]) => s === path.split("/")[2])?.[1] || "Overview"}
-          </span>
+          <span>Interior / {links.find(([slug]) => slug === segment)?.[1] || "Home"}</span>
           <button onClick={() => add.current?.showModal()}>
             <Plus size={17} /> Create
           </button>
         </header>
         <div className="cs-content">{children}</div>
       </div>
-      <nav className="cs-bottom" aria-label="Workspace">
-        {entry(0, "Home")}
-        {entry(1)}
+      <nav className="cs-bottom" aria-label="Quick access">
+        {entry(groups[0][1][0])}
+        {entry(groups[0][1][1])}
         <button onClick={() => add.current?.showModal()}>
-          <Plus />
-          Create
+          <Plus /> Create
         </button>
-        {entry(4, "Team")}
-        <button onClick={() => menu.current?.showModal()}>
-          <Menu size={19} />
-          More
+        {entry(groups[2][1][0], "Team")}
+        <button onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
+          <Menu size={19} /> More
         </button>
       </nav>
-      <dialog className="cs-menu" ref={menu}>
-        <button aria-label="Close menu" onClick={() => menu.current?.close()}>
+      <dialog className="cs-menu" ref={menu} aria-label="All sections">
+        <button className="float-right" aria-label="Close menu" onClick={() => menu.current?.close()}>
           <X />
         </button>
         {nav}
       </dialog>
-      <dialog className="cs-modal" ref={add}>
-        <button
-          className="float-right"
-          aria-label="Close"
-          onClick={() => add.current?.close()}
-        >
+      <dialog className="cs-modal" ref={add} aria-label="Create">
+        <button className="float-right" aria-label="Close" onClick={() => add.current?.close()}>
           <X />
         </button>
         <h2>Create</h2>
-        {[1, 6, 2, 9].map((i, j) => (
-          <Link
-            key={i}
-            onClick={() => add.current?.close()}
-            href={"/contractor/" + links[i][0] + "?create=1"}
-          >
-            <Plus size={18} />
-            {
-              [
-                "New project",
-                "New estimate",
-                "New work order",
-                "Manage people",
-              ][j]
-            }
+        {actions.map(([url, label, Icon]) => (
+          <Link key={url} onClick={() => add.current?.close()} href={url}>
+            <Icon size={18} /> {label}
           </Link>
         ))}
       </dialog>

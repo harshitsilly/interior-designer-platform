@@ -53,6 +53,7 @@ export async function GET(request: NextRequest) {
     const workOrders = await prisma.workOrder.findMany({
       where: {
         project: projectVisibilityWhere(sessionResult.user),
+        ...(sessionResult.user.role === "LABOR" ? { laborAssignments: { some: { laborUserId: sessionResult.user.id } } } : {}),
         ...(query.projectId ? { projectId: query.projectId } : {}),
         ...(query.status ? { status: query.status } : {}),
       },

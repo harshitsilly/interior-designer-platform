@@ -1,3 +1,4 @@
+import { workspaceWorkers } from "@/app/api/_utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -179,7 +180,7 @@ export async function ContractorDashboardPage({
   const people =
     view === "work-orders"
       ? await prisma.user.findMany({
-          where: { role: "LABOR" },
+          where: workspaceWorkers(user.id),
           select: { id: true, name: true },
           orderBy: { name: "asc" },
         })
@@ -312,7 +313,7 @@ export async function ContractorDashboardPage({
       ))}
     </div>
   );
-  const strip = one && <ProjectNavigation project={one} view={view}/>;
+  const strip = one && <ProjectNavigation project={one} view={view} />;
   const header = (title: string) => (
     <header>
       <h1>{title}</h1>

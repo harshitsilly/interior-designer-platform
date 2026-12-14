@@ -64,7 +64,7 @@ export async function GET(
       },
     });
 
-    if (!assignment) {
+    if (!assignment || sessionResult.user.role === "USER" || (sessionResult.user.role === "LABOR" && assignment.laborUserId !== sessionResult.user.id)) {
       return jsonError("Assignment not found", 404);
     }
 
@@ -97,7 +97,7 @@ export async function PATCH(
 
     const assignment = await prisma.laborAssignment.findUnique({
       where: { id: assignmentId },
-      select: { id: true, projectId: true, laborUserId: true },
+      select: { id: true, projectId: true, laborUserId: true, status: true },
     });
 
     if (!assignment) {
@@ -109,6 +109,12 @@ export async function PATCH(
       sessionResult.user,
     );
     if (!access.ok) return access.response;
+
+    if (sessionResult.user.role === "LABOR" &&
+      (body.startsOn !== undefined || body.endsOn !== undefined ||
+        (body.status !== "IN_PROGRESS" && body.status !== "COMPLETED") ||
+        !["ASSIGNED", "IN_PROGRESS"].includes(assignment.status)))
+      return jsonError("Only active assignment progress can be updated.", 403);
 
     // Labor can only update their own assignments
     if (
@@ -137,3 +143,4 @@ export async function PATCH(
     return apiErrorResponse(error);
   }
 }
+

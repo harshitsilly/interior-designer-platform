@@ -71,6 +71,15 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
+        if (
+          user.role === "CONTRACTOR" &&
+          (
+            await prisma.$queryRaw<
+              { blocked: boolean }[]
+            >`SELECT EXISTS(SELECT 1 FROM interior_ops.workspaces WHERE owner_id=${user.id} AND status='suspended') AS blocked`
+          )[0]?.blocked
+        )
+          return null;
         const validPassword = await compare(password, user.passwordHash);
 
         if (!validPassword) {
@@ -91,6 +100,16 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = user.role;
+      }
+      if (
+        !user &&
+        token.role === "CONTRACTOR" &&
+        typeof token.id === "string"
+      ) {
+        const [row] = await prisma.$queryRaw<
+          { blocked: boolean }[]
+        >`SELECT EXISTS(SELECT 1 FROM interior_ops.workspaces WHERE owner_id=${token.id} AND status='suspended') AS blocked`;
+        if (row.blocked) return {};
       }
       return token;
     },

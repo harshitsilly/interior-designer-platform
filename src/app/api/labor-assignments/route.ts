@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import {
   apiErrorResponse,
+  workspaceWorkers,
   jsonError,
   jsonOk,
   parsePagination,
@@ -57,43 +58,15 @@ export async function GET(request: NextRequest) {
 
     const { skip, take, page, limit } = parsePagination(request);
 
+    if (sessionResult.user.role === "USER") return jsonError("Forbidden", 403);
     const where = {
       ...(query.projectId ? { projectId: query.projectId } : {}),
       ...(query.workOrderId ? { workOrderId: query.workOrderId } : {}),
       ...(query.laborUserId ? { laborUserId: query.laborUserId } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(sessionResult.user.role === "CONTRACTOR"
-        ? {
-            project: {
-              OR: [
-                { contractorId: sessionResult.user.id },
-                { members: { some: { userId: sessionResult.user.id } } },
-              ],
-            },
-          }
-        : {}),
-      ...(sessionResult.user.role === "LABOR"
-        ? {
-            OR: [
-              { laborUserId: sessionResult.user.id },
-              {
-                project: {
-                  members: { some: { userId: sessionResult.user.id } },
-                },
-              },
-            ],
-          }
-        : {}),
-      ...(sessionResult.user.role === "USER"
-        ? {
-            project: {
-              OR: [
-                { clientUserId: sessionResult.user.id },
-                { members: { some: { userId: sessionResult.user.id } } },
-              ],
-            },
-          }
-        : {}),
+        ? { project: { contractorId: sessionResult.user.id } }
+        : { laborUserId: sessionResult.user.id }),
     };
 
     const assignments = await prisma.laborAssignment.findMany({
@@ -141,8 +114,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const laborUser = await prisma.user.findUnique({
-      where: { id: body.laborUserId },
+    const laborUser = await prisma.user.findFirst({
+      where: { id: body.laborUserId, ...workspaceWorkers(sessionResult.user.id) },
       select: { id: true, role: true },
     });
     if (!laborUser || laborUser.role !== "LABOR") {
