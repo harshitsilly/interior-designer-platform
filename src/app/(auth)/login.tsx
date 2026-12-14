@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+
 import type { FormEvent } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -15,11 +15,18 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
+const testAccounts = {
+  CONTRACTOR: "contractor@local.dev",
+  LABOR: "labor@local.dev",
+  USER: "user@local.dev",
+};
+
 export function LoginForm() {
-  const router = useRouter();
+
   const [role, setRole] = useState<"CONTRACTOR" | "LABOR" | "USER">(
     "CONTRACTOR",
   );
+  const [testMode, setTestMode] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,8 +48,7 @@ export function LoginForm() {
         setError("Check your account type, email and password.");
         return;
       }
-      router.replace("/dashboard");
-      router.refresh();
+      window.location.replace("/dashboard");
     } catch {
       setError("Couldn't sign in. Check your connection and try again.");
     } finally {
@@ -55,7 +61,7 @@ export function LoginForm() {
       <CardHeader>
         <CardTitle>Sign in</CardTitle>
         <CardDescription>
-          Enter your account email and password.
+          Choose your role to open your project dashboard.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -78,6 +84,8 @@ export function LoginForm() {
                     checked={role === value}
                     onChange={() => {
                       setRole(value);
+                      if (testMode) setEmail(testAccounts[value]);
+                      setPassword("");
                       setError(null);
                     }}
                   />
@@ -88,6 +96,16 @@ export function LoginForm() {
               ))}
             </div>
           </fieldset>
+          <label className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
+            <input type="checkbox" checked={testMode} disabled={loading}
+              onChange={(event) => {
+                setTestMode(event.target.checked);
+                setEmail(event.target.checked ? testAccounts[role] : "");
+                setPassword("");
+                setError(null);
+              }} />
+            Use a staging test account
+          </label>
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="email">
               Email
@@ -95,6 +113,7 @@ export function LoginForm() {
             <Input
               id="email"
               type="email"
+              readOnly={testMode}
               value={email}
               autoComplete="email"
               onChange={(event) => setEmail(event.target.value)}
