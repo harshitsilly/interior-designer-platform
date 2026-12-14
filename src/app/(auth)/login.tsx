@@ -15,22 +15,35 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-const testAccounts = {
-  CONTRACTOR: "contractor@local.dev",
-  LABOR: "labor@local.dev",
-  USER: "user@local.dev",
-};
+const roles = [
+  ["CONTRACTOR", "Contractor", "Manage projects and estimates"],
+  ["LABOR", "Labour", "आज की रिपोर्ट और साइट अपडेट"],
+  ["USER", "Client", "Review designs and progress"],
+] as const;
 
-export function LoginForm() {
+export function LoginForm({ staging }: { staging: boolean }) {
 
   const [role, setRole] = useState<"CONTRACTOR" | "LABOR" | "USER">(
     "CONTRACTOR",
   );
-  const [testMode, setTestMode] = useState(false);
+  const [opening, setOpening] = useState<string | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  async function openTest(value: string) {
+    setOpening(value);
+    setError(null);
+    try {
+      const result = await signIn("staging", { role: value, redirect: false });
+      if (!result?.ok || result.error) throw new Error();
+      window.location.replace("/dashboard");
+    } catch {
+      setError("Could not open this test account. Please try again.");
+      setOpening(null);
+    }
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,6 +78,22 @@ export function LoginForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {staging && (
+          <div className="space-y-3">
+            <p className="text-sm text-stone-600">Shared staging data · Changes are saved</p>
+            {roles.map(([value, label, hint]) => (
+              <button key={value} type="button" disabled={!!opening || loading}
+                className="flex w-full items-center justify-between rounded-xl border border-emerald-900/20 p-4 text-left hover:bg-emerald-50 focus-visible:ring-2 disabled:opacity-60"
+                onClick={() => openTest(value)}>
+                <span><strong className="block">{opening === value ? "Opening…" : "Continue as " + label}</strong>
+                <small className="text-stone-600">{hint}</small></span>
+                <span aria-hidden="true">→</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <details open={!staging} className="mt-5">
+          <summary className="mb-4 cursor-pointer text-sm font-medium">Sign in with email and password</summary>
         <form className="space-y-4" onSubmit={onSubmit}>
           <fieldset disabled={loading}>
             <legend className="mb-2 text-sm font-medium">Account type</legend>
@@ -84,7 +113,7 @@ export function LoginForm() {
                     checked={role === value}
                     onChange={() => {
                       setRole(value);
-                      if (testMode) setEmail(testAccounts[value]);
+
                       setPassword("");
                       setError(null);
                     }}
@@ -96,16 +125,6 @@ export function LoginForm() {
               ))}
             </div>
           </fieldset>
-          <label className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
-            <input type="checkbox" checked={testMode} disabled={loading}
-              onChange={(event) => {
-                setTestMode(event.target.checked);
-                setEmail(event.target.checked ? testAccounts[role] : "");
-                setPassword("");
-                setError(null);
-              }} />
-            Use a staging test account
-          </label>
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="email">
               Email
@@ -113,7 +132,7 @@ export function LoginForm() {
             <Input
               id="email"
               type="email"
-              readOnly={testMode}
+
               value={email}
               autoComplete="email"
               onChange={(event) => setEmail(event.target.value)}
@@ -135,16 +154,14 @@ export function LoginForm() {
             />
           </div>
 
-          {error ? (
-            <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-              {error}
-            </p>
-          ) : null}
 
-          <Button type="submit" disabled={loading} className="w-full">
+
+          <Button type="submit" disabled={loading || !!opening} className="w-full">
             {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>
+        </details>
+        {error && <p role="alert" className="mt-3 text-sm text-red-600">{error}</p>}
       </CardContent>
     </Card>
   );

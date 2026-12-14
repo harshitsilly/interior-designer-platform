@@ -38,12 +38,38 @@ function parseBootstrapRole(value: string | null | undefined): AppUserRole {
   return "CONTRACTOR";
 }
 
+export function stagingEnabled() {
+  return process.env.VERCEL === "1" &&
+    process.env.VERCEL_GIT_COMMIT_REF === "staging/one-click-roles";
+}
+
+const stagingAccounts = [
+  { role: "CONTRACTOR", id: "bootstrap-contractor", email: "contractor@local.dev" },
+  { role: "LABOR", id: "bootstrap-labor", email: "labor@local.dev" },
+  { role: "USER", id: "bootstrap-user", email: "user@local.dev" },
+] as const;
+
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
   },
   secret: process.env.NEXTAUTH_SECRET,
   providers: [
+    ...(stagingEnabled() ? [CredentialsProvider({
+      id: "staging",
+      name: "Staging workspace",
+      credentials: { role: { label: "Test role", type: "text" } },
+      async authorize(credentials) {
+        const test = stagingAccounts.find(item => item.role === credentials?.role);
+        if (!stagingEnabled() || !test) return null;
+        const user = await prisma.user.findUnique({
+          where: { id: test.id },
+          select: { id: true, name: true, role: true, email: true },
+        });
+        if (!user || user.role !== test.role || user.email !== test.email) return null;
+        return user;
+      },
+    })] : []),
     CredentialsProvider({
       name: "Credentials",
       credentials: {
@@ -87,7 +113,9 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async jwt({ token, user }) {
+    async jwt({ token, user, account }) {
+      if (account?.provider === "staging") token.staging = true;
+      if (token.staging && !stagingEnabled()) return {};
       if (user) {
         token.id = user.id;
         token.role = user.role;

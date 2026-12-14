@@ -1,7 +1,7 @@
 
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/app/(auth)/login";
-import { getAuthSession } from "@/lib/auth";
+import { getAuthSession, stagingEnabled } from "@/lib/auth";
 import { roleHomePath } from "@/lib/dashboard-auth";
 
 import { StudioBrand } from "@/components/dashboard/studio-brand";
@@ -23,7 +23,7 @@ export default async function AuthLandingPage({ searchParams }: { searchParams: 
 
       </aside>
       <section className="mx-auto flex w-full max-w-xl flex-col justify-center px-5 py-8 md:px-10">
-        <LoginForm />
+        <LoginForm staging={stagingEnabled()} />
       </section>
     </main>
   );
