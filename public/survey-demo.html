@@ -46,6 +46,12 @@
 <div class="drawing" id="drawing" hidden><small id="dimension-label"></small></div>
 <label class="check"><input id="verified" type="checkbox" required> I checked both measurements against the site or a dimensioned drawing.</label>
 <label class="check"><input id="ai-consent" type="checkbox"> I have permission to share this brief and any selected references with the AI service. Transcribing sends the recorded audio.</label>
+<label for="draft-model">Draft model</label>
+<select id="draft-model">
+<option value="mini">GPT-4.1 Mini · Everyday layouts</option>
+<option value="sol">GPT-6.1 Sol · Complex layouts</option>
+</select>
+<small>Mini costs less. Choose Sol for competing requirements or tight spaces.</small>
 <button class="primary" id="generate">Generate AI draft</button>
 <p class="status" role="status" id="design-status"></p>
 <p id="ai-sign-in" hidden><a href="/?signin=1" target="_blank" rel="noopener">Open contractor sign-in in a new tab</a>. Come back here after signing in.</p>

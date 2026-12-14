@@ -10,7 +10,6 @@ import {
 
 export const maxDuration = 45;
 const gateway = "https://ai-gateway.vercel.sh";
-const layoutModel = "openai/gpt-4.1-mini";
 const transcriptModel = "openai/gpt-transcribe";
 const audioInput = z
   .object({
@@ -104,6 +103,10 @@ export async function POST(request: Request) {
       return Response.json({ text: result.text.trim().slice(0, 3000) });
     }
     const parsed = draftInput.safeParse(body?.data);
+    const mode = z.enum(["mini", "sol"]).default("mini").safeParse(body?.model);
+    if (!mode.success) return reply("Choose a supported draft model.", 400);
+    const sol = mode.data === "sol";
+    const layoutModel = sol ? "openai/gpt-6.1-sol" : "openai/gpt-4.1-mini";
     if (body?.action !== "draft" || !parsed.success)
       return reply(
         "Enter a brief and confirm the dimensions and AI sharing.",
@@ -120,7 +123,9 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: layoutModel,
         messages: modelMessages(parsed.data),
-        max_tokens: 1200,
+        ...(sol
+          ? { reasoning_effort: "low", max_completion_tokens: 3000 }
+          : { max_tokens: 1200 }),
         response_format: {
           type: "json_schema",
           json_schema: { name: "survey_layout", strict: true, schema },

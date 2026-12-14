@@ -19,7 +19,10 @@ async function callAi(action, data) {
   const response = await fetch("/api/survey-ai", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action, data }),
+    body: JSON.stringify({
+      action, data,
+      model: action === "draft" ? survey("draft-model").value : undefined,
+    }),
   });
   const result = await response.json();
   survey("ai-sign-in").hidden =
@@ -187,7 +190,7 @@ form.onsubmit = async (event) => {
       }),
     );
     survey("ai-result").hidden = false;
-    status.textContent = "AI draft ready for review.";
+    status.textContent = (draft.model === "openai/gpt-6.1-sol" ? "GPT-6.1 Sol" : "GPT-4.1 Mini") + " draft ready for review.";
   } catch (error) {
     status.textContent =
       error.message || "AI could not generate a draft. Try again.";

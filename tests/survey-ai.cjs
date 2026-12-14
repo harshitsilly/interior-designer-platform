@@ -27,7 +27,15 @@ global.fetch = async (url, options) => {
     assert.equal(options.headers["ai-model-id"], "openai/gpt-transcribe");
     return Response.json({ text: "  Sink under the north window. " });
   }
-  assert.equal(body.model, "openai/gpt-4.1-mini");
+  if (calls === 1) {
+    assert.equal(body.model, "openai/gpt-4.1-mini");
+    assert.equal(body.max_tokens, 1200);
+  } else {
+    assert.equal(body.model, "openai/gpt-6.1-sol");
+    assert.equal(body.reasoning_effort, "low");
+    assert.equal(body.max_completion_tokens, 3000);
+    assert.equal(body.max_tokens, undefined);
+  }
   assert.equal(body.response_format.type, "json_schema");
   assert.equal(body.messages[1].content[1].type, "image_url");
   const content = JSON.stringify({
@@ -103,6 +111,11 @@ const request = (body) =>
   assert.equal(layout.items[1].w, 700);
   assert.match(verify.at(-1), /Drawer base, Tall pantry/);
   assert.equal(usage.inputTokens, 500);
+  assert.equal((await POST(request({ ...draft, model: "unknown" }))).status, 400);
+  assert.equal(calls, 1);
+  const sol = await POST(request({ ...draft, model: "sol" }));
+  assert.equal(sol.status, 200);
+  assert.equal((await sol.json()).model, "openai/gpt-6.1-sol");
 
   const voice = await POST(
     request({
