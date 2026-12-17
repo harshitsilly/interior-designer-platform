@@ -360,7 +360,7 @@ export function EstimateStudio({
                   return (
                     <article key={r}>
                       <header>
-                        <h2>{r}</h2>
+                        <h2>{r} <small>{lines.length} {lines.length === 1 ? "item" : "items"}</small></h2>
                         <b>{money(total({ ...q.scope, lines }))}</b>
                       </header>
                       {lines.map((l) => (
@@ -370,7 +370,7 @@ export function EstimateStudio({
                             <p>{l.spec}</p>
                           </div>
                           <span>
-                            {l.qty} {l.unit} × {money(Math.round(l.rate * 100))}
+                            {l.qty} {l.unit === "unit" ? "" : l.unit} × {money(Math.round(l.rate * 100))}
                           </span>
                           <b>{money(cost(l))}</b>
                           {editing && (

@@ -164,3 +164,14 @@
     width: 100%;
   }
 }
+
+.studio .item p { white-space: pre-line; margin-top: 4px; }
+.studio .item > b { text-align: right; min-width: 6em; }
+.studio .item > span { font-size: 14px; color: #52665e; }
+.studio article h2 small { display: inline-block; font: 13px system-ui; color: #52665e; }
+@container (min-width:811px) {
+  .studio .layout aside { position: sticky; top: 18px; }
+}
+@media (max-width: 900px) {
+  .studio footer { bottom: calc(72px + env(safe-area-inset-bottom)); }
+}

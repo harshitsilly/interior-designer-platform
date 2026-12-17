@@ -1,6 +1,6 @@
 import { z } from "zod";
 const text = z.string().trim().min(1).max(120);
-export const units = ["sq ft", "r ft", "piece", "set", "job", "day"] as const;
+export const units = ["sq ft", "r ft", "piece", "set", "job", "day", "unit"] as const;
 const line = z
   .object({
     id: text,
