@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { signIn } from "next-auth/react";
 
 import type { FormEvent } from "react";
@@ -15,58 +15,21 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-const testAccounts = {
-  CONTRACTOR: "contractor@local.dev",
-  LABOR: "labor@local.dev",
-  USER: "user@local.dev",
-};
+
 
 export function LoginForm() {
   const [role, setRole] = useState<"CONTRACTOR" | "LABOR" | "USER">(
     "CONTRACTOR",
   );
-  const [testMode, setTestMode] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const selection = useRef(0);
-  const [hint, setHint] = useState("");
-
-  async function selectTest(enabled: boolean, next: keyof typeof testAccounts) {
-    const request = ++selection.current;
-    const account = testAccounts[next];
-    setTestMode(enabled);
-    setEmail(enabled ? account : "");
-    setPassword("");
-    setError(null);
-    setHint("");
-    if (!enabled) return;
-    try {
-      if ("PasswordCredential" in window && navigator.credentials) {
-        const saved = await navigator.credentials.get({
-          password: true, mediation: "optional",
-        } as CredentialRequestOptions & {password: true});
-        if (request !== selection.current) return;
-        if (saved?.type === "password" && saved.id.toLowerCase() === account &&
-            "password" in saved && typeof saved.password === "string") {
-          setPassword(saved.password);
-          return;
-        }
-      }
-    } catch {
-      // Native password autofill remains available if the browser declines.
-    }
-    if (request === selection.current)
-      setHint("Choose the saved password for this role or enter it once and save it in your browser.");
-  }
-
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    selection.current++;
     const fields = new FormData(event.currentTarget);
-    const login = testMode ? testAccounts[role] : String(fields.get("username") || "");
+    const login = String(fields.get("username") || "");
     const secret = String(fields.get("password") || "");
     setError(null);
     setLoading(true);
@@ -81,14 +44,6 @@ export function LoginForm() {
       if (!result?.ok || result.error) {
         setError("Check your account type, email and password.");
         return;
-      }
-      if (testMode && "PasswordCredential" in window && navigator.credentials) {
-        try {
-          const Ctor = window.PasswordCredential as new (options: {id:string; password:string; name:string}) => Credential;
-          await navigator.credentials.store(new Ctor({ id: login, password: secret, name: "Interior Studio · " + role }));
-        } catch {
-          // Saving is optional.
-        }
       }
       window.location.replace("/dashboard");
     } catch {
@@ -126,8 +81,7 @@ export function LoginForm() {
                     checked={role === value}
                     onChange={() => {
                       setRole(value);
-                      if (testMode) void selectTest(true, value);
-                      else setPassword("");
+                      setPassword("");
                       setError(null);
                     }}
                   />
@@ -141,13 +95,13 @@ export function LoginForm() {
           <label className="flex items-center gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
             <input
               type="checkbox"
-              checked={testMode}
+              checked={false}
               disabled={loading}
               onChange={(event) => {
-                void selectTest(event.target.checked, role);
+                if(event.target.checked) window.location.assign("https://interior-designer-platform-bj1urmm84-harshitsillys-projects.vercel.app/?signin=1&test="+role);
               }}
             />
-            Use a staging test account
+            Use a staging test account ↗
           </label>
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="email">
@@ -156,7 +110,7 @@ export function LoginForm() {
             <Input
               id="email"
               type="email"
-              readOnly={testMode}
+              
               value={email}
               name="username"
               autoComplete="username"
@@ -175,12 +129,12 @@ export function LoginForm() {
               type="password"
               value={password}
               autoComplete="current-password"
-              onChange={(event) => { selection.current++; setHint(""); setPassword(event.target.value); }}
+              onChange={(event) => { setPassword(event.target.value); }}
               required
             />
           </div>
 
-          {hint && !password && <p className="text-sm text-stone-600" role="status">{hint}</p>}
+
           {error ? (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {error}
