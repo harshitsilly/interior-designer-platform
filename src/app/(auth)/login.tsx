@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { signIn } from "next-auth/react";
 
 import type { FormEvent } from "react";
@@ -31,21 +31,64 @@ export function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  const selection = useRef(0);
+  const [hint, setHint] = useState("");
+
+  async function selectTest(enabled: boolean, next: keyof typeof testAccounts) {
+    const request = ++selection.current;
+    const account = testAccounts[next];
+    setTestMode(enabled);
+    setEmail(enabled ? account : "");
+    setPassword("");
+    setError(null);
+    setHint("");
+    if (!enabled) return;
+    try {
+      if ("PasswordCredential" in window && navigator.credentials) {
+        const saved = await navigator.credentials.get({
+          password: true, mediation: "optional",
+        } as CredentialRequestOptions & {password: true});
+        if (request !== selection.current) return;
+        if (saved?.type === "password" && saved.id.toLowerCase() === account &&
+            "password" in saved && typeof saved.password === "string") {
+          setPassword(saved.password);
+          return;
+        }
+      }
+    } catch {
+      // Native password autofill remains available if the browser declines.
+    }
+    if (request === selection.current)
+      setHint("Choose the saved password for this role or enter it once and save it in your browser.");
+  }
+
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    selection.current++;
+    const fields = new FormData(event.currentTarget);
+    const login = testMode ? testAccounts[role] : String(fields.get("username") || "");
+    const secret = String(fields.get("password") || "");
     setError(null);
     setLoading(true);
 
     try {
       const result = await signIn("credentials", {
-        email,
-        password,
+        email: login,
+        password: secret,
         role,
         redirect: false,
       });
       if (!result?.ok || result.error) {
         setError("Check your account type, email and password.");
         return;
+      }
+      if (testMode && "PasswordCredential" in window && navigator.credentials) {
+        try {
+          const Ctor = window.PasswordCredential as new (options: {id:string; password:string; name:string}) => Credential;
+          await navigator.credentials.store(new Ctor({ id: login, password: secret, name: "Interior Studio · " + role }));
+        } catch {
+          // Saving is optional.
+        }
       }
       window.location.replace("/dashboard");
     } catch {
@@ -83,8 +126,8 @@ export function LoginForm() {
                     checked={role === value}
                     onChange={() => {
                       setRole(value);
-                      if (testMode) setEmail(testAccounts[value]);
-                      setPassword("");
+                      if (testMode) void selectTest(true, value);
+                      else setPassword("");
                       setError(null);
                     }}
                   />
@@ -101,10 +144,7 @@ export function LoginForm() {
               checked={testMode}
               disabled={loading}
               onChange={(event) => {
-                setTestMode(event.target.checked);
-                setEmail(event.target.checked ? testAccounts[role] : "");
-                setPassword("");
-                setError(null);
+                void selectTest(event.target.checked, role);
               }}
             />
             Use a staging test account
@@ -118,7 +158,8 @@ export function LoginForm() {
               type="email"
               readOnly={testMode}
               value={email}
-              autoComplete="email"
+              name="username"
+              autoComplete="username"
               onChange={(event) => setEmail(event.target.value)}
               required
             />
@@ -130,14 +171,16 @@ export function LoginForm() {
             </label>
             <Input
               id="password"
+              name="password"
               type="password"
               value={password}
               autoComplete="current-password"
-              onChange={(event) => setPassword(event.target.value)}
+              onChange={(event) => { selection.current++; setHint(""); setPassword(event.target.value); }}
               required
             />
           </div>
 
+          {hint && !password && <p className="text-sm text-stone-600" role="status">{hint}</p>}
           {error ? (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {error}

@@ -49,12 +49,6 @@ export default async function AuthLandingPage({
         >
           Explore plans &amp; start a free trial
         </Link>
-        <Link
-          href="/backoffice"
-          className="mt-5 text-center max-w-md text-sm underline"
-        >
-          Platform administration
-        </Link>
       </section>
     </main>
   );
