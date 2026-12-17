@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { signIn } from "next-auth/react";
 
 import type { FormEvent } from "react";
@@ -15,59 +15,39 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-const testAccounts = {
-  CONTRACTOR: "contractor@local.dev",
-  LABOR: "labor@local.dev",
-  USER: "user@local.dev",
-};
-
-export function LoginForm() {
-  const [role, setRole] = useState<"CONTRACTOR" | "LABOR" | "USER">(
-    "CONTRACTOR",
-  );
-  const [testMode, setTestMode] = useState(false);
+import { loadStage } from "./stage";
+type Role = "CONTRACTOR" | "LABOR" | "USER";
+export function LoginForm({staging,test}:{staging:boolean;test?:string}) {
+  const [role, setRole] = useState<Role>(test==="LABOR"||test==="USER"?test:"CONTRACTOR");
+  const [testMode, setTestMode] = useState(staging && !!test);
+  const [accounts,setAccounts]=useState<Awaited<ReturnType<typeof loadStage>>|null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
-  const selection = useRef(0);
-  const [hint, setHint] = useState("");
-
-  async function selectTest(enabled: boolean, next: keyof typeof testAccounts) {
-    const request = ++selection.current;
-    const account = testAccounts[next];
-    setTestMode(enabled);
-    setEmail(enabled ? account : "");
-    setPassword("");
-    setError(null);
-    setHint("");
-    if (!enabled) return;
-    try {
-      if ("PasswordCredential" in window && navigator.credentials) {
-        const saved = await navigator.credentials.get({
-          password: true, mediation: "optional",
-        } as CredentialRequestOptions & {password: true});
-        if (request !== selection.current) return;
-        if (saved?.type === "password" && saved.id.toLowerCase() === account &&
-            "password" in saved && typeof saved.password === "string") {
-          setPassword(saved.password);
-          return;
-        }
-      }
-    } catch {
-      // Native password autofill remains available if the browser declines.
+  const requested=useRef(false);
+  useEffect(()=>{
+    if(!staging||!testMode||accounts||requested.current)return;
+    requested.current=true;
+    loadStage().then(setAccounts).catch(()=>{
+      requested.current=false;setTestMode(false);
+      setError("Staging accounts unavailable. Try again.");
+    });
+  },[staging,testMode,accounts]);
+  const preset=testMode?accounts?.[role]:null;
+  function toggle(enabled:boolean){
+    if(enabled&&!staging){
+      setError("Open the protected staging site to use test accounts.");
+      return;
     }
-    if (request === selection.current)
-      setHint("Choose the saved password for this role or enter it once and save it in your browser.");
+    setPassword("");setEmail("");setTestMode(enabled);setError(null);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    selection.current++;
     const fields = new FormData(event.currentTarget);
-    const login = testMode ? testAccounts[role] : String(fields.get("username") || "");
-    const secret = String(fields.get("password") || "");
+    const login = preset?.email ?? String(fields.get("username") || "");
+    const secret = preset?.password ?? String(fields.get("password") || "");
     setError(null);
     setLoading(true);
 
@@ -81,14 +61,6 @@ export function LoginForm() {
       if (!result?.ok || result.error) {
         setError("Check your account type, email and password.");
         return;
-      }
-      if (testMode && "PasswordCredential" in window && navigator.credentials) {
-        try {
-          const Ctor = window.PasswordCredential as new (options: {id:string; password:string; name:string}) => Credential;
-          await navigator.credentials.store(new Ctor({ id: login, password: secret, name: "Interior Studio · " + role }));
-        } catch {
-          // Saving is optional.
-        }
       }
       window.location.replace("/dashboard");
     } catch {
@@ -126,8 +98,7 @@ export function LoginForm() {
                     checked={role === value}
                     onChange={() => {
                       setRole(value);
-                      if (testMode) void selectTest(true, value);
-                      else setPassword("");
+                      setPassword("");
                       setError(null);
                     }}
                   />
@@ -144,10 +115,10 @@ export function LoginForm() {
               checked={testMode}
               disabled={loading}
               onChange={(event) => {
-                void selectTest(event.target.checked, role);
+                toggle(event.target.checked);
               }}
             />
-            Use a staging test account
+            Use a staging test account{!staging && " ↗"}
           </label>
           <div className="space-y-1.5">
             <label className="text-sm font-medium" htmlFor="email">
@@ -157,9 +128,9 @@ export function LoginForm() {
               id="email"
               type="email"
               readOnly={testMode}
-              value={email}
+              value={preset?.email ?? email}
               name="username"
-              autoComplete="username"
+              autoComplete={testMode?"off":"username"}
               onChange={(event) => setEmail(event.target.value)}
               required
             />
@@ -173,21 +144,21 @@ export function LoginForm() {
               id="password"
               name="password"
               type="password"
-              value={password}
-              autoComplete="current-password"
-              onChange={(event) => { selection.current++; setHint(""); setPassword(event.target.value); }}
+              readOnly={testMode} value={preset?.password ?? password}
+              autoComplete={testMode?"off":"current-password"}
+              onChange={(event) => { setPassword(event.target.value); }}
               required
             />
           </div>
 
-          {hint && !password && <p className="text-sm text-stone-600" role="status">{hint}</p>}
+          {testMode && !preset && <p role="status">Preparing test workspace…</p>}
           {error ? (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {error}
             </p>
           ) : null}
 
-          <Button type="submit" disabled={loading} className="w-full">
+          <Button type="submit" disabled={loading || (testMode && !preset)} className="w-full">
             {loading ? "Signing in..." : "Sign in"}
           </Button>
         </form>

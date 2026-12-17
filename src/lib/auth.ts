@@ -1,3 +1,4 @@
+import { isStaging } from "./stage-mode";
 import { compare } from "bcryptjs";
 import { type NextAuthOptions, getServerSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
@@ -66,6 +67,7 @@ export const authOptions: NextAuthOptions = {
         if (
           !user ||
           !user.passwordHash ||
+          (user.id.startsWith("qa-stage-") && !isStaging()) ||
           (credentials.role && credentials.role !== user.role)
         ) {
           return null;
@@ -97,6 +99,7 @@ export const authOptions: NextAuthOptions = {
   ],
   callbacks: {
     async jwt({ token, user }) {
+      if (typeof token.id === "string" && token.id.startsWith("qa-stage-") && !isStaging()) return {};
       if (user) {
         token.id = user.id;
         token.role = user.role;

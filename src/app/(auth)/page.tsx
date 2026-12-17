@@ -1,3 +1,4 @@
+import { isStaging } from "@/lib/stage-mode";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/app/(auth)/login";
@@ -11,11 +12,12 @@ export default async function AuthLandingPage({
 }: {
   searchParams: Promise<{
     signin?: string;
+    test?: string;
     registered?: string;
     joined?: string;
   }>;
 }) {
-  const { signin, registered, joined } = await searchParams;
+  const { signin, registered, joined, test } = await searchParams;
   const session = await getAuthSession();
   if (session?.user?.id && session.user.role && signin !== "1") {
     redirect(roleHomePath(session.user.role));
@@ -42,7 +44,7 @@ export default async function AuthLandingPage({
               : "Project joined. Choose your invited role to sign in."}
           </p>
         )}
-        <LoginForm />
+        <LoginForm staging={isStaging()} test={test} />
         <Link
           href="/signup"
           className="mt-5 text-center w-full max-w-md rounded-xl bg-emerald-900 text-white p-3"
