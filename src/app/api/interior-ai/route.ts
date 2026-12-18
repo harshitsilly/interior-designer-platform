@@ -125,10 +125,10 @@ export async function POST(req: NextRequest) {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "google/gemma-4-31b-it:free",
+          model: "openrouter/free",
           provider: {
-            allow_fallbacks: false,
-            max_price: { prompt: 0, completion: 0 },
+            allow_fallbacks: true,
+            max_price: { prompt: 0, completion: 0, image: 0 },
           },
           temperature: 0.1,
           max_tokens: 1600,
@@ -148,14 +148,21 @@ export async function POST(req: NextRequest) {
         "AI service credentials need attention. Contact the platform administrator.",
         403,
       );
-    if (response.status === 429)
+    if (response.status === 429) {
+      // OpenRouter may throttle a provider or the shared account. Never switch to paid models.
+      const details = await response.json().catch(() => null);
+      const message = String(details?.error?.message ?? "");
+      const sharedQuota = /free-models-per-(day|min(?:ute)?)|daily (?:free|request) limit|requests per day/i.test(message);
       return jsonError(
-        "Free model limit reached. Try later or use manual entry.",
+        sharedQuota
+          ? "The shared free AI allowance is exhausted. Try again when it resets."
+          : "Free AI providers are busy. Try again shortly or use the offline tools.",
         429,
       );
+    }
     if (!response.ok)
       return jsonError(
-        "Free model unavailable. Try later or use manual entry.",
+        "Free AI is temporarily unavailable. Try again or use the offline tools.",
         503,
       );
     const raw = (await response.json()).choices?.[0]?.message?.content;

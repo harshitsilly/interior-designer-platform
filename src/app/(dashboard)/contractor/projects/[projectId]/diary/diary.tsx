@@ -122,7 +122,7 @@ export default function Diary({ id }: { id: string }) {
     )
       return;
     setBusy(true);
-    setMessage("Reading bill with Gemma…");
+    setMessage("Reading bill with free AI…");
     try {
       const f = new FormData();
       f.set("kind", "bill");
@@ -131,6 +131,10 @@ export default function Diary({ id }: { id: string }) {
       const r = await fetch("/api/interior-ai", { method: "POST", body: f });
       const { data, error } = await r.json();
       if (!r.ok) {
+        if ([429, 502, 503, 504].includes(r.status)) {
+          await scan(error || "Free AI unavailable.");
+          return;
+        }
         setMessage(error || "AI unavailable. Try Read text.");
         return;
       }
@@ -156,16 +160,17 @@ export default function Diary({ id }: { id: string }) {
       if (validDay) setDay(data.day);
       setMessage("Review date and amount. Nothing has been saved yet.");
     } catch {
-      setMessage("Could not read bill. Use Read text or enter manually.");
+      await scan("AI connection failed.");
     } finally {
       setBusy(false);
     }
   }
-  async function scan() {
+  async function scan(fallback?: string) {
     if (!photo) return;
     setBusy(true);
     setMessage(
-      "Reading English and Hindi on this device. The first scan downloads language files…",
+      (fallback ? fallback + " Switching to on-device OCR. " : "") +
+      "Reading English and Hindi. The first scan downloads language files…",
     );
     try {
       const transcript = await recognize(photo);
@@ -174,6 +179,7 @@ export default function Diary({ id }: { id: string }) {
       if (kind === "Bill" && bill.amount && !amount) setAmount(bill.amount);
       if (bill.day) setDay(bill.day);
       setMessage(
+        (fallback ? "On-device OCR completed. " : "") +
         "Check the text, date and total carefully. Handwriting can be inaccurate.",
       );
     } catch {
@@ -286,7 +292,7 @@ export default function Diary({ id }: { id: string }) {
                 </div>
               )}
               <div className="flex gap-3">
-                <button type="button" className={secondary} onClick={scan}>
+                <button type="button" className={secondary} onClick={() => void scan()}>
                   <ScanText size={18} /> Read text
                 </button>
                 <button
