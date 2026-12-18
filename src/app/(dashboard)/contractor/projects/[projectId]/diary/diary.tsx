@@ -306,6 +306,7 @@ export default function Diary({ id }: { id: string }) {
               <time>{row.day.split("-").reverse().join("/")}</time>
             </div>
             <p className="whitespace-pre-wrap break-words my-2">{row.text}</p>
+            {row.kind==="Bill"&&<a className={secondary} href={"/contractor/money?"+new URLSearchParams({projectId:id,bill:row.id,day:row.day,amount:String(row.amount||"")})}>Review as expense →</a>}
             {row.photo && (
               <a
                 href={url + "?photo=" + row.id}

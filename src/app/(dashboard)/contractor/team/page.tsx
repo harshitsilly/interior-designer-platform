@@ -16,12 +16,12 @@ export default async function Team({
     error?: string;
     success?: string;
     token?: string;
-    projectId?: string;
+    projectId?: string; role?:string;
   }>;
 }) {
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
   const person = { select: { name: true, email: true } };
-  const [{ error, success, token, projectId }, projects] = await Promise.all([
+  const [{ error, success, token, projectId,role }, projects] = await Promise.all([
     searchParams,
     prisma.project.findMany({
       where: { contractorId: user.id },
@@ -93,7 +93,7 @@ export default async function Team({
                     <input
                       name="role"
                       type="radio"
-                      defaultChecked={value === "LABOR"}
+                      defaultChecked={value === (role==="client"?"USER":"LABOR")}
                       value={value}
                       required
                     />

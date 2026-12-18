@@ -133,6 +133,7 @@ export function InviteLink({ token }: { token: string }) {
         <Copy size={16} aria-hidden />
         Copy link
       </button>
+      {url&&<a className="block py-3 font-semibold underline" target="_blank" rel="noreferrer" href={"https://wa.me/?text="+encodeURIComponent("Join my Interior project · प्रोजेक्ट से जुड़ें "+url)}>Invite via WhatsApp ↗</a>}
       <p role="status">{message}</p>
     </section>
   );

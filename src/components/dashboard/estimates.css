@@ -175,3 +175,11 @@
 @media (max-width: 900px) {
   .studio footer { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
+
+.studio .exports{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:14px}
+.studio .exports a{font-weight:600;text-decoration:underline}
+@media print{
+ body:has(.studio) :is(.cs-rail,.cs-bottom,.cs-head,.cs-tabs,.cs-page>header,.cs-page>a,.studio>header,.studio>label,.studio>p,.studio footer,.studio .exports,.studio button,.studio dialog,.studio fieldset>label){display:none!important}
+ body:has(.studio) :is(.cs-body,.cs-content,.studio,.studio .layout,.studio .layout aside){display:block!important;position:static!important;margin:0!important;padding:0!important;background:white!important;color:black!important;width:100%!important;container-type:normal}
+ .studio .item,.studio aside{break-inside:avoid}
+}

@@ -280,7 +280,7 @@ export function EstimateStudio({
           <div className="strip">
             <b>{project(q.projectId)}</b>
             <span>
-              {preview ? "Client preview" : label[q.status]} · V{q.version}
+              {preview ? "Draft · Client preview" : label[q.status]} · V{q.version}
             </span>
           </div>
           {editing ? (
@@ -456,7 +456,10 @@ export function EstimateStudio({
               />
             </label>
           )}
-          <footer>
+          {!editing&&<div className="exports">
+<button type="button" onClick={()=>window.print()}>Print / Save PDF</button>
+{owner&&!demo&&q.status!=="DRAFT"&&!next&&<a target="_blank" rel="noreferrer" href={"https://wa.me/?text="+encodeURIComponent(project(q.projectId)+" · "+q.title+" · V"+q.version+" · "+label[q.status]+" · "+money(amount)+"\nPlease check your project account for details.")}>WhatsApp summary ↗</a>}</div>}
+<footer>
             <b>
               {money(amount)} {dirty ? "· Unsaved" : ""}
             </b>

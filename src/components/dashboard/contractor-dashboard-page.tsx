@@ -53,7 +53,7 @@ export async function ContractorDashboardPage({
     select: {
       id: true,
       name: true,
-      description: true,
+      description: true, clientUserId:true,
       status: true,
       estimates: {
         orderBy: { updatedAt: "desc" },
@@ -111,7 +111,7 @@ export async function ContractorDashboardPage({
         where: { NOT: { id: { startsWith: "issue-review-" } } },
         orderBy: { createdAt: "desc" },
         take: view === "progress-updates" ? 50 : 1,
-        select: { message: true, createdAt: true, id: true },
+        select: { message: true, createdAt: true, id: true,mediaUrl:true,percentComplete:true },
       },
     },
   });
@@ -462,6 +462,8 @@ export async function ContractorDashboardPage({
                   {x.id.startsWith("daily-") ? "Client timeline" : "Internal"}
                 </small>
                 {x.message}
+                {x.percentComplete!=null&&<small>{x.percentComplete}% complete</small>}
+                {x.mediaUrl && /^(https:\/\/|\/api\/worker-media\/)/.test(x.mediaUrl)&&<a className="cs-btn" target="_blank" rel="noreferrer" href={x.mediaUrl}>Open attachment ↗</a>}
               </div>
             </div>
           ))}
@@ -474,7 +476,7 @@ export async function ContractorDashboardPage({
       <div className="cs-page">
         {strip}
         <article>
-          <h2>Open invoices</h2>
+          <Link className="cs-btn" href={"/contractor/money?projectId="+encodeURIComponent(one.id)}>Expenses, receipts &amp; profit →</Link><h2>Open invoices</h2>
           {!one.invoices.length && <p>No outstanding invoices.</p>}
           {one.invoices.map((i) => (
             <div key={i.id} className="cs-task">
@@ -498,7 +500,7 @@ export async function ContractorDashboardPage({
           <article>
             {art(one)}
             <h2>Site readiness</h2>
-            <p>{one.description}</p>
+            <p style={{whiteSpace:"pre-line"}}>{one.description}</p>
             <p>
               {one.progressUpdates[0]
                 ? "Latest site note · " + date(one.progressUpdates[0].createdAt)
@@ -603,21 +605,21 @@ export async function ContractorDashboardPage({
           )}
         </article>
         <article className="cs-feature">
-          <small>{waiting.length ? "Waiting on client" : "Estimates"}</small>
+          <small>{waiting.length ? waiting.some(x=>!x.p.clientUserId)?"Client invites needed":"Waiting on client" : "Estimates"}</small>
           <h1>{waiting.length ? cash(pending) : "Prepare a quote"}</h1>
           {waiting.length ? (
             waiting.map(({ p, q }) => (
               <Link
                 className="cs-task"
                 href={
-                  link(p, "estimates") + "?quote=" + encodeURIComponent(q.id)
+                  !p.clientUserId?"/contractor/team?role=client&projectId="+encodeURIComponent(p.id):link(p, "estimates") + "?quote=" + encodeURIComponent(q.id)
                 }
                 key={q.id}
               >
                 <span>
                   <b>{p.name}</b>
                   <small>
-                    {q.title} · {cash(Number(q.amount))}
+                    {q.title} · {cash(Number(q.amount))}{!p.clientUserId?" · Invite client to review →":""}
                   </small>
                 </span>
                 <ChevronRight />

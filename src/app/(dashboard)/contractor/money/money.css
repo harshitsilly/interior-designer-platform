@@ -1,0 +1,124 @@
+.ledger {
+  max-width: 1120px;
+  margin: auto;
+  color: #203d36;
+  font: 15px/1.5 system-ui;
+  overflow-wrap: anywhere;
+  padding: clamp(10px, 2vw, 26px);
+  font-variant-numeric: tabular-nums;
+  color-scheme: light;
+}
+.ledger * {
+  min-width: 0;
+  box-sizing: border-box;
+}
+.ledger h1,
+.ledger h2 {
+  font: normal clamp(26px, 3vw, 36px)/1.2 Georgia;
+  margin: 14px 0;
+}
+.ledger h2 {
+  font-size: 24px;
+  margin: 0 0 16px;
+}
+.ledger p {
+  margin: 16px 0;
+  font-size: 14px;
+}
+.ledger [role="status"] {
+  background: #fff1cf;
+  padding: 12px;
+  border-radius: 10px;
+}
+.ledger a,
+.ledger summary {
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+}
+.ledger form,
+.ledger label,
+.ledger .metrics,
+.ledger .books {
+  display: grid;
+  gap: 12px;
+}
+.ledger label {
+  gap: 4px;
+  font-weight: 600;
+}
+.ledger .switch {
+  grid-template-columns: 1fr auto;
+  margin-bottom: 18px;
+}
+.ledger :is(select, input, button) {
+  appearance: auto;
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  background: white;
+  color: inherit;
+  border: 1px solid #cdd9d4;
+  border-radius: 10px;
+  padding: 10px;
+  font: 16px system-ui;
+}
+.ledger button {
+  cursor: pointer;
+  background: #155a47;
+  color: white;
+  padding-inline: 18px;
+  font-weight: 600;
+}
+.ledger .metrics {
+  grid-template-columns: repeat(2, 1fr);
+}
+.ledger article,
+.ledger .metrics > div {
+  border: 1px solid #dce3df;
+  border-radius: 16px;
+  background: white;
+  padding: clamp(12px, 2vw, 22px);
+}
+.ledger .metrics > div {
+  font-size: 13px;
+}
+.ledger .metrics > div:first-child {
+  background: #163e35;
+  color: white;
+}
+.ledger strong {
+  display: block;
+  font-size: clamp(18px, 2vw, 26px);
+  margin: 6px 0;
+}
+.ledger .books {
+  align-items: start;
+}
+.ledger .split {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.ledger .record {
+  border-top: 1px solid #dae3de;
+  padding: 14px 0;
+  margin-top: 12px;
+}
+.ledger summary {
+  padding: 10px 0;
+  color: #526561;
+}
+.ledger details button {
+  background: #853e30;
+}
+@media (min-width: 960px) {
+  .ledger .books {
+    grid-template-columns: 2fr 3fr;
+  }
+  .ledger .metrics {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

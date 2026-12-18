@@ -27,6 +27,7 @@ const groups = [
   ]],
   ["Finance", [
     ["estimates", "Estimates", FileText],
+    ["money", "Expenses & profit", Wallet],
     ["invoices", "Invoices", Wallet],
   ]],
   ["Approvals", [["improvement-requests", "Change requests", MessageSquare]]],
@@ -49,6 +50,7 @@ export function ContractorShell({ children }: { children: ReactNode }) {
   const currentProject = path.match(/^\/contractor\/projects\/[^/]+/)?.[0];
   const actions = [
     [currentProject ? currentProject + "/diary" : "/contractor/studio?tool=diary", "Scan bill or add diary entry", Camera],
+    [currentProject ? "/contractor/money?projectId="+currentProject.split("/").pop() : "/contractor/money","Expense or client receipt", Wallet],
     ["/contractor/projects?create=1", "New project", FolderOpen],
     ["/contractor/estimates?create=1", "New estimate", FileText],
     ["/contractor/work-orders?create=1", "New work order", ClipboardList],

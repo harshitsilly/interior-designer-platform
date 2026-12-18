@@ -71,7 +71,7 @@ type WorkOrder = {
   status: (typeof WORK_ORDER_STATUSES)[number];
 };
 
-type LaborAssignment = {
+type LaborAssignment = { project:{name:string};laborUser:{name:string};workOrder:{title:string}|null;
   id: string;
   projectId: string;
   workOrderId: string | null;
@@ -255,7 +255,7 @@ export function EstimatesPage({ canMutate }: { canMutate: boolean }) {
     data: projects,
     loading: projectsLoading,
     error: projectsError,
-  } = useList<Project>("/api/projects");
+  } = useList<Project>("/api/projects?limit=100");
 
   const [projectId, setProjectId] = useState("");
   const [title, setTitle] = useState("");
@@ -470,10 +470,11 @@ export function InvoicesPage({ canMutate }: { canMutate: boolean }) {
     data: projects,
     loading: projectsLoading,
     error: projectsError,
-  } = useList<Project>("/api/projects");
+  } = useList<Project>("/api/projects?limit=100");
 
   const [projectId, setProjectId] = useState("");
   const [estimateId, setEstimateId] = useState("");
+ const {data:approved}=useList<Estimate & {version:number}>("/api/estimates?status=APPROVED&limit=100&projectId="+encodeURIComponent(projectId||"none"))
   const [editId, setEditId] = useState("");
   const [title, setTitle] = useState("");
   const [notes, setNotes] = useState("");
@@ -522,7 +523,7 @@ export function InvoicesPage({ canMutate }: { canMutate: boolean }) {
       title: title || undefined,
       notes: notes || undefined,
       amount: amount ? Number(amount) : undefined,
-      estimateId: estimateId || undefined,
+      estimateId: estimateId || null,
       status: newStatus,
     });
 
@@ -563,7 +564,7 @@ export function InvoicesPage({ canMutate }: { canMutate: boolean }) {
                   ) : (
                     <Select
                       value={projectId}
-                      onChange={(e) => setProjectId(e.target.value)}
+                      onChange={e=>{setProjectId(e.target.value);setEstimateId("")}}
                       required
                     >
                       <option value="">Select Project</option>
@@ -574,11 +575,7 @@ export function InvoicesPage({ canMutate }: { canMutate: boolean }) {
                       ))}
                     </Select>
                   )}
-                  <Input
-                    placeholder="Estimate ID (optional)"
-                    value={estimateId}
-                    onChange={(e) => setEstimateId(e.target.value)}
-                  />
+                  <Select aria-label="Approved estimate" value={estimateId} onChange={e=>setEstimateId(e.target.value)}><option value="">Approved estimate (optional)</option>{approved.filter(a=>a.projectId===projectId).map(a=><option key={a.id} value={a.id}>{a.title} · V{a.version}</option>)}</Select>
                   <Input
                     placeholder="Title"
                     value={title}
@@ -617,17 +614,11 @@ export function InvoicesPage({ canMutate }: { canMutate: boolean }) {
                   title="Edit Invoice"
                   onSubmit={updateInvoice}
                 >
-                  <Input
-                    placeholder="Invoice ID"
-                    value={editId}
-                    onChange={(e) => setEditId(e.target.value)}
-                    required
-                  />
-                  <Input
-                    placeholder="Estimate ID (optional)"
-                    value={estimateId}
-                    onChange={(e) => setEstimateId(e.target.value)}
-                  />
+                  <Select value={editId} required aria-label="Choose invoice" onChange={e=>{
+ const invoice=data.find(x=>x.id===e.target.value);setEditId(e.target.value)
+ setProjectId(invoice?.projectId||"");setEstimateId(invoice?.estimateId||"");setTitle(invoice?.title||"");setAmount(String(invoice?.amount??""));setNotes(invoice?.notes||"");setNewStatus(invoice?.status||"DRAFT")
+ }}><option value="">Choose invoice</option>{data.map(i=><option value={i.id} key={i.id}>{projects.find(p=>p.id===i.projectId)?.name} · {i.title} · ₹{Number(i.amount).toLocaleString("en-IN")}</option>)}</Select>
+                  <Select aria-label="Approved estimate" value={estimateId} onChange={e=>setEstimateId(e.target.value)}><option value="">Approved estimate (optional)</option>{approved.filter(a=>a.projectId===projectId).map(a=><option key={a.id} value={a.id}>{a.title} · V{a.version}</option>)}</Select>
                   <Input
                     placeholder="Title"
                     value={title}
@@ -678,7 +669,7 @@ export function InvoicesPage({ canMutate }: { canMutate: boolean }) {
                   <StatusBadge status={row.status} />
                 </div>
                 <p className="text-sm">Amount: {String(row.amount)}</p>
-                <p className="text-xs text-neutral-500">ID: {row.id}</p>
+                <p>{projects.find(p=>p.id===row.projectId)?.name}</p>
               </div>
             ))}
           </div>
@@ -706,7 +697,7 @@ export function WorkOrdersPage({
     data: projects,
     loading: projectsLoading,
     error: projectsError,
-  } = useList<Project>("/api/projects");
+  } = useList<Project>("/api/projects?limit=100");
 
   const [projectId, setProjectId] = useState("");
   const [title, setTitle] = useState("");
@@ -857,7 +848,7 @@ export function LaborAssignmentsPage() {
     data: projects,
     loading: projectsLoading,
     error: projectsError,
-  } = useList<Project>("/api/projects");
+  } = useList<Project>("/api/projects?limit=100");
   const {
     data: laborUsers,
     loading: laborLoading,
@@ -866,6 +857,7 @@ export function LaborAssignmentsPage() {
 
   const [projectId, setProjectId] = useState("");
   const [workOrderId, setWorkOrderId] = useState("");
+ const {data:orders}=useList<WorkOrder>("/api/work-orders?limit=100&projectId="+encodeURIComponent(projectId||"none"))
   const [laborUserId, setLaborUserId] = useState("");
   const [notes, setNotes] = useState("");
   const [newStatus, setNewStatus] =
@@ -923,7 +915,7 @@ export function LaborAssignmentsPage() {
               ) : (
                 <Select
                   value={projectId}
-                  onChange={(e) => setProjectId(e.target.value)}
+                  onChange={e=>{setProjectId(e.target.value);setWorkOrderId("")}}
                   required
                 >
                   <option value="">Select Project</option>
@@ -934,11 +926,9 @@ export function LaborAssignmentsPage() {
                   ))}
                 </Select>
               )}
-              <Input
-                placeholder="Work Order ID (optional)"
-                value={workOrderId}
-                onChange={(e) => setWorkOrderId(e.target.value)}
-              />
+              <Select aria-label="Work order" value={workOrderId} onChange={e=>setWorkOrderId(e.target.value)}>
+ <option value="">Whole site · no work order</option>
+ {orders.filter(o=>o.projectId===projectId).map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</Select>
               {laborLoading ? (
                 <p className="text-sm text-neutral-500">
                   Loading labor users...
@@ -995,12 +985,11 @@ export function LaborAssignmentsPage() {
                 className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800"
               >
                 <div className="flex flex-col items-start justify-between gap-2 sm:flex-row sm:items-center">
-                  <p className="font-medium">Labor user: {row.laborUserId}</p>
+                  <p className="font-medium">{row.laborUser.name}</p>
                   <StatusBadge status={row.status} />
                 </div>
                 <p className="text-xs text-neutral-500">
-                  Project: {row.projectId} • Work order:{" "}
-                  {row.workOrderId ?? "-"}
+                  {row.project.name} · {row.workOrder?.title || "Whole site"}
                 </p>
               </div>
             ))}
@@ -1027,7 +1016,7 @@ export function AttendancePage({
     data: projects,
     loading: projectsLoading,
     error: projectsError,
-  } = useList<Project>("/api/projects");
+  } = useList<Project>("/api/projects?limit=100");
   const {
     data: laborUsers,
     loading: laborLoading,
@@ -1205,10 +1194,11 @@ export function ProgressUpdatesPage({ canCreate }: { canCreate: boolean }) {
     data: projects,
     loading: projectsLoading,
     error: projectsError,
-  } = useList<Project>("/api/projects");
+  } = useList<Project>("/api/projects?limit=100");
 
   const [projectId, setProjectId] = useState("");
   const [workOrderId, setWorkOrderId] = useState("");
+ const {data:orders}=useList<WorkOrder>("/api/work-orders?limit=100&projectId="+encodeURIComponent(projectId||"none"))
   const [message, setMessage] = useState("");
   const [percentComplete, setPercentComplete] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
@@ -1268,7 +1258,7 @@ export function ProgressUpdatesPage({ canCreate }: { canCreate: boolean }) {
               ) : (
                 <Select
                   value={projectId}
-                  onChange={(e) => setProjectId(e.target.value)}
+                  onChange={e=>{setProjectId(e.target.value);setWorkOrderId("")}}
                   required
                 >
                   <option value="">Select Project</option>
@@ -1279,11 +1269,9 @@ export function ProgressUpdatesPage({ canCreate }: { canCreate: boolean }) {
                   ))}
                 </Select>
               )}
-              <Input
-                placeholder="Work Order ID (optional)"
-                value={workOrderId}
-                onChange={(e) => setWorkOrderId(e.target.value)}
-              />
+              <Select aria-label="Work order" value={workOrderId} onChange={e=>setWorkOrderId(e.target.value)}>
+ <option value="">Whole site · no work order</option>
+ {orders.filter(o=>o.projectId===projectId).map(o=><option key={o.id} value={o.id}>{o.title}</option>)}</Select>
               <Textarea
                 placeholder="Message"
                 value={message}
@@ -1314,8 +1302,7 @@ export function ProgressUpdatesPage({ canCreate }: { canCreate: boolean }) {
               >
                 <p className="font-medium">{row.message}</p>
                 <p className="text-xs text-neutral-500">
-                  Project: {row.projectId} • Complete:{" "}
-                  {row.percentComplete ?? "-"}%
+                  {projects.find(p=>p.id===row.projectId)?.name||"Site update"}{row.percentComplete!=null?" · "+row.percentComplete+"% complete":""}
                 </p>
                 {row.mediaUrl ? (
                   <div className="mt-2">
@@ -1339,10 +1326,7 @@ export function ProgressUpdatesPage({ canCreate }: { canCreate: boolean }) {
                         </a>
                       )
                     ) : (
-                      <MediaUpload
-                        value={row.mediaUrl}
-                        onChange={() => undefined}
-                      />
+                      /^https:\/\//i.test(row.mediaUrl)?<a href={row.mediaUrl} target="_blank" rel="noreferrer" className="underline">Open attachment ↗</a>:null
                     )}
                   </div>
                 ) : null}
@@ -1373,7 +1357,7 @@ export function ImprovementRequestsPage({
     data: projects,
     loading: projectsLoading,
     error: projectsError,
-  } = useList<Project>("/api/projects");
+  } = useList<Project>("/api/projects?limit=100");
 
   const [projectId, setProjectId] = useState("");
   const [title, setTitle] = useState("");

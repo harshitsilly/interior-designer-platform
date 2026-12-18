@@ -71,6 +71,7 @@ export async function GET(request: NextRequest) {
 
     const assignments = await prisma.laborAssignment.findMany({
       where,
+      include:{project:{select:{name:true}},laborUser:{select:{name:true}},workOrder:{select:{title:true}}},
       skip,
       take,
       orderBy: { createdAt: "desc" },

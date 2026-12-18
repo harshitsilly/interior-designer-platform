@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import {
   apiErrorResponse,
-  jsonOk,
+  jsonOk, jsonError,
   parsePagination,
   projectVisibilityWhere,
   requireProjectAccess,
@@ -87,7 +87,11 @@ export async function POST(request: NextRequest) {
     );
     if (ownerError) return ownerError;
 
-    const workOrder = await prisma.workOrder.create({
+    const workOrder = await prisma.$transaction(async tx=>{
+      await tx.$queryRaw`select id from public."Project" where id=${body.projectId} for update`
+      const existing=await tx.workOrder.findFirst({where:{projectId:body.projectId,title:{equals:body.title,mode:"insensitive"},description:body.description,status:{in:["OPEN","IN_PROGRESS"]}},select:{id:true}})
+      if(existing)return null
+      return tx.workOrder.create({
       data: {
         projectId: body.projectId,
         createdById: sessionResult.user.id,
@@ -98,6 +102,8 @@ export async function POST(request: NextRequest) {
       },
     });
 
+    });
+    if(!workOrder)return jsonError("This active order already exists. Add a room or a different instruction for separate work.",409)
     return jsonOk(workOrder, 201);
   } catch (error) {
     return apiErrorResponse(error);
