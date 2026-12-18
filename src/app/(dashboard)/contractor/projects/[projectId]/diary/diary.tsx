@@ -112,6 +112,55 @@ export default function Diary({ id }: { id: string }) {
       setBusy(false);
     }
   }
+  async function scanAI() {
+    if (
+      !photo ||
+      busy ||
+      !confirm(
+        "Send this photo to OpenRouter and its free AI provider? They may retain or train on the image. Use only redacted bills you have permission to share.",
+      )
+    )
+      return;
+    setBusy(true);
+    setMessage("Reading bill with Gemma…");
+    try {
+      const f = new FormData();
+      f.set("kind", "bill");
+      f.set("consent", "yes");
+      f.set("image", photo, "bill.jpg");
+      const r = await fetch("/api/interior-ai", { method: "POST", body: f });
+      const { data, error } = await r.json();
+      if (!r.ok) {
+        setMessage(error || "AI unavailable. Try Read text.");
+        return;
+      }
+      const total = data.amount == null ? "" : Number(data.amount).toFixed(2);
+      const validDay = data.day && data.day <= indiaDay(new Date());
+      const note = [
+        data.vendor,
+        data.summary,
+        total ? "AI total ₹" + total : "Total unclear",
+        validDay ? data.day : "Date unclear",
+      ]
+        .filter(Boolean)
+        .join(" · ");
+      if (
+        !confirm(
+          note +
+            "\n\nUse these details? Check the bill before saving. Existing totals are preserved.",
+        )
+      )
+        return;
+      setText((t) => [t, note].filter(Boolean).join("\n").slice(0, 6000));
+      if (total && !amount) setAmount(total);
+      if (validDay) setDay(data.day);
+      setMessage("Review date and amount. Nothing has been saved yet.");
+    } catch {
+      setMessage("Could not read bill. Use Read text or enter manually.");
+    } finally {
+      setBusy(false);
+    }
+  }
   async function scan() {
     if (!photo) return;
     setBusy(true);
@@ -225,6 +274,24 @@ export default function Diary({ id }: { id: string }) {
                 style={{ backgroundImage: "url(" + preview + ")" }}
                 aria-label="Enlarge photo"
               />
+              {kind === "Bill" && (
+                <div className="grid gap-2">
+                  <button type="button" className={secondary} onClick={scanAI}>
+                    Scan bill with AI · Free
+                  </button>
+                  <a
+                    href="/contractor/studio#ai"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    Connect OpenRouter ↗
+                  </a>
+                  <small>
+                    For private documents, use Read text on this device.
+                  </small>
+                </div>
+              )}
               <div className="flex gap-3">
                 <button type="button" className={secondary} onClick={scan}>
                   <ScanText size={18} /> Read text
@@ -306,7 +373,22 @@ export default function Diary({ id }: { id: string }) {
               <time>{row.day.split("-").reverse().join("/")}</time>
             </div>
             <p className="whitespace-pre-wrap break-words my-2">{row.text}</p>
-            {row.kind==="Bill"&&<a className={secondary} href={"/contractor/money?"+new URLSearchParams({projectId:id,bill:row.id,day:row.day,amount:String(row.amount||"")})}>Review as expense →</a>}
+            {row.kind === "Bill" && (
+              <a
+                className={secondary}
+                href={
+                  "/contractor/money?" +
+                  new URLSearchParams({
+                    projectId: id,
+                    bill: row.id,
+                    day: row.day,
+                    amount: String(row.amount || ""),
+                  })
+                }
+              >
+                Review as expense →
+              </a>
+            )}
             {row.photo && (
               <a
                 href={url + "?photo=" + row.id}

@@ -26,7 +26,7 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
 </style>
 </head>
 <body>
-<header><div class="brand">Interior Studio</div><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">Site survey</button><button id="handoff" class="accent">Design handoff</button></div></header>
+<header><div class="brand">Interior Studio</div><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
 <main>
   <div class="project"><div><div id="project-label" class="eyebrow">Sample project · Sector 150</div><h1 id="plan-title">Kitchen floor plan</h1><p>Place and size furniture and fittings, then check the same room in 3D.</p></div><span id="save-state" class="status" role="status">Sample layout</span></div>
   <div class="workspace">
@@ -53,7 +53,7 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
   </div>
 </main>
 <dialog id="modal"></dialog>
-<script>
+<script src="/interior-ai.js"></script><script>
 "use strict";
 const byId = id => document.getElementById(id);
 const catalogue = {
@@ -447,7 +447,22 @@ function showCapture(){
   byId("consent").onchange=event=>{consent=event.target.checked;byId("sample").disabled=!consent;};
   byId("sample").onclick=()=>{brief=true;showCapture();};
 }
-byId("capture").onclick=showCapture;
+byId("capture").onclick=()=>{
+  openModal("AI room layout",'<p>Use the applied room size · '+state.width+' × '+state.depth+' mm. Confirm dimensions in the room panel first.</p><label>Room<select id="design-room"><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living room</option></select></label><label>Design brief<textarea style="display:block;width:100%;font:16px system-ui;padding:10px" rows="4" maxlength="1500" id="design-input" placeholder="Door on the left, pantry on the right…"></textarea></label><button class="primary" id="propose">Generate draft · Free</button> <a href="/contractor/studio#ai" target="_blank" rel="noreferrer">Connect OpenRouter ↗</a><p role="status" id="feedback-ai"></p><button id="sample-visit">Try sample conversation</button>')
+  byId("sample-visit").onclick=showCapture
+  byId("propose").onclick=async event=>{
+    const btn=event.currentTarget,out=byId("feedback-ai"),before=state
+    if(!state.verified||!byId("verified").checked){out.textContent="Verify and apply the measured room dimensions first.";return}
+    btn.disabled=true;out.textContent="Planning your layout…"
+    try{
+      const items=await proposeRoom({room:byId("design-room").value,width:state.width,depth:state.depth,brief:byId("design-input").value})
+      out.textContent=""
+      if(!items||!btn.isConnected||!byId("modal").open||state!==before)return
+      byId("modal").close()
+      commit({...state,items,next:items.length+1},1)
+    }catch(e){out.textContent=e.message}finally{btn.disabled=false}
+  }
+};
 byId("handoff").onclick=()=>{
   const issues=state.items.some(item=>problems(item).length);
   const ready=state.verified&&state.items.length>0&&!issues;
@@ -467,8 +482,8 @@ byId("handoff").onclick=()=>{
 };
 byId("category").onchange=drawCatalogue;
 if(surveyDraft){
-  byId("project-label").textContent="Site capture demo · measured draft";
-  byId("breadcrumb").textContent="Demo / Site capture / Draft layout";
+  byId("project-label").textContent="Site survey · measured draft";
+  byId("breadcrumb").textContent="Studio / Site capture / Draft layout";
   byId("plan-title").textContent="Editable first draft";
 }
 if(projectId){

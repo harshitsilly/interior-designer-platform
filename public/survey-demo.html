@@ -9,9 +9,9 @@
 </style>
 </head>
 <body>
-<header><strong>Interior Studio</strong><a href="/demo?role=contractor">Contractor demo</a></header>
+<header><strong>Interior Studio</strong><a href="/contractor/studio">Design studio</a></header>
 <main>
-<div class="eyebrow">Staging prototype · Sample flat</div>
+<div class="eyebrow">Site survey · Editable draft</div>
 <h1>From site visit to first draft</h1>
 <p>Record the walkthrough, confirm the measured plan, then open an editable 2D and 3D layout.</p>
 <div class="grid">
@@ -26,7 +26,7 @@
 <video id="walkthrough" class="media" controls playsinline hidden></video>
 <label for="plan">Floor-plan image</label><input id="plan" type="file" accept="image/png,image/jpeg,image/webp">
 <img id="plan-image" class="media" alt="Uploaded floor plan for reference" hidden>
-<p>Media is previewed in this tab. The demo does not upload files or infer measurements from video.</p>
+<p>Audio and video stay in this tab. AI uses the typed brief and confirmed dimensions. Sharing the plan image is optional.</p>
 </section>
 <section class="card">
 <h2>Review the design brief</h2>
@@ -43,7 +43,10 @@
 <div class="dim"><label>Inside width (mm)<input id="width" type="number" min="2200" max="10000" required></label><label>Inside depth (mm)<input id="depth" type="number" min="2000" max="10000" required></label></div>
 <div class="drawing" id="drawing" hidden><small id="dimension-label"></small></div>
 <label class="check"><input id="verified" type="checkbox" required> I checked both measurements against the site or a dimensioned drawing.</label>
-<button class="primary">Open editable first draft</button>
+<label class="check"><input type="checkbox" id="send-plan"> Include the attached floor-plan image with AI</label>
+<button type="submit" id="generate" class="primary">Generate AI layout · Free</button>
+<a href="/contractor/studio#ai" target="_blank" rel="noreferrer">Connect OpenRouter ↗</a>
+<p><button type="submit" class="soft">Use standard layout without AI</button></p>
 <p class="status" role="status" id="design-status"></p>
 </form>
 </section>
@@ -54,7 +57,7 @@
 </div>
 </div>
 </main>
-<script>
+<script src="/interior-ai.js"></script><script>
 const byId=id=>document.getElementById(id);
 const status=message=>{byId("capture-status").textContent=message;};
 let recorder=null,stream=null,audioUrl="",videoUrl="",imageUrl="";
@@ -127,10 +130,23 @@ const templates={
   living:[["sofa",2200,880,780],["coffee",1000,550,420],["tv",1650,420,520]]
 };
 const overlaps=(a,b,gap)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.d+gap&&a.y+a.d+gap>b.y;
-byId("measure").onsubmit=event=>{
+byId("measure").onsubmit=async event=>{
   event.preventDefault();
   const width=Number(byId("width").value),depth=Number(byId("depth").value),room=byId("room").value,items=[];
-  for(const [type,w,d,h] of templates[room]){
+  const result=byId("design-status"),button=byId("generate")
+  if(button.disabled)return
+  if(event.submitter===button){
+    button.disabled=true;result.textContent="Planning your room…"
+    try{
+      const photo=byId("send-plan").checked?byId("plan").files[0]:null
+      if(byId("send-plan").checked&&!photo)throw Error("Attach a floor-plan image first.")
+      const proposal=await proposeRoom({room,width,depth,photo,brief:byId("brief").value})
+      result.textContent=""
+      if(!proposal)return
+      if(!byId("verified").checked||room!==byId("room").value)throw Error("Room changed. Confirm the current dimensions and try again.")
+      items.push(...proposal)
+    }catch(e){result.textContent=e.message;return}finally{button.disabled=false}
+  }else for(const [type,w,d,h] of templates[room]){
     search: for(let y=0;y+d<=depth;y+=50)for(let x=0;x+w<=width;x+=50){
       const item={id:items.length+1,type,w,d,h,x,y};
       if(items.every(other=>!overlaps(item,other,room==="kitchen"?0:300))){items.push(item);break search;}
