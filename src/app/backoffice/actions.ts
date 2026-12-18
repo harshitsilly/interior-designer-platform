@@ -5,6 +5,9 @@ import { z } from "zod";
 import { operator, allowed, officeAuth, key } from "@/lib/office";
 import { prisma } from "@/lib/prisma";
 import { limits } from "@/lib/workspace";
+import { seal } from "@/lib/router-session";
+import { sharedIdentity, sharedKeyName } from "@/lib/shared-ai";
+import { revalidatePath } from "next/cache";
 function notice(s: string): never {
   redirect("/backoffice?message=" + encodeURIComponent(s));
 }
@@ -81,4 +84,75 @@ export async function manage(f: FormData) {
     return "Updated workspace.";
   });
   notice(result);
+}
+
+export async function configureAI(f: FormData) {
+  const actor = await operator();
+  if (!actor) notice("Sign in again before changing AI settings.");
+  if (process.env.OPENROUTER_API_KEY)
+    notice("The Vercel environment key takes precedence. Manage it in Vercel.");
+  if (f.get("action") === "disable") {
+    await prisma.$executeRaw`DELETE FROM interior_ops.ai_configuration WHERE singleton=true`;
+    revalidatePath("/contractor/studio");
+    notice(
+      "Shared AI disabled. Revoke the old key in OpenRouter if no longer needed.",
+    );
+  }
+  const raw = String(f.get("api_key") || "").trim();
+  if (!/^sk-or-[A-Za-z0-9_-]{15,240}$/.test(raw))
+    notice("Enter a valid OpenRouter API key.");
+  try {
+    const r = await fetch("https://openrouter.ai/api/v1/key", {
+      headers: { Authorization: "Bearer " + raw },
+      method: "GET",
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!r.ok) throw Error("Validation failed");
+  } catch {
+    notice(
+      "Could not validate key. Check OpenRouter and try again. No change saved.",
+    );
+  }
+  const encrypted = seal(sharedIdentity, sharedKeyName, raw, 86400 * 365);
+  await prisma.$executeRaw`INSERT INTO interior_ops.ai_configuration(singleton,encrypted_key) VALUES(true,${encrypted}) ON CONFLICT(singleton) DO UPDATE SET encrypted_key=excluded.encrypted_key,updated_at=now()`;
+  revalidatePath("/contractor/studio");
+  notice(
+    "Shared AI key saved. Contractors can now use AI without connecting individual accounts.",
+  );
+}
+export async function addSociety(f: FormData) {
+  const actor = await operator();
+  if (!actor) notice("Sign in again.");
+  const parsed = z
+    .object({
+      name: z.string().trim().min(1).max(120),
+      city: z.enum([
+        "Noida",
+        "Greater Noida West",
+        "Greater Noida",
+        "Ghaziabad",
+        "Gurugram",
+        "Faridabad",
+        "Delhi",
+        "Other NCR",
+      ]),
+      locality: z.string().trim().min(1).max(120),
+      source: z
+        .string()
+        .trim()
+        .max(1000)
+        .url()
+        .refine((x) => x.startsWith("https://")),
+    })
+    .safeParse(Object.fromEntries(f));
+  if (!parsed.success)
+    notice("Enter a society name, city, locality and HTTPS source.");
+  const { name, city, locality, source } = parsed.data;
+  const count =
+    await prisma.$executeRaw`INSERT INTO interior_ops.societies(name,city,locality,source) VALUES(${name},${city},${locality},${source}) ON CONFLICT DO NOTHING`;
+  notice(
+    count ? "Society added to the directory." : "This society already exists.",
+  );
 }

@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiPatch, apiPost } from "./api-client";
 import Link from "next/link";
+import { SocietyField } from "./society-field";
 type Choice = { id: string; name: string };
 export function SiteAction({
   kind,
@@ -54,7 +55,14 @@ export function SiteAction({
             { name: string; description: string; status: string }
           >("/api/projects", {
             name: value("title"),
-            description: [value("society"),value("unit"),value("area")&&value("area")+" sq ft",value("description")].filter(Boolean).join("\n"),
+            description: [
+              value("society"),
+              value("unit"),
+              value("area") && value("area") + " sq ft",
+              value("description"),
+            ]
+              .filter(Boolean)
+              .join("\n"),
             status: value("status"),
           });
           destination = "/contractor/projects/" + encodeURIComponent(p.id);
@@ -148,11 +156,24 @@ export function SiteAction({
             </>
           )}
           {kind === "New project" && (
-            <><label>Society &amp; locality<input name="society" placeholder="Sector 75, Noida" maxLength={120}/></label>
-<label>Tower, flat &amp; floor<input name="unit" maxLength={90} placeholder="Tower B, 702 · 7th floor"/></label>
-<label>Area (sq ft)<input type="number" min="1" name="area" inputMode="numeric"/></label></>
+            <>
+              <SocietyField />
+              <label>
+                Tower, flat &amp; floor
+                <input
+                  name="unit"
+                  maxLength={90}
+                  placeholder="Tower B, 702 · 7th floor"
+                />
+              </label>
+              <label>
+                Area (sq ft)
+                <input type="number" min="1" name="area" inputMode="numeric" />
+              </label>
+            </>
           )}
-          {kind==="New project"&&(<label>
+          {kind === "New project" && (
+            <label>
               Starting status
               <select name="status">
                 <option value="PLANNING">Planning</option>
@@ -210,4 +231,3 @@ export function SiteAction({
     </>
   );
 }
-

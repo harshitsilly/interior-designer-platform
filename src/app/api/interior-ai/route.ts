@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSessionUser, jsonError, jsonOk } from "@/app/api/_utils";
-import { keyCookie, unseal } from "@/lib/router-session";
+import { sharedKey, reserveAI } from "@/lib/shared-ai";
 export const maxDuration = 60;
 const catalog: Record<string, number[]> = {
   sink: [800, 600, 860],
@@ -68,11 +68,11 @@ export async function POST(req: NextRequest) {
       "https://interior-designer-platform.vercel.app"
   )
     return jsonError("Contractor access required.", 403);
-  const key = unseal(s.user.id, keyCookie, req.cookies.get(keyCookie)?.value);
+  const key = await sharedKey();
   if (!key)
     return jsonError(
-      "Connect OpenRouter in Design Studio first, then retry.",
-      428,
+      "AI is awaiting platform setup. Use on-device scanning or standard layouts in the meantime.",
+      503,
     );
   if (Number(req.headers.get("content-length")) > 3800000)
     return jsonError("Use a smaller photo.", 413);
@@ -111,6 +111,8 @@ export async function POST(req: NextRequest) {
     });
   }
   try {
+    const reason = await reserveAI(s.user.id, isBill ? "bill" : "layout");
+    if (reason) return jsonError(reason, 429);
     const response = await fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
@@ -143,7 +145,7 @@ export async function POST(req: NextRequest) {
     );
     if (response.status === 401 || response.status === 403)
       return jsonError(
-        "OpenRouter declined access. Check free model permissions or reconnect in Design Studio.",
+        "AI service credentials need attention. Contact the platform administrator.",
         403,
       );
     if (response.status === 429)

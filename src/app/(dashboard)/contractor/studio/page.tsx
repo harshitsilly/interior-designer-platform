@@ -1,5 +1,5 @@
-import { cookies } from "next/headers";
-import { keyCookie, unseal } from "@/lib/router-session";
+import { sharedKey, usage, dailyCap, caps } from "@/lib/shared-ai";
+import { getWorkspace } from "@/lib/workspace";
 import Link from "next/link";
 import { Camera, DraftingCompass, Plus, FileText } from "lucide-react";
 import { requireDashboardSession } from "@/lib/dashboard-auth";
@@ -11,12 +11,19 @@ export default async function StudioPage({
   searchParams: Promise<{ tool?: string; connection?: string }>;
 }) {
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
-  const connected = !!unseal(
-    user.id,
-    keyCookie,
-    (await cookies()).get(keyCookie)?.value,
+  const [key, counts, workspace] = await Promise.all([
+    sharedKey(),
+    usage(user.id),
+    getWorkspace(user.id),
+  ]);
+  const connected = !!key;
+  const remaining = Math.max(
+    0,
+    Math.min(
+      (caps[workspace.plan] || 5) - counts.mine,
+      dailyCap - counts.total,
+    ),
   );
-  const result = (await searchParams).connection;
   const diary = (await searchParams).tool === "diary";
   const projects = await prisma.$queryRaw<
     Array<{
@@ -63,33 +70,20 @@ export default async function StudioPage({
         </Link>
       </nav>
       <article id="ai">
-        <h2>OpenRouter · {connected ? "Connected" : "Free AI tools"}</h2>
-        {result === "failed" && (
-          <p role="alert">Connection failed or expired. Please reconnect.</p>
-        )}
-        {result === "removed" && (
-          <p role="status">
-            Disconnected here. Revoke the key in OpenRouter settings to remove
-            it there too.
-          </p>
-        )}
+        <h2>
+          AI assistant · {connected ? "Available" : "Awaiting platform setup"}
+        </h2>
         <p>
-          Gemma 4 31B · Bill reading and editable room layouts. Free requests
-          only. Your connection lasts up to 30 days in this browser. Use
-          redacted examples only. Providers may retain or train on submitted
-          data.
+          Read bills and propose editable room layouts using our shared service.{" "}
+          {connected
+            ? `${remaining} free pilot requests remaining (rolling 24 hours, subject to shared availability).`
+            : "Standard layouts and on-device OCR are still available."}
+        </p>
+        <p className="text-sm">
+          Use only redacted data you have permission to share. Free model
+          providers may retain inputs.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-4">
-          <form method="post" action="/api/interior-ai/connect">
-            <button className="cs-btn" type="submit">
-              {connected ? "Reconnect" : "Connect OpenRouter"}
-            </button>
-          </form>
-          {connected && (
-            <form method="post" action="/api/interior-ai/connect?disconnect=1">
-              <button className="underline">Disconnect</button>
-            </form>
-          )}
           <a className="underline" href="/survey-demo.html">
             Draft a room
           </a>

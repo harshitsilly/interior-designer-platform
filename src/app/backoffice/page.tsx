@@ -3,7 +3,14 @@ import { prisma } from "@/lib/prisma";
 import { operator } from "@/lib/office";
 import { effective, type Workspace } from "@/lib/workspace";
 import { Verify } from "./verify";
-import { exitOffice, manage, sendLink } from "./actions";
+import {
+  exitOffice,
+  manage,
+  sendLink,
+  configureAI,
+  addSociety,
+} from "./actions";
+import { sharedKey, usage, dailyCap } from "@/lib/shared-ai";
 import { Submit } from "@/components/workspace-controls";
 const control = "rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm";
 const price = { starter: 999, pro: 2999, studio: 6999 };
@@ -57,6 +64,14 @@ export default async function Office({
   const history = await prisma.$queryRaw<
     { business: string; action: string; details: string; created_at: Date }[]
   >`SELECT business,action,details,h.created_at FROM interior_ops.history h JOIN interior_ops.workspaces w USING(owner_id) ORDER BY h.id DESC LIMIT 20`;
+  const [aiKey, aiCounts, directory] = await Promise.all([
+    sharedKey(),
+    usage(),
+    prisma.$queryRaw<
+      { city: string; count: number }[]
+    >`SELECT city,count(*)::int count FROM interior_ops.societies GROUP BY city ORDER BY city`,
+  ]);
+  const envKey = !!process.env.OPENROUTER_API_KEY;
   const rows = data.map((w) => ({ ...w, ...effective(w) }));
   const paid = rows.filter((w) => w.status === "active");
   return (
@@ -72,6 +87,122 @@ export default async function Office({
           </form>
         </header>
         {banner}
+        <section className="rounded-2xl bg-white p-5 space-y-4 border border-stone-200">
+          <h2 className="text-2xl font-serif">Shared AI service</h2>
+          <p>
+            {aiKey ? "Configured" : "Waiting for a platform API key"} ·{" "}
+            {aiCounts.total}/{dailyCap} pilot requests attempted in the last 24
+            hours.
+          </p>
+          <p>
+            One free-model connection for all contractors. No customer account
+            connection required.
+          </p>
+          {envKey ? (
+            <p>Managed by Vercel environment variable.</p>
+          ) : (
+            <>
+              <form action={configureAI} className="grid gap-3 sm:max-w-lg">
+                <label>
+                  OpenRouter API key
+                  <input
+                    name="api_key"
+                    type="password"
+                    autoComplete="off"
+                    required
+                    className={control + " block mt-2 w-full"}
+                    placeholder="sk-or-…"
+                  />
+                </label>
+                <p className="text-sm">
+                  <a
+                    href="https://openrouter.ai/settings/keys"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline"
+                  >
+                    Create a key in OpenRouter ↗
+                  </a>
+                  . Enter it here once. It is encrypted and never returned to a
+                  browser.
+                </p>
+                <Submit
+                  label={aiKey ? "Replace shared key" : "Save shared key"}
+                />
+              </form>
+              {aiKey && (
+                <form action={configureAI}>
+                  <button
+                    type="submit"
+                    name="action"
+                    value="disable"
+                    className={control}
+                  >
+                    Disable shared AI
+                  </button>
+                </form>
+              )}
+            </>
+          )}
+        </section>
+        <section className="rounded-2xl bg-white p-5 space-y-4 border border-stone-200">
+          <h2 className="text-2xl font-serif">
+            NCR society directory · {directory.reduce((s, r) => s + r.count, 0)}
+          </h2>
+          <p>{directory.map((r) => r.city + " " + r.count).join(" · ")}</p>
+          <p className="text-sm">
+            Location suggestions only. Verify each site. Add missing societies
+            from a trustworthy public source.
+          </p>
+          <form action={addSociety} className="grid gap-3 sm:grid-cols-2">
+            <label>
+              Name
+              <input
+                name="name"
+                className={control + " block w-full"}
+                required
+                maxLength={120}
+              />
+            </label>
+            <label>
+              City
+              <select name="city" className={control + " block w-full"}>
+                {[
+                  "Noida",
+                  "Greater Noida West",
+                  "Greater Noida",
+                  "Ghaziabad",
+                  "Gurugram",
+                  "Faridabad",
+                  "Delhi",
+                  "Other NCR",
+                ].map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Sector / locality
+              <input
+                name="locality"
+                className={control + " block w-full"}
+                required
+                maxLength={120}
+              />
+            </label>
+            <label>
+              Source URL
+              <input
+                name="source"
+                type="url"
+                className={control + " block w-full"}
+                required
+                maxLength={1000}
+              />
+            </label>
+            <Submit label="Add society" />
+          </form>
+        </section>
         <section className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             ["Businesses", rows.length],

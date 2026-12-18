@@ -279,14 +279,7 @@ export default function Diary({ id }: { id: string }) {
                   <button type="button" className={secondary} onClick={scanAI}>
                     Scan bill with AI · Free
                   </button>
-                  <a
-                    href="/contractor/studio#ai"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline"
-                  >
-                    Connect OpenRouter ↗
-                  </a>
+                  <small>Uses shared AI requests from your workspace.</small>
                   <small>
                     For private documents, use Read text on this device.
                   </small>
