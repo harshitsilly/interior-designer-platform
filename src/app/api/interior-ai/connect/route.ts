@@ -30,7 +30,9 @@ export async function POST(req: NextRequest) {
   const nonce = randomBytes(24).toString("hex");
   const target = new URL("https://openrouter.ai/auth");
   target.search = new URLSearchParams({
-    callback_url: home + "/api/interior-ai/connect?nonce=" + nonce,
+    callback_url: home + "/api/interior-ai/connect",
+    state: nonce,
+    expiration: "30-days",
     code_challenge: createHash("sha256").update(verifier).digest("base64url"),
     code_challenge_method: "S256",
     key_label: "Interior Studio",
@@ -49,7 +51,7 @@ export async function GET(req: NextRequest) {
   const data = unseal(session.user.id, flow, req.cookies.get(flow)?.value);
   const code = req.nextUrl.searchParams.get("code");
   const [nonce, verifier] = (data || "").split(".");
-  if (!code || !verifier || nonce !== req.nextUrl.searchParams.get("nonce"))
+  if (!code || !verifier || nonce !== req.nextUrl.searchParams.get("state"))
     return back("failed");
   try {
     const r = await fetch("https://openrouter.ai/api/v1/auth/keys", {
