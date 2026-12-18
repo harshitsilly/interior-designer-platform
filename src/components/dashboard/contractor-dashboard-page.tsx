@@ -41,7 +41,7 @@ export async function ContractorDashboardPage({
   create?: boolean;
 }) {
   if (projectId && view === "estimates") {
-    return <QuotePage owner quote={quote} projectId={projectId} />;
+    return <QuotePage owner quote={quote} projectId={projectId} create={create} />;
   }
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
   const now = new Date(),
@@ -393,7 +393,7 @@ export async function ContractorDashboardPage({
           </article>
         ))}
         <Link href="/contractor/work-orders/manage">
-          Manage work order audio and attachments →
+          Manage all work orders, status & attachments →
         </Link>
       </div>
     );
@@ -441,7 +441,7 @@ export async function ContractorDashboardPage({
           </article>
         ))}
         <Link href="/contractor/attendance/register">
-          Open attendance register →
+          Full attendance register →
         </Link>
       </div>
     );
@@ -467,7 +467,7 @@ export async function ContractorDashboardPage({
               </div>
             </div>
           ))}
-          <Link href="/contractor/progress-updates">Manage site notes →</Link>
+          <Link href="/contractor/progress-updates">All site updates →</Link>
         </article>
       </div>
     );

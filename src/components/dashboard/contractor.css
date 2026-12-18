@@ -381,3 +381,25 @@
     padding-bottom: 32px;
   }
 }
+
+/* Shared contractor navigation and legacy management pages */
+.cs-primary-nav { margin-top: 28px; display:grid; gap:5px; }
+.cs-account-nav { margin-top: 28px; padding-top:16px; border-top:1px solid #afd0bd35; }
+.cs-section-tabs { margin-bottom:24px; background:#fff; border:1px solid var(--line); border-radius:12px; }
+.cs-section-tabs a { display:flex; align-items:center; gap:8px; }
+.cs-project-nav { display:grid; gap:12px; min-width:0; margin-bottom:18px; color:#18362e; }
+.cs-project-nav header { display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; }
+.cs-project-nav h1 { font:clamp(28px,3vw,40px)/1.2 Georgia; margin:0; }
+.cs-project-nav header span { background:#edf2e7; color:#385438; border-radius:14px; padding:5px 10px; font-size:12px; text-transform:capitalize; }
+.cs-project-nav .cs-back { font-size:14px; color:#285c4d; }
+.cs-project-nav .cs-tabs { border-bottom:1px solid var(--line); }
+.cs-project-subtabs { display:flex; gap:8px; flex-wrap:wrap; }
+.cs-project-subtabs a { font-size:14px; min-height:40px; padding:9px 13px; border:1px solid var(--line); border-radius:9px; background:#fff; }
+.cs-project-subtabs [aria-current] { background:#e2efe6; border-color:#9fb7a8; font-weight:650; }
+.cs-legacy { color:#18362e; min-width:0; overflow-wrap:anywhere; }
+.cs-legacy [data-slot="card"] { background:#fff; border:1px solid var(--line); border-radius:18px; box-shadow:none; }
+.cs-legacy [data-slot="card-title"] { font:clamp(24px,3vw,34px)/1.2 Georgia; color:#18362e; }
+.cs-legacy [data-slot="card-description"] { color:#586960; }
+.cs-legacy [data-slot="button"][data-variant="default"] { background:var(--pine); color:#fff; }
+.cs-legacy :is(input,select,textarea) { max-width:100%; }
+@media(max-width:900px){ .cs-section-tabs { margin-bottom:18px; } .cs-section-tabs a { min-height:44px; } .cs-project-nav { margin-bottom:10px; } }

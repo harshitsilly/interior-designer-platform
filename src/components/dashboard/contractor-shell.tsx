@@ -4,38 +4,26 @@ import { usePathname } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useRef, type ReactNode } from "react";
 import {
-  House, FolderOpen, ClipboardList, FileText, Users, Wallet, CalendarCheck,
-  ImageIcon, MessageSquare, UserPlus, Plus, Menu, LogOut, Building2, X,
-  DraftingCompass, CreditCard, HardHat, Camera,
+  House, FolderOpen, ClipboardList, FileText, Users, Wallet,
+  UserPlus, Plus, Menu, LogOut, Building2, X,
+  DraftingCompass, CreditCard, Camera,
 } from "lucide-react";
 import "./contractor.css";
 
-const groups = [
-  ["Workspace", [
-    ["", "Home", House],
-    ["projects", "Projects", FolderOpen],
-    ["studio", "Design studio", DraftingCompass],
-  ]],
-  ["Site management", [
-    ["work-orders", "Work orders", ClipboardList],
-    ["progress-updates", "Site updates", ImageIcon],
-  ]],
-  ["Team", [
-    ["team", "Members & invites", Users],
-    ["labor-assignments", "Assignments", HardHat],
-    ["attendance", "Attendance", CalendarCheck],
-  ]],
-  ["Finance", [
-    ["estimates", "Estimates", FileText],
-    ["money", "Expenses & profit", Wallet],
-    ["invoices", "Invoices", Wallet],
-  ]],
-  ["Approvals", [["improvement-requests", "Change requests", MessageSquare]]],
-  ["Settings", [["subscription", "Subscription", CreditCard]]],
+const sections = [
+  ["", "Home", House, [""]],
+  ["projects", "Projects", FolderOpen, ["projects", "work-orders", "progress-updates", "diaries", "improvement-requests"]],
+  ["studio", "Design studio", DraftingCompass, ["studio"]],
+  ["team", "Team", Users, ["team", "labor-assignments", "attendance", "users"]],
+  ["money", "Finance", Wallet, ["money", "estimates", "invoices"]],
+  ["subscription", "Subscription", CreditCard, ["subscription"]],
 ] as const;
-
-const links = groups.flatMap(([, entries]) => [...entries]);
-type Entry = (typeof links)[number];
+type Entry = (typeof sections)[number];
+const tabs: Record<string, readonly (readonly [string, string])[]> = {
+  projects: [["projects","All projects"],["work-orders","Work orders"],["progress-updates","Site updates"],["diaries","Site diaries"],["improvement-requests","Client requests"]],
+  team: [["team","Members & invites"],["attendance","Attendance"],["labor-assignments","Assignments"]],
+  money: [["money","Expenses & profit"],["estimates","Estimates"],["invoices","Invoices"]],
+};
 
 function NavigationStatus() {
   const { pending } = useLinkStatus();
@@ -48,19 +36,21 @@ export function ContractorShell({ children }: { children: ReactNode }) {
   const add = useRef<HTMLDialogElement>(null);
   const segment = path.split("/")[2] || "";
   const currentProject = path.match(/^\/contractor\/projects\/[^/]+/)?.[0];
+  const active = sections.find(([, , , slugs]) => (slugs as readonly string[]).includes(segment)) || sections[0];
+  const localTabs = !currentProject ? tabs[active[0]] : undefined;
   const actions = [
-    [currentProject ? currentProject + "/diary" : "/contractor/studio?tool=diary", "Scan bill or add diary entry", Camera],
+    [currentProject ? currentProject + "/diary" : "/contractor/diaries", "Scan bill or add diary entry", Camera],
     [currentProject ? "/contractor/money?projectId="+currentProject.split("/").pop() : "/contractor/money","Expense or client receipt", Wallet],
     ["/contractor/projects?create=1", "New project", FolderOpen],
-    ["/contractor/estimates?create=1", "New estimate", FileText],
-    ["/contractor/work-orders?create=1", "New work order", ClipboardList],
-    ["/contractor/team", "Invite team member", UserPlus],
+    [currentProject ? currentProject + "/estimates?create=1" : "/contractor/estimates?create=1", "New estimate", FileText],
+    [currentProject ? currentProject + "/work-orders?create=1" : "/contractor/work-orders?create=1", "New work order", ClipboardList],
+    [currentProject ? "/contractor/team?projectId=" + currentProject.split("/").pop() : "/contractor/team", "Invite team member", UserPlus],
   ] as const;
   function entry([slug, label, Icon]: Entry, short?: string) {
     return (
       <Link
         onClick={() => menu.current?.close()}
-        aria-current={segment === slug ? "page" : undefined}
+        aria-current={active[0] === slug ? "page" : undefined}
         key={slug}
         href={"/contractor" + (slug ? "/" + slug : "")}
       >
@@ -74,12 +64,12 @@ export function ContractorShell({ children }: { children: ReactNode }) {
   const nav = (
     <>
       <div className="cs-brand"><Building2 /> Interior</div>
-      {groups.map(([group, entries]) => (
-        <nav key={group} aria-label={group}>
-          <small>{group}</small>
-          {entries.map(item => entry(item))}
-        </nav>
-      ))}
+      <nav aria-label="Workspace" className="cs-primary-nav">
+        {sections.slice(0, 5).map(item => entry(item))}
+      </nav>
+      <nav className="cs-account-nav" aria-label="Account">
+        {entry(sections[5])}
+      </nav>
       <button onClick={() => signOut({ callbackUrl: "/" })}>
         <LogOut size={17} /> Sign out
       </button>
@@ -90,20 +80,25 @@ export function ContractorShell({ children }: { children: ReactNode }) {
       <aside className="cs-rail">{nav}</aside>
       <div className="cs-body">
         <header className="cs-head">
-          <span>Interior / {links.find(([slug]) => slug === segment)?.[1] || "Home"}</span>
+          <span>Interior / {active[1]}</span>
           <button onClick={() => add.current?.showModal()}>
             <Plus size={17} /> Create
           </button>
         </header>
-        <div className="cs-content">{children}</div>
+        <div className="cs-content">
+          {localTabs && <nav className="cs-tabs cs-section-tabs" aria-label={active[1] + " sections"}>
+            {localTabs.map(([slug, label]) => <Link key={slug} href={"/contractor/" + slug} aria-current={segment === slug ? "page" : undefined}>{label}<NavigationStatus /></Link>)}
+          </nav>}
+          {["progress-updates", "invoices", "improvement-requests", "labor-assignments"].includes(segment) || /\/(manage|register)$/.test(path) ? <div className="cs-legacy">{children}</div> : children}
+        </div>
       </div>
       <nav className="cs-bottom" aria-label="Quick access">
-        {entry(groups[0][1][0])}
-        {entry(groups[0][1][1])}
+        {entry(sections[0])}
+        {entry(sections[1])}
         <button onClick={() => add.current?.showModal()}>
           <Plus /> Create
         </button>
-        {entry(groups[2][1][0], "Team")}
+        {entry(sections[4], "Finance")}
         <button onClick={() => menu.current?.showModal()} aria-haspopup="dialog">
           <Menu size={19} /> More
         </button>

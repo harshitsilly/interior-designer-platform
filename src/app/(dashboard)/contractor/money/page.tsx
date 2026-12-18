@@ -8,6 +8,7 @@ import { requireDashboardSession } from "@/lib/dashboard-auth";
 import { indiaDay } from "@/lib/daily";
 import { successor } from "@/lib/quote-server";
 import "./money.css";
+import { ProjectNavigation } from "@/components/dashboard/project-navigation";
 
 const categories = [
   "Materials",
@@ -90,7 +91,7 @@ export default async function Money({
   const q = await searchParams;
   const sites = await prisma.project.findMany({
     where: { contractorId: user.id },
-    select: { id: true, name: true },
+    select: { id: true, name: true, status: true },
     orderBy: { name: "asc" },
   });
   if (!sites.length)
@@ -142,7 +143,7 @@ export default async function Money({
   const base = "/contractor/projects/" + encodeURIComponent(id);
   return (
     <div className="ledger">
-      <Link href={base}>← {project.name}</Link>
+      {q.projectId ? <ProjectNavigation project={project} view="money" /> : <Link href={base}>Open {project.name} →</Link>}
       <h1>Expenses &amp; profit</h1>
       <form className="switch" action={path}>
         <select
