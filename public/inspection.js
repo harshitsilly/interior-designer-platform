@@ -15,7 +15,7 @@ function checklist(){
 checklist();
 $("refine").onclick=()=>{if(!busy)$("editor-open")?.click()};
 $("revise").onclick=()=>{$("brief").focus();$("brief").scrollIntoView({block:"center"})};
-function setBusy(v){busy=v;for(const id of ["analyse","without-audio","ocr-plan","save","sample","sample2","irish","project"])$(id).disabled=v||(id==="save"&&!project); }
+function setBusy(v){busy=v;for(const id of ["plan","auto-plan","analyse","without-audio","ocr-plan","save","sample","sample2","irish","project"])$(id).disabled=v||(id==="save"&&!project); }
 async function openProject(){
  draft=null;version=0;pending=false;selected="";loadCache();
  if(project){try{const r=await fetch(api(),{cache:"no-store"});const j=await r.json();if(!r.ok)throw Error(j.error||"Project unavailable.");if(!pending){draft=j.data.draft;version=j.data.version;cache();}else if(version!==j.data.version){report("save-status","A newer saved version exists. Reload before saving.");}report("project-status","Project selected · inspection drafts are private.");}catch(e){report("project-status",e.message);}}
@@ -31,7 +31,7 @@ async function init(){
 }
 $("project").onchange=()=>{if(busy)return;if(pending&&!confirm("Switch project? Your unsaved draft stays in this tab.")){$("project").value=project;return;}if(activeStream||activeRecorder?.state==="recording"){$("project").value=project;status("Stop recording before switching.");return}
  if((planBlob||videoBlob||audioBlob)&&!confirm("Clear attached media and switch projects?")){$("project").value=project;return}
- cache();uploadSequence++;preparing=false;$("matched").hidden=true;planBlob=videoBlob=audioBlob=null;$("consent").checked=false;$("brief").value="";
+ cache();uploadSequence++;preparing=false;planBlob=videoBlob=audioBlob=null;$("consent").checked=false;$("brief").value="";
  for(const key of ["plan","video","audio"]){const el=$(key+"-preview");if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.hidden=true;el.removeAttribute("src");$(key).value="";report(key+"-status","")}
  $("audio-download").hidden=true;checklist();project=$("project").value;history.replaceState(null,"",location.pathname+(project?"?project="+encodeURIComponent(project):""));void openProject();};
 function preview(id,file){checklist();const el=$(id);if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.src=URL.createObjectURL(file);el.dataset.url=el.src;el.hidden=false;}
@@ -43,22 +43,64 @@ async function readImage(input){
  try{img.src=url;await img.decode();return img}finally{URL.revokeObjectURL(url)}
  }
 }
-async function matchesIrish(blob){
- const img=await readImage(blob);
- try{
- if(Math.abs(img.width/img.height-2048/1228)>.025)return false;
- const canvas=document.createElement("canvas");canvas.width=22;canvas.height=14;
- const g=canvas.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(img,0,0,22,14);
- const pixels=g.getImageData(0,0,22,14).data,ref=atob("qa6urq+vrq+vrqy32N3Sx9TMsaytqKqvsLCwsLC1t6+bm9vh09jFuaOrl6ipr7nOz9HIs7uqrbvTsma+zaOdqoCpqLHF3+jo5L62qLHMy8hhr7e9qbx/qaizz9nh2NPZr6OuxsvbXJO2yLfJgamoscPIysXDybWosdHY5mu0pc+8nHypqK+vsK+vr8rDya+6xdvIy73NsJ17q6ewraatrq/D4cONysjc0cDT0LaljKynsKycnZysl8HCqaPF2sDX1dDDvJ2tqLCvrKqorpadobKbyNif3L/SsJObraivsLCvr7CikJPIutbam8i42NDRtK6pr6+vr7CvmKi/zKXH1YiOm4GtvLGuqbCwr6+wr6TYxb2dudHVxLWsr6+vrqiurq+ur6+fzbKMl6Ckp8W2r66urq0=");
- let error=0;
- for(let i=0;i<ref.length;i++)error+=Math.abs(pixels[4*i+1]-ref.charCodeAt(i));
- return error/ref.length<7;
- }finally{img.close?.()}
+// Infer enclosed spaces from long horizontal and vertical ink strokes.
+// Pixel scale is provisional. Never claim device traces are measured.
+async function tracePlan(blob){
+ const img=await readImage(blob),c=document.createElement("canvas");
+ const scale=800/Math.max(img.width,img.height),w=c.width=Math.round(img.width*scale),h=c.height=Math.round(img.height*scale);
+ const g=c.getContext("2d");g.drawImage(img,0,0,w,h);img.close?.();
+ const pixels=g.getImageData(0,0,w,h).data,n=w*h,ink=new Uint8Array(n),walls=new Uint8Array(n);
+ for(let i=0;i<n;i++)ink[i]=(pixels[4*i]+2*pixels[4*i+1]+pixels[4*i+2])<535;
+ function strokes(lines,len,stride,step){
+  for(let a=0;a<lines;a++){
+   let prev=-1000;
+   for(let b=0;b<len;){
+    const start=b;
+    while(b<len&&ink[a*stride+b*step])b++;
+    if(b-start>=24){
+     for(let k=start-prev<63?prev:start;k<b;k++)walls[a*stride+k*step]=1;
+     prev=b;
+    }
+    b++;
+   }
+  }
+ }
+ strokes(h,w,w,1);strokes(w,h,1,w);
+ const expanded=walls.slice();for(let i=w*2+2;i<n-w*2-2;i++)if(expanded[i])for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)walls[i+dy*w+dx]=1;
+ const queue=new Int32Array(n),boxes=[];
+ for(let start=0;start<n;start++){
+  if(walls[start])continue;
+  let left=w,top=h,right=0,bottom=0,end=1;queue[0]=start;walls[start]=1;
+  function visit(i){if(!walls[i]){walls[i]=1;queue[end++]=i}}
+  for(let k=0;k<end;k++){
+   const i=queue[k],x=i%w,y=Math.floor(i/w);
+   left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
+   if(x)visit(i-1);if(x<w-1)visit(i+1);if(y)visit(i-w);if(y<h-1)visit(i+w);
+  }
+  const dx=right-left+1,dy=bottom-top+1;
+  if(left>w*.012&&top>h*.012&&right<w*.988&&bottom<h*.988&&right<w-1&&bottom<h-1&&dx>=42&&dy>=42&&end>=n*.005&&end>=dx*dy*.68&&Math.max(dx/dy,dy/dx)<4.5)
+   boxes.push({left,top,right,bottom,dx,dy,end});
+ }
+ const kept=[];
+ for(const b of boxes.sort((a,b)=>b.end-a.end)){
+  if(kept.length<20&&!kept.some(o=>o.left<=b.right&&b.left<=o.right&&o.top<=b.bottom&&b.top<=o.bottom))kept.push(b);
+ }
+ if(!kept.length)return null;
+ const ox=Math.min(...kept.map(b=>b.left)),oy=Math.min(...kept.map(b=>b.top));
+ const unit=Math.min(10000/Math.max(...kept.map(b=>Math.max(b.dx,b.dy))),Math.max(14,1000/Math.min(...kept.map(b=>Math.min(b.dx,b.dy)))));
+ const rooms=kept.sort((a,b)=>a.top-b.top||a.left-b.left).map((b,i)=>{
+  const x=Math.round((b.left-ox)*unit),y=Math.round((b.top-oy)*unit);
+  return {id:"room-"+(i+1),name:"Room "+(i+1),kind:"other",x,y,width:Math.round((b.right+1-ox)*unit)-x,depth:Math.round((b.bottom+1-oy)*unit)-y,height:2700,items:[],basis:"estimated",notes:""};
+ }).filter(r=>r.width>=1000&&r.depth>=1000);
+ return rooms.length?{source:"reference",rooms,summary:"Partial wall trace · "+rooms.length+" possible spaces. AI unavailable.",brief:$("brief").value.slice(0,5000),cautions:["Approximate rectangles only. Check for missing or extra rooms and adjust boundaries. Scale and height are assumed. Verify all dimensions on site."]}:null;
+}
+function autoPlan(){
+ if(planBlob&&!draft&&!busy&&!preparing&&!videoBlob&&!audioBlob&&!activeRecorder&&$("consent").checked&&$("auto-plan").checked)void analyse(true);
 }
 $("plan").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  const seq=++uploadSequence;
- preparing=true;planBlob=null;checklist();$("matched").hidden=true;
+ preparing=true;planBlob=null;checklist();
  $("plan-preview").hidden=true;report("plan-status","Preparing image…");status("");
  try{
  const image=await readImage(file);let blob;
@@ -66,15 +108,8 @@ $("plan").onchange=async e=>{
  if(seq!==uploadSequence)return;
  if(blob.size>850000)throw Error("size");
  planBlob=blob;preview("plan-preview",blob);report("plan-status","Floor plan ready for analysis.");
- const match=await matchesIrish(blob).catch(()=>false);
- if(seq===uploadSequence)$("matched").hidden=!match;
  }catch(err){if(seq===uploadSequence)report("plan-status",err.message==="size"?"Image is too large. Try a smaller copy.":"Cannot open this image. Choose a readable JPG, PNG or WebP.")}
- finally{if(seq===uploadSequence)preparing=false;e.target.value=""}
-};
-$("use-reference").onclick=()=>{
- if(busy||$("matched").hidden)return;
- const before=draft;irishReference();if(before===draft)return;
- status("Irish Pearls reference · check the measurements before saving.");$("result").scrollIntoView({block:"start"});
+ finally{if(seq===uploadSequence){preparing=false;autoPlan()}e.target.value=""}
 };
 function setMedia(kind,file){if(kind==="video"){videoBlob=file;preview("video-preview",file);report("video-status","Video ready · AI uses up to four representative frames.");}else{audioBlob=file;preview("audio-preview",file);$("audio-download").href=$("audio-preview").src;$("audio-download").hidden=false;report("audio-status","Audio ready · AI analyses the first 60 seconds.");}}
 $("video").onchange=e=>{const f=e.target.files[0];if(f)setMedia("video",f);};
@@ -92,7 +127,7 @@ async function record(kind){
  }catch(e){activeStream?.getTracks().forEach(t=>t.stop());activeStream=null;report(kind+"-status","Recording unavailable. Use upload instead.");other.disabled=false;}finally{button.disabled=false;}
 }
 $("camera").onclick=()=>void record("video");$("record").onclick=()=>void record("audio");
-$("consent").onchange=()=>{if(!$("consent").checked&&activeRecorder?.state==="recording")activeRecorder.stop();};
+$("consent").onchange=()=>{if(!$("consent").checked&&activeRecorder?.state==="recording")activeRecorder.stop();else autoPlan();};
 window.addEventListener("pagehide",()=>{activeStream?.getTracks().forEach(t=>t.stop());});
 function waitEvent(target,event,ms=8000){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{target.removeEventListener(event,fn);reject(Error("Could not read media."));},ms);function fn(){clearTimeout(timer);resolve();}target.addEventListener(event,fn,{once:true});});}
 async function getFrames(){if(!videoBlob)return [];const v=document.createElement("video");v.preload="auto";v.muted=true;v.playsInline=true;const u=URL.createObjectURL(videoBlob);
@@ -142,14 +177,18 @@ async function analyse(skipAudio,ocrOnly=false){
  if(audioBlob&&!skipAudio){status("Preparing first 60 seconds of conversation…");f.set("audio",await audioWav(),"conversation.wav");}
  if(ocrOnly)await ocrPlan(f);
  status("AI is interpreting the inspection and proposing room geometry…");
- let {r,j}=await requestDraft(f);
- if(!r.ok&&$("matched").hidden&&!ocrOnly&&planBlob&&[502,503].includes(r.status)){
-   await ocrPlan(f);status("Vision provider unavailable. Generating from OCR labels and available client notes…");
-   ({r,j}=await requestDraft(f));
- }
- if(!r.ok)throw Error(j.error||"AI unavailable.");
- draft=j.data;selected=draft.rooms[0].id;pending=true;cache();render();status("AI draft generated. Review the room arrangement and client brief.");$("result").scrollIntoView({block:"start"});
- }catch(e){status(e.message+" Your capture is still available in this tab."+(!$("matched").hidden?" Select Open 13 editable spaces under the plan to continue without AI.":""));}finally{setBusy(false);}
+ const {r,j}=await requestDraft(f).catch(()=>({r:{ok:false,status:503},j:{error:"Could not reach AI."}}));
+ let message="AI draft generated. Review the room arrangement and client brief.";
+ if(!r.ok){
+  const reason=j.error||"AI unavailable.";
+  if(!planBlob||ocrOnly||![429,502,503,504].includes(r.status))throw Error(reason);
+  const trace=await tracePlan(planBlob);
+  if(!trace)throw Error(reason+" No enclosed walls detected. Crop to the drawing or try OCR.");
+  if(draft&&!confirm(reason+" Replace this draft with a rough wall trace?"))return;
+  draft=trace;message=reason+" Opened a local wall trace. Check room sizes and names.";
+ }else draft=j.data;
+ selected=draft.rooms[0].id;pending=true;cache();render();status(message);$("result").scrollIntoView({block:"start"});
+ }catch(e){status(e.message+" Your capture is still available in this tab.");}finally{setBusy(false);}
 }
 $("analyse").onclick=()=>void analyse(false);$("without-audio").onclick=()=>void analyse(true);$("ocr-plan").onclick=()=>void analyse(true,true);
 $("interpreted").oninput=()=>{if(draft){draft.brief=$("interpreted").value;pending=true;cache();}};
