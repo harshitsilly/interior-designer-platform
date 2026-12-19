@@ -1,3 +1,4 @@
+import { SiteAction } from "./site-actions";
 import { sharedKey, usage, dailyCap, caps } from "@/lib/shared-ai";
 import { getWorkspace } from "@/lib/workspace";
 import Link from "next/link";
@@ -26,11 +27,13 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
       name: string;
       status: string;
       version: number | null;
+      rooms: number;
       saved: Date | null;
     }>
   >`
-    SELECT p."id", p."name", p."status", f."version", f."updatedAt" AS "saved"
+    SELECT p."id", p."name", p."status", f."version", f."updatedAt" AS "saved", COALESCE(jsonb_array_length(i.draft->'rooms'),0) AS rooms
     FROM "Project" p LEFT JOIN "ProjectFloorPlan" f ON f."projectId" = p."id"
+    LEFT JOIN interior_ops.project_inspections i ON i.project_id=p.id
     WHERE p."contractorId" = ${user.id}
     ORDER BY COALESCE(f."updatedAt", p."updatedAt") DESC
   `;
@@ -43,12 +46,12 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
           <p>
             {diary
               ? "Choose the project for your bill, photo or note."
-              : "Measure the room, place furniture in 2D and review the design in 3D."}
+              : "Add a flat → Inspect with a floor plan or video → Review rooms → Furnish in 2D and 3D"}
           </p>
         </div>
-        <Link className="cs-btn" href="/contractor/projects?create=1">
+        {diary ? <Link className="cs-btn" href="/contractor/projects?create=1">
           <Plus size={18} /> New project
-        </Link>
+        </Link> : <SiteAction kind="New project" inspect />}
       </header>
       <article id="ai">
         <h2>
@@ -76,7 +79,7 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
         </article>
       )}
       <div className="cs-cards">
-        {projects.map(({ id, name, status, version, saved }) => {
+        {projects.map(({ id, name, status, version, saved, rooms }) => {
           const base = "/contractor/projects/" + encodeURIComponent(id);
           return (
             <article className="cs-card" key={id}>
@@ -91,7 +94,7 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                 </header>
                 {!diary && (
                   <p>
-                    {saved
+                    {rooms > 0 ? rooms + (rooms === 1 ? " space" : " spaces") + " · Inspection saved" : saved
                       ? "Plan v" +
                         version +
                         " · Saved " +
@@ -101,11 +104,11 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                           month: "short",
                           year: "numeric",
                         })
-                      : "No saved floor plan yet"}
+                      : "Ready for inspection"}
                   </p>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-4">
-                  {!diary && <a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(id)}>Inspect flat</a>}
+                  {!diary && <a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(id)}>{rooms ? "Review inspection" : "Inspect flat"}</a>}
                   {diary ? (
                     <Link href={base + "/diary"} className="cs-btn">
                       <Camera size={18} /> Open diary
@@ -113,7 +116,7 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                   ) : (
                     <Link href={base + "/floor-plan"} className="cs-btn">
                       <DraftingCompass size={18} />{" "}
-                      {saved ? "Edit floor plan" : "Start floor plan"}
+                      {saved ? "Edit floor plan" : rooms ? "Furnish rooms" : "Open planner"}
                     </Link>
                   )}
 

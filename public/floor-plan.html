@@ -37,7 +37,15 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
 #lights input{width:92px;accent-color:#195345;padding:0}
 #lights select{width:auto;padding:6px;font-size:12px}
 #lights output{min-width:34px}
-#quick3 select{width:auto;max-width:100%;padding:6px;font-size:12px}</style>
+#quick3 select{width:auto;max-width:100%;padding:6px;font-size:12px}.back,.seats{position:absolute;pointer-events:none}
+.back{background:#133d32;box-shadow:0 0 0 1px #fff9}
+.back.top,.back.bottom{left:8%;width:84%;height:4px}
+.back.left,.back.right{top:8%;height:84%;width:4px}
+.back.top{top:0}.back.bottom{bottom:0}.back.left{left:0}.back.right{right:0}
+.seats{width:24%;height:18%;left:14%;top:4%;background:#573f2a;border-radius:3px;box-shadow:calc(var(--w)*.48) 0 #573f2a,0 calc(var(--d)*.74) #573f2a,calc(var(--w)*.48) calc(var(--d)*.74) #573f2a}
+.seats.side{width:18%;height:24%;left:4%;top:14%;box-shadow:calc(var(--w)*.74) 0 #573f2a,0 calc(var(--d)*.48) #573f2a,calc(var(--w)*.74) calc(var(--d)*.48) #573f2a}
+#wall-control{cursor:pointer;font-size:12px}#wall-control input{accent-color:#195345;vertical-align:middle}
+</style>
 </head>
 <body>
 <header><div class="brand">Interior Studio</div><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
@@ -51,13 +59,13 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
     </aside>
     <section class="editor" aria-label="Design area">
       <div class="tools" aria-label="Plan controls">
-        <button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button>
+        <button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button><label id="wall-control"><input type="checkbox" id="wall-snap" checked> Snap to walls</label>
         <span class="spacer"></span><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom" class="zoom-label">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit">Fit</button>
       </div>
       <div class="tools" id="lights" hidden><strong>Lighting</strong><button id="day">Daylight</button><button id="ceiling">Ceiling</button><button id="lamps">Lamps</button><select id="tone" aria-label="Light colour"><option value="warm">Warm</option><option value="cool">Cool</option></select><input type="range" id="level" aria-label="Light intensity" min="0" max="100" step="5"><output id="percent"></output></div>
-      <div class="tools quick3" id="quick3" hidden><strong>Add</strong><button data-add="television">+ TV</button><button data-add="lamp">+ Floor lamp</button><button data-add="fridge">+ Fridge</button><select id="more3" aria-label="Add furniture or equipment"><option value="">+ More items</option><option value="diningSet">Dining set · 4 chairs</option><option value="dining">Dining table</option><option value="chair">Dining chair</option><option value="hob">Gas stove</option><option value="rangeHood">Gas stove + chimney</option><option value="microwave">Microwave on stand</option><option value="washer">Washing machine</option></select></div>
+      <div class="tools quick3" id="quick3" hidden><strong>Add</strong><button data-add="television">+ TV</button><button data-add="lamp">+ Floor lamp</button><button data-add="fridge">+ Fridge</button><select id="more3" aria-label="Add furniture or equipment"><option value="">+ More items</option><option value="diningSet">Dining table + 4 chairs</option><option value="dining">Table only</option><option value="chair">Dining chair</option><option value="hob">Gas stove</option><option value="rangeHood">Gas stove + chimney</option><option value="microwave">Microwave on stand</option><option value="washer">Washing machine</option></select></div>
       <div class="viewport" id="viewport"></div>
-      <div class="statusbar"><span id="plan-status" aria-live="polite"></span><span class="spacer"></span><span id="view-status">50 mm snap · Arrow keys to move</span></div>
+      <div class="statusbar"><span id="plan-status" aria-live="polite"></span><span class="spacer"></span><span id="view-status">Dark edge = back · Arrow keys move 50 mm</span></div>
     </section>
     <aside class="panel right" aria-label="Design properties">
       <div id="inspector"></div>
@@ -81,7 +89,7 @@ const catalogue = {
   pantry: {name:"Tall pantry",w:650,d:650,h:2100,color:"#dcb687"},
   island: {name:"Island",w:1200,d:750,h:900,color:"#b5abd1"},
   wall: {name:"Wall cabinet",w:800,d:350,h:700,color:"#c9cfac"},
-  diningSet:{name:"Dining set · 4 chairs",w:1550,d:1800,h:900,color:"#b49168"},
+  diningSet:{name:"Dining table + 4 chairs",w:1550,d:1800,h:900,color:"#b49168"},
   chair:{name:"Dining chair",w:450,d:470,h:900,color:"#bb906b"},
   rangeHood:{name:"Gas stove + chimney",w:900,d:600,h:2200,color:"#b1b9bc"},
   microwave:{name:"Microwave on stand",w:650,d:500,h:1200,color:"#bd9673"},
@@ -98,7 +106,7 @@ const catalogue = {
   armchair: {name:"Armchair",w:850,d:850,h:800,color:"#b5b5d1"},
   coffee: {name:"Coffee table",w:1000,d:550,h:420,color:"#b8b08c"},
   tv: {name:"TV console",w:1650,d:420,h:520,color:"#b8c7ae"},
-  dining: {name:"Dining table",w:1600,d:900,h:760,color:"#ceb38d"},
+  dining: {name:"Table only",w:1600,d:900,h:760,color:"#ceb38d"},
   desk: {name:"Study desk",w:1200,d:560,h:740,color:"#bdc7b7"},
   vanity: {name:"Bathroom vanity",w:800,d:500,h:850,color:"#b2c4c9"},
   shower: {name:"Shower enclosure",w:900,d:900,h:2100,color:"#b4cfd6"},
@@ -201,6 +209,38 @@ function redo() {
 }
 function choose(id) { selected=id; render(); }
 function updateItem(item) { commit({...state,items:state.items.map(other=>other.id===item.id?item:other)},item.id); }
+const wallTypes=new Set(["sink","drawers","base","dishwasher","pantry","wall","hob","rangeHood","microwave","washer","fridge","television","tv","sofa","queen","single","wardrobe","dressing","desk","vanity","wc","nightstand"]);
+const backs=["top","left","bottom","right"];
+function wallFit(item,x,y,force=false){
+  if(!wallTypes.has(item.type)||(!force&&!byId("wall-snap").checked))return null;
+  const p=shape(),choices=[],cx=x+item.w/2,cy=y+item.d/2;
+  p.forEach((v,i)=>{
+    const u=p[(i+1)%p.length],vertical=u.x===v.x;
+    if(!vertical&&u.y!==v.y)return;
+    const line=vertical?v.x:v.y, delta=(vertical?cx:cy)-line;
+    const lo=vertical?Math.min(v.y,u.y):Math.min(v.x,u.x),hi=vertical?Math.max(v.y,u.y):Math.max(v.x,u.x);
+    for(const facing of (vertical?[1,3]:[0,2])){
+      const turn=(facing+(item.facing||0))%2;
+      const w=turn?item.d:item.w,d=turn?item.w:item.d;
+      const length=vertical?d:w,mid=vertical?cy:cx;
+      if(hi-lo<length)continue;
+      const gap=(facing<2?delta:-delta)-(vertical?item.w:item.d)/2;
+      const along=clamp(snap(mid-length/2),lo,hi-length);
+      const shift=Math.abs(mid-length/2-along);
+      if(!force&&(gap>160||gap<-(vertical?item.w:item.d)/2-50||shift>Math.max(160,length/2)))continue;
+      const next={...item,w,d,facing,x:vertical?line-(facing===3?w:0):along,y:vertical?along:line-(facing===2?d:0)};
+      if(!problems(next).length)choices.push({next,score:Math.max(0,gap)+shift+(facing===(item.facing||0)?0:10)});
+    }
+  });
+  return choices.sort((a,b)=>a.score-b.score)[0]?.next||null;
+}
+function edge(item){
+  if(item.type==="diningSet")return '<i class="seats '+((item.facing||0)%2?"side":"")+'"></i>';
+  return wallTypes.has(item.type)?'<i class="back '+backs[item.facing||0]+'"></i>':"";
+}
+function placement(item,x,y){
+  return wallFit(item,x,y)||alignItem(item,x,y);
+}
 function alignItem(item, x, y) {
   const maxX = state.width-item.w, maxY = state.depth-item.d;
   return {...item,x:clamp(snap(x),0,Math.max(0,maxX)),y:clamp(snap(y),0,Math.max(0,maxY))};
@@ -221,6 +261,7 @@ function add(type,position) {
       return;
     }
   }
+  if(!position) candidate=wallFit(candidate,candidate.x,candidate.y)||candidate;
   commit({...state,next:state.next+1,items:[...state.items,candidate]},candidate.id);
 }
 function remove() {
@@ -267,6 +308,7 @@ function render() {
   byId("plan-mode").setAttribute("aria-pressed",mode==="plan");
   byId("three-mode").setAttribute("aria-pressed",mode==="three");
   byId("lights").hidden=byId("quick3").hidden=mode!=="three";
+  byId("wall-control").hidden=mode!=="plan";
   byId("view-status").textContent=mode==="plan"?"50 mm snap · Arrow keys to move":"Drag to orbit · Move items in 2D";
   const alerts = state.items.filter(item=>problems(item).length).length;
   byId("plan-status").textContent=format(state.width)+" × "+format(state.depth)+" mm · "+state.items.length+" items"+(alerts ? " · "+alerts+" to review":"");
@@ -294,6 +336,12 @@ function renderInspector() {
     const values = new FormData(event.currentTarget);
     updateItem({...item,...Object.fromEntries(fields.map(([key])=>[key,Number(values.get(key))])),color:String(values.get("color")),finish:String(values.get("finish")),...(isCabinet(item)?{doors:Number(values.get("doors")),doorStyle:String(values.get("doorStyle"))}:{})});
   };
+  if(wallTypes.has(item.type)){
+    const btn=document.createElement("button");
+    btn.type="button";btn.textContent="Align back to wall";btn.id="align-wall";
+    btn.onclick=()=>{const next=wallFit(item,item.x,item.y,true);if(next)updateItem(next);else byId("plan-status").textContent="No clear wall here. Move closer to an open section.";};
+    byId("rotate").parentNode.prepend(btn);
+  }
   byId("rotate").onclick=rotate;
   byId("remove").onclick=remove;
 }
@@ -303,7 +351,7 @@ function size(viewport) {
   return {scale:fit*zoom,w:state.width*fit*zoom,d:state.depth*fit*zoom};
 }
 function boxStyle(item,scale) {
-  return "left:"+item.x*scale+"px;top:"+item.y*scale+"px;width:"+item.w*scale+"px;height:"+item.d*scale+"px;--fill:"+colorOf(item);
+  return "left:"+item.x*scale+"px;top:"+item.y*scale+"px;width:"+item.w*scale+"px;height:"+item.d*scale+"px;--w:"+item.w*scale+"px;--d:"+item.d*scale+"px;--fill:"+colorOf(item);
 }
 function renderPlan() {
   const viewport=byId("viewport"), {scale,w,d}=size(viewport), opening=entry();
@@ -315,7 +363,7 @@ function renderPlan() {
     (state.fixtures===false?'':'<div class="opening window" title="Sample kitchen window" style="left:'+1000*scale+'px;width:'+1100*scale+'px"></div>'+
     '<div class="opening door" title="Sample door clearance" style="left:'+opening.x*scale+'px;width:'+opening.w*scale+'px;height:'+opening.d*scale+'px"></div>'+
     '<span class="door-label">Entry</span>')+
-    state.items.map(item=>'<button type="button" class="cabinet '+(selected===item.id?"selected ":"")+(problems(item).length?"invalid":"")+'" data-item="'+item.id+'" style="'+boxStyle(item,scale)+'" aria-label="'+catalogue[item.type].name+', '+dimensions(item)+'" aria-pressed="'+(selected===item.id)+'"><span>'+catalogue[item.type].name+'</span><small>'+item.w+' × '+item.d+'</small>'+(selected===item.id?'<i class="resize" data-resize title="Drag to resize" aria-hidden="true"></i>':'')+'</button>').join("")+
+    state.items.map(item=>'<button type="button" class="cabinet '+(selected===item.id?"selected ":"")+(problems(item).length?"invalid":"")+'" data-item="'+item.id+'" style="'+boxStyle(item,scale)+'" aria-label="'+catalogue[item.type].name+', '+dimensions(item)+'" aria-pressed="'+(selected===item.id)+'"><span>'+catalogue[item.type].name+'</span><small>'+item.w+' × '+item.d+'</small>'+edge(item)+(selected===item.id?'<i class="resize" data-resize title="Drag to resize" aria-hidden="true"></i>':'')+'</button>').join("")+
     '</div></div>';
   if(state.outline){const canvas=byId("outline-floor"),g=canvas.getContext("2d");g.beginPath();shape().forEach((v,i)=>i?g.lineTo(v.x*scale,v.y*scale):g.moveTo(v.x*scale,v.y*scale));g.closePath();g.fillStyle="#eaf1e7";g.fill();g.strokeStyle="#295948";g.lineWidth=3;g.stroke();g.save();g.clip();g.strokeStyle="#ceded0";g.lineWidth=.6;for(let x=0;x<w;x+=100*scale){g.beginPath();g.moveTo(x,0);g.lineTo(x,d);g.stroke();}for(let y=0;y<d;y+=100*scale){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}g.restore();}
   viewport.scrollLeft=scroll.left;
@@ -371,10 +419,10 @@ document.addEventListener("pointermove",event=>{
   if(drag.kind==="new"){
     const template=catalogue[drag.type];
     if(x<0||y<0||x>state.width||y>state.depth){drag.preview=null;return;}
-    drag.preview=alignItem({id:state.next,type:drag.type,w:template.w,d:template.d,h:template.h},x-template.w/2,y-template.d/2);
+    drag.preview=placement({id:state.next,type:drag.type,w:template.w,d:template.d,h:template.h},x-template.w/2,y-template.d/2);
   }else{
     const item=drag.item;
-    drag.preview=drag.kind==="move"?alignItem(item,item.x+dx/scale,item.y+dy/scale):{
+    drag.preview=drag.kind==="move"?placement(item,item.x+dx/scale,item.y+dy/scale):{
       ...item,w:clamp(snap(item.w+dx/scale),200,Math.min(4000,state.width-item.x)),d:clamp(snap(item.d+dy/scale),200,Math.min(4000,state.depth-item.y))
     };
   }
@@ -382,6 +430,7 @@ document.addEventListener("pointermove",event=>{
   ghost.className="cabinet ghost"+(problems(drag.preview).length?" invalid":"");
   ghost.setAttribute("style",boxStyle(drag.preview,scale));
   ghost.textContent=drag.preview.w+" × "+drag.preview.d+" mm";
+  ghost.insertAdjacentHTML("beforeend",edge(drag.preview));
   floor.append(ghost);
 });
 let ignoreClick=false;
@@ -537,6 +586,7 @@ function renderThree() {
     }
     const doorPanels=panels?'<div class="door-panels '+(item.doorStyle==="sliding"?"sliding":"")+'" style="grid-template-columns:repeat('+panels+',1fr)">'+Array.from({length:panels},(_,j)=>'<div class="door-panel"><i class="door-handle '+(j%2?"left":"")+'"></i></div>').join("")+'</div>':item.type==="drawers"?'<div class="drawer-panels"><i></i><i></i><i></i></div>':"";
     let top=item.type==="sink"?'<span class="sink-basin"></span>':["queen","single"].includes(item.type)?'<div class="bed-top"><div class="bed-pillows"><i></i>'+(item.type==="queen"?"<i></i>":"")+'</div><div class="bed-cover"></div></div>':["sofa","armchair"].includes(item.type)?'<div class="sofa-top"><i></i><i></i><i></i></div>':"";
+    if(top&&facing)top='<div style="position:absolute;width:'+(facing%2?b:a)+'px;height:'+(facing%2?a:b)+'px;transform:rotate('+(-90*facing)+'deg)">'+top+'</div>';
     const cuboid=(X,Y,A,B,Z,height,style,content="")=>face(X,Y,A,B,style+"transform:translateZ("+(Z+height)+"px);",content)+face(X,Y+B,A,height,style+"filter:brightness(.85);transform-origin:top left;transform:translateZ("+Z+"px) rotateX(90deg);")+face(X+A,Y,B,height,style+"filter:brightness(.7);transform-origin:top left;transform:translateZ("+Z+"px) rotateZ(90deg) rotateX(90deg);");
     if(["coffee","dining","desk"].includes(item.type)){const leg=Math.min(a,b)*.07,thick=Math.min(c*.12,8);return [[x,y],[x+a-leg,y],[x,y+b-leg],[x+a-leg,y+b-leg]].map(([X,Y])=>cuboid(X,Y,leg,leg,0,c-thick,"background:#675845;")).join("")+cuboid(x,y,a,b,c-thick,thick,bg+selectedStyle);}
     return face(x,y,a,b,bg+selectedStyle+"transform:translateZ("+c+"px);",top)+

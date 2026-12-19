@@ -12,6 +12,7 @@ export function SiteAction({
   site,
   order,
   flagged = false,
+  inspect = false,
   auto = false,
 }: {
   kind:
@@ -26,13 +27,14 @@ export function SiteAction({
   site?: string;
   order?: string;
   flagged?: boolean;
+  inspect?: boolean;
   auto?: boolean;
 }) {
   const router = useRouter(),
     dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const label = flagged ? "Undo flag" : kind;
+  const label = inspect ? "New flat" : flagged ? "Undo flag" : kind;
   const attach = (node: HTMLDialogElement | null) => {
     dialog.current = node;
     if (auto && node && !node.open && !node.dataset.opened) {
@@ -65,6 +67,10 @@ export function SiteAction({
               .join("\n"),
             status: value("status"),
           });
+          if (inspect) {
+            window.location.assign("/survey-demo.html?project=" + encodeURIComponent(p.id));
+            return;
+          }
           destination = "/contractor/projects/" + encodeURIComponent(p.id);
           break;
         }
@@ -222,7 +228,7 @@ export function SiteAction({
             </button>
             {!missing && (
               <button disabled={busy} className="cs-btn">
-                {busy ? "Saving…" : "Confirm"}
+                {busy ? "Saving…" : inspect ? "Create & inspect flat" : "Confirm"}
               </button>
             )}
           </div>
