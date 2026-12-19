@@ -1,5 +1,5 @@
 import { z } from "zod";
-export const furnitureTypes=["sink","drawers","base","dishwasher","pantry","island","wall","hob","fridge","queen","single","wardrobe","dressing","nightstand","sofa","armchair","coffee","tv","dining","desk","vanity","shower","wc","washer"] as const;
+export const furnitureTypes=["sink","drawers","base","dishwasher","pantry","island","wall","hob","fridge","queen","single","wardrobe","dressing","nightstand","sofa","armchair","coffee","tv","dining","desk","vanity","shower","wc","washer","television","lamp"] as const;
 export const finishSchema=z.enum(["laminate","wood","matte","gloss","glass","fabric"]);
 export const appearance={color:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),finish:finishSchema.optional(),doors:z.number().int().min(0).max(6).optional(),facing:z.number().int().min(0).max(3).optional(),doorStyle:z.enum(["hinged","sliding"]).optional()};
 export const itemSchema=z.object({id:z.number().int().positive().max(1000000),type:z.enum(furnitureTypes),x:z.number().int().min(0).max(20000),y:z.number().int().min(0).max(20000),w:z.number().int().min(200).max(4000),d:z.number().int().min(200).max(4000),h:z.number().int().min(10).max(2900),...appearance}).strict();

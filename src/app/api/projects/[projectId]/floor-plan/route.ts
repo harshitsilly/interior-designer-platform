@@ -1,11 +1,11 @@
 import { z } from "zod";
-import { appearance, outlineSchema, validOutline, fitsOutline } from "@/lib/inspection";
+import { furnitureTypes, appearance, outlineSchema, validOutline, fitsOutline } from "@/lib/inspection";
 import { prisma } from "@/lib/prisma";
 import { apiErrorResponse,jsonError,jsonOk,requireSessionUser } from "@/app/api/_utils";
 
 const item=z.object({
   id:z.number().int().positive().max(1000000),
-  type:z.enum(["sink","drawers","base","dishwasher","pantry","island","wall","hob","fridge","queen","single","wardrobe","dressing","nightstand","sofa","armchair","coffee","tv","dining","desk","vanity","shower","wc","washer"]),
+  type:z.enum(furnitureTypes),
   x:z.number().int().min(0).max(10000),
   y:z.number().int().min(0).max(10000),
   w:z.number().int().min(200).max(4000),
