@@ -15,6 +15,7 @@ async function openProject(){
  if(project){try{const r=await fetch(api(),{cache:"no-store"});const j=await r.json();if(!r.ok)throw Error(j.error||"Project unavailable.");if(!pending){draft=j.data.draft;version=j.data.version;cache();}else if(version!==j.data.version){report("save-status","A newer saved version exists. Reload before saving.");}report("project-status","Project selected · inspection drafts are private.");}catch(e){report("project-status",e.message);}}
  else report("project-status","Choose a project to save the inspection.");
  try{const handoff=JSON.parse(sessionStorage.getItem("interior-inspection-return")||"null");if(handoff?.key===cacheKey()&&draft){const room=draft.rooms.find(r=>r.id===handoff.id);if(room&&handoff.layout){room.width=handoff.layout.width;room.depth=handoff.layout.depth;room.items=handoff.layout.items;room.outline=handoff.layout.outline;room.basis="estimated";pending=true;selected=room.id;cache();}sessionStorage.removeItem("interior-inspection-return");}}catch{}
+ try{const focus=JSON.parse(sessionStorage.getItem("interior-inspection-focus"));if(focus?.key===cacheKey()){selected=focus.id;sessionStorage.removeItem("interior-inspection-focus");}}catch{}
  render();
 }
 async function init(){

@@ -23,15 +23,16 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
 @media(max-width:1080px){.workspace{grid-template-columns:175px minmax(0,1fr) 195px}.panel{padding:11px}.tools button{font-size:11px}.catalog button{grid-template-columns:24px minmax(0,1fr)}}
 @media(max-width:760px){header{padding:10px 12px;gap:8px}header .divider,header p{display:none}header .brand{font-size:20px}header button{font-size:11px;padding:6px 8px}.project{padding:13px 12px}.workspace{grid-template-columns:minmax(0,1fr)}.editor{grid-row:2}.right{border-top:1px solid var(--line)}.catalog{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}.left .side-section{display:none}.viewport{height:425px}.status{display:none}.sheet{padding:38px 30px}}
 .catalog{max-height:410px;overflow:auto;overscroll-behavior:contain;padding:2px}select#category{width:100%;min-height:36px;margin-top:3px;border:1px solid #c8d6cb;border-radius:7px;background:#fbfdfb;color:#263e33;padding:5px}[hidden]{display:none!important}header .top-actions{flex-wrap:wrap;justify-content:end}
-.appearance{border-top:1px solid #d4dfd4;margin:12px 0;padding-top:8px}.appearance h3{font-size:14px;margin:0 0 8px}.appearance input[type=color]{width:100%;height:42px;padding:4px;background:#fff;border:1px solid #b3c5b5;border-radius:6px}.appearance select{width:100%;min-height:42px}.door-panels{position:absolute;inset:2%;display:grid;gap:1px}.door-panel{position:relative;border:1px solid #443f3666;box-shadow:inset 0 0 0 1px #ffffff30}.door-handle{position:absolute;width:5%;height:26%;right:11%;top:38%;background:#443a32;border-radius:2px;box-shadow:0 0 1px white}.door-handle.left{right:auto;left:11%}.sliding .door-handle{height:17%;width:6%;top:42%;opacity:.8}.drawer-panels{position:absolute;inset:2%;display:grid;grid-template-rows:repeat(3,1fr);gap:1px}.drawer-panels i{border:1px solid #473f3655;position:relative}.drawer-panels i:after{content:"";position:absolute;width:30%;height:9%;left:35%;top:43%;background:#50483a}.sink-basin{background:#aabdc0;border:1px solid #5d7477;border-radius:3px;width:70%;height:65%}.bed-top{position:absolute;inset:4%;background:#d9c8bb;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;gap:4%}.bed-pillows{display:flex;gap:5%;justify-content:center;height:26%;padding:4%}.bed-pillows i{width:45%;background:#f7f3e8;border-radius:15%;box-shadow:inset 0 0 2px #938c81}.bed-cover{flex:1;background:linear-gradient(0deg,#b5ad9c,#c7b9ab);border-top:3px solid #f1eee8}.sofa-top{position:absolute;inset:5%;display:flex;gap:3%;border:5px solid #7e817b;border-bottom-width:10px;border-radius:5px}.sofa-top i{flex:1;border:1px solid #fff5;border-radius:3px;background:#ffffff25}.plan.irregular{background:transparent;border:1px dashed #9aac9e;box-shadow:none}.outline-floor{position:absolute;inset:1px;pointer-events:none;z-index:0}.plan.irregular .cabinet{z-index:1}.plan.irregular .cabinet.selected{z-index:4}</style>
+.appearance{border-top:1px solid #d4dfd4;margin:12px 0;padding-top:8px}.appearance h3{font-size:14px;margin:0 0 8px}.appearance input[type=color]{width:100%;height:42px;padding:4px;background:#fff;border:1px solid #b3c5b5;border-radius:6px}.appearance select{width:100%;min-height:42px}.door-panels{position:absolute;inset:2%;display:grid;gap:1px}.door-panel{position:relative;border:1px solid #443f3666;box-shadow:inset 0 0 0 1px #ffffff30}.door-handle{position:absolute;width:5%;height:26%;right:11%;top:38%;background:#443a32;border-radius:2px;box-shadow:0 0 1px white}.door-handle.left{right:auto;left:11%}.sliding .door-handle{height:17%;width:6%;top:42%;opacity:.8}.drawer-panels{position:absolute;inset:2%;display:grid;grid-template-rows:repeat(3,1fr);gap:1px}.drawer-panels i{border:1px solid #473f3655;position:relative}.drawer-panels i:after{content:"";position:absolute;width:30%;height:9%;left:35%;top:43%;background:#50483a}.sink-basin{background:#aabdc0;border:1px solid #5d7477;border-radius:3px;width:70%;height:65%}.bed-top{position:absolute;inset:4%;background:#d9c8bb;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;gap:4%}.bed-pillows{display:flex;gap:5%;justify-content:center;height:26%;padding:4%}.bed-pillows i{width:45%;background:#f7f3e8;border-radius:15%;box-shadow:inset 0 0 2px #938c81}.bed-cover{flex:1;background:linear-gradient(0deg,#b5ad9c,#c7b9ab);border-top:3px solid #f1eee8}.sofa-top{position:absolute;inset:5%;display:flex;gap:3%;border:5px solid #7e817b;border-bottom-width:10px;border-radius:5px}.sofa-top i{flex:1;border:1px solid #fff5;border-radius:3px;background:#ffffff25}.plan.irregular{background:transparent;border:1px dashed #9aac9e;box-shadow:none}.outline-floor{position:absolute;inset:1px;pointer-events:none;z-index:0}.plan.irregular .cabinet{z-index:1}.plan.irregular .cabinet.selected{z-index:4}body:has(#room-bar:not([hidden])) #save-state{display:inline-block!important}body:has(#room-bar:not([hidden])) .project{display:flex!important;flex-wrap:wrap}#room-bar:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:0 0 14px;padding:10px 14px;background:#edf3ec;border-radius:12px}#room-bar label{margin:0;font-weight:650}#room-picker{width:auto;max-width:100%;min-width:0;flex:1 1 210px;margin:0;font-size:16px;min-height:42px}#room-bar button{min-height:42px}#back-flat{color:#174b3b;padding:8px}#room-count{font-size:13px}#room-bar [hidden]{display:none!important}</style>
 </head>
 <body>
 <header><div class="brand">Interior Studio</div><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
 <main>
   <div class="project"><div><div id="project-label" class="eyebrow">Sample project · Sector 150</div><h1 id="plan-title">Kitchen floor plan</h1><p>Place and size furniture and fittings, then check the same room in 3D.</p></div><span id="save-state" class="status" role="status">Sample layout</span></div>
+  <div id="room-bar" hidden><label for="room-picker">Current room</label><select id="room-picker"></select><button id="room-prev" aria-label="Previous room">←</button><button id="room-next" aria-label="Next room">→</button><span id="room-count"></span><button id="save-flat" class="primary" hidden>Save all rooms</button><a id="back-flat">Flat overview</a></div>
   <div class="workspace">
     <aside class="panel left" aria-label="Furniture &amp; fittings catalogue">
-      <h2>Furniture catalogue</h2><p class="sub">Drag onto the plan or click to add.</p><label for="category">Room or category</label><select id="category"><option value="all">All items</option><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living &amp; dining</option><option value="bath">Bath &amp; utility</option></select><div class="catalog" id="catalog"></div>
+      <h2>Furniture catalogue</h2><p class="sub">Drag onto the plan or click to add.</p><label for="category">Filter furniture</label><select id="category"><option value="all">All items</option><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living &amp; dining</option><option value="bath">Bath &amp; utility</option></select><div class="catalog" id="catalog"></div>
       <section class="side-section"><h2>Placed furniture</h2><div class="object-list" id="objects"></div></section>
     </aside>
     <section class="editor" aria-label="Design area">
@@ -150,7 +151,9 @@ function problems(item,room=state) {
   if (room.fixtures!==false && overlaps(item,entry(room))) problems.push("Blocks the sample door clearance");
   return problems;
 }
+let flat=null,activeRoom=null,flatId="",flatKey="",flatBusy=false;
 function persist() {
+  if(flat){syncRoom();return;}
   changed = true;
   if(projectId){pending=true;if(!conflict)serverStatus="";}
   cacheDraft();
@@ -237,6 +240,7 @@ function render() {
   byId("save-state").textContent=projectId ? serverStatus || (pending?(storageAvailable?"Local draft · save to project":"Unsaved changes in this tab"):(revision?"Saved to project":"New project plan")) : !storageAvailable?"Changes kept in this tab":changed?"Draft saved on this device":"Sample layout";
   byId("project-save").disabled=!serverLoaded||saving||!pending||conflict;
   byId("refresh-plan").hidden=!conflict;
+  if(flat)flatStatus();
   byId("plan-mode").classList.toggle("active",mode==="plan");
   byId("three-mode").classList.toggle("active",mode==="three");
   byId("plan-mode").setAttribute("aria-pressed",mode==="plan");
@@ -262,6 +266,7 @@ function renderInspector() {
     fields.map(([key,label,min,max])=>'<label>'+label+' (mm)<input name="'+key+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+item[key]+'" required></label>').join("")+
     '</div><section class="appearance"><h3>Appearance</h3><div class="fields"><label>Colour<input type="color" name="color" value="'+colorOf(item)+'"></label><label>Finish<select name="finish">'+["laminate","wood","matte","gloss","glass","fabric"].map(f=>'<option value="'+f+'" '+(finishOf(item)===f?"selected":"")+'>'+f+'</option>').join("")+'</select></label>'+(isCabinet(item)?'<label>Door / panel count<select name="doors">'+[0,1,2,3,4,5,6].map(n=>'<option value="'+n+'" '+(n===countDoors(item)?"selected":"")+'>'+n+'</option>').join("")+'</select></label><label>Door style<select name="doorStyle"><option value="hinged" '+(item.doorStyle!=="sliding"?"selected":"")+'>Hinged</option><option value="sliding" '+(item.doorStyle==="sliding"?"selected":"")+'>Sliding</option></select></label>':"")+'</div></section><div class="row"><button class="primary">Apply changes</button></div></form><div class="row"><button id="rotate" type="button">Rotate 90°</button><button id="remove" type="button">Remove</button></div>'+
     (issues.length?'<p class="alert">'+issues.join(" · ")+'</p>':'<p class="alert ok">Fits the current floor plan</p>');
+  byId("item-form").oninput=e=>{e.currentTarget.dataset.modified="yes";};
   byId("item-form").onsubmit = event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
@@ -500,9 +505,67 @@ if(surveyDraft){
   byId("breadcrumb").textContent="Studio / Site capture / Draft layout";
   byId("plan-title").textContent="Editable first draft";
 }
+function flatStatus(){
+ byId("save-state").textContent=flatBusy?"Saving rooms…":!storageAvailable?"Draft in memory only":flat.pending?"Unsaved room edits":flat.version?"Saved to inspection":"Inspection preview";
+ byId("save-flat").disabled=flatBusy||!flat.pending;
+}
+function syncRoom(){
+ if(!flat||!activeRoom)return;
+ if(activeRoom.width!==state.width||activeRoom.depth!==state.depth)activeRoom.basis="estimated";
+ Object.assign(activeRoom,{width:state.width,depth:state.depth,items:structuredClone(state.items),outline:state.outline});
+ flat.pending=true;storeFlat();
+}
+function storeFlat(){
+ try{
+  sessionStorage.setItem(flatKey,JSON.stringify(flat));
+  sessionStorage.setItem("interior-inspection-handoff",JSON.stringify({key:flatKey,id:activeRoom.id,project:flatId}));
+  sessionStorage.setItem("interior-survey-draft",JSON.stringify(state));
+  storageAvailable=true;
+ }catch{storageAvailable=false;}
+}
+function changeRoom(id){
+ if(flatBusy)return;
+ if(activeRoom && byId("item-form")?.dataset.modified==="yes"){
+  if(!byId("item-form").reportValidity()){byId("room-picker").value=activeRoom.id;return;}
+  byId("item-form").requestSubmit();
+ }
+ const rooms=flat.draft.rooms,r=rooms.find(v=>v.id===id)||rooms[0];
+ activeRoom=r;
+ state={width:r.width,depth:r.depth,items:structuredClone(r.items),next:Math.max(0,...r.items.map(i=>i.id))+1,outline:r.outline,fixtures:false,verified:false};
+ previous.length=following.length=0;selected=state.items[0]?.id??null;zoom=1;drag=null;
+ byId("room-picker").value=r.id;byId("room-count").textContent=(rooms.indexOf(r)+1)+" of "+rooms.length;
+ byId("plan-title").textContent=r.name;byId("project-label").textContent=params.get("name")||"Flat inspection";
+ byId("category").value=Object.hasOwn(roomTypes,r.kind)?r.kind:"all";
+ drawCatalogue();storeFlat();render();
+}
+function useFlat(data,id,pid){
+ flat=data;flatId=pid;flatKey="interior-inspection:"+(pid||"preview");
+ const rooms=flat.draft.rooms,picker=byId("room-picker");
+ picker.replaceChildren(...rooms.map(r=>new Option(r.name,r.id)));
+ byId("room-bar").hidden=false;byId("project-save").hidden=true;
+ byId("back-flat").href="/survey-demo.html"+(pid?"?project="+encodeURIComponent(pid):"");
+ byId("back-flat").textContent="Return to flat inspection";
+ byId("back-flat").target="_top";
+ byId("back-flat").onclick=e=>{if(flatBusy||!storageAvailable){e.preventDefault();return;}sessionStorage.setItem("interior-inspection-focus",JSON.stringify({key:flatKey,id:activeRoom.id}));};
+ byId("save-flat").hidden=!pid;picker.onchange=()=>changeRoom(picker.value);
+ for(const [key,step] of [["room-prev",-1],["room-next",1]]){byId(key).disabled=rooms.length===1;byId(key).onclick=()=>changeRoom(rooms[(rooms.indexOf(activeRoom)+step+rooms.length)%rooms.length].id);}
+ byId("save-flat").onclick=async()=>{
+  if(flatBusy||!flatId)return;
+  const workspace=document.querySelector(".workspace");flatBusy=true;workspace.inert=true;picker.disabled=true;flatStatus();
+  let error="";
+  try{
+   const r=await fetch("/api/projects/"+encodeURIComponent(flatId)+"/inspection",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({draft:flat.draft,version:flat.version})});
+   if(!r.ok)throw Error(r.status===409?"Newer project version exists. Your edits remain in this tab.":"Save failed. Check furniture boundaries in each room.");
+   flat.version=(await r.json()).data.version;flat.pending=false;storeFlat();
+  }catch(e){error=e.message;}finally{flatBusy=false;workspace.inert=false;picker.disabled=false;flatStatus();if(error)byId("save-state").textContent=error;}
+ };
+ changeRoom(id);
+}
 if(inspectionRoom){
- const btn=document.createElement("button");btn.className="accent";btn.textContent="Return to flat inspection";document.querySelector(".top-actions").prepend(btn);
- btn.onclick=()=>{try{const ctx=JSON.parse(sessionStorage.getItem("interior-inspection-handoff")||"null");if(!ctx)throw Error();sessionStorage.setItem("interior-inspection-return",JSON.stringify({...ctx,layout:state}));location.href="/survey-demo.html"+(ctx.project?"?project="+encodeURIComponent(ctx.project):"");}catch{location.href="/survey-demo.html";}};
+ try{const ctx=JSON.parse(sessionStorage.getItem("interior-inspection-handoff")),data=JSON.parse(sessionStorage.getItem(ctx.key));
+ if(!data?.draft?.rooms?.length)throw Error();
+ useFlat(data,ctx.id,ctx.project||"");
+ }catch{byId("plan-title").textContent="Reopen the flat from Design Studio";const back=document.createElement("a");back.href="/contractor/studio";back.textContent="Design Studio";byId("plan-title").after(back);}
 }
 if(projectId){
   const name=params.get("name")||"Project";
@@ -523,6 +586,19 @@ async function loadProject(){
   workspace.inert=true;
   serverStatus="Opening project plan…";
   try{
+    if(params.get("single")!=="1"){
+      const key="interior-inspection:"+projectId;
+      const inspection=await fetch("/api/projects/"+encodeURIComponent(projectId)+"/inspection",{cache:"no-store"}).catch(()=>null);
+      if(inspection?.ok){
+       let data=(await inspection.json()).data;
+       let local,ctx;try{local=JSON.parse(sessionStorage.getItem(key));ctx=JSON.parse(sessionStorage.getItem("interior-inspection-handoff"));}catch{}
+       if(local?.pending&&local.draft?.rooms?.length)data=local;
+       if(data?.draft?.rooms?.length){
+        serverLoaded=true;useFlat(data,ctx?.key===key?ctx.id:null,projectId);
+        const single=document.createElement("a");const u=new URL(location.href);u.searchParams.set("single","1");single.href=u.href;single.textContent="Separate room plan";single.style.color="#174b3b";byId("room-bar").append(single);return;
+       }
+      }
+    }
     const response=await fetch(projectApi,{cache:"no-store"});
     if(!response.ok)throw new Error("Project unavailable");
     const {data}=await response.json();
