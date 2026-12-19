@@ -45,7 +45,7 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
 .seats{width:24%;height:18%;left:14%;top:4%;background:#573f2a;border-radius:3px;box-shadow:calc(var(--w)*.48) 0 #573f2a,0 calc(var(--d)*.74) #573f2a,calc(var(--w)*.48) calc(var(--d)*.74) #573f2a}
 .seats.side{width:18%;height:24%;left:4%;top:14%;box-shadow:calc(var(--w)*.74) 0 #573f2a,0 calc(var(--d)*.48) #573f2a,calc(var(--w)*.74) calc(var(--d)*.48) #573f2a}
 #wall-control{cursor:pointer;font-size:12px}#wall-control input{accent-color:#195345;vertical-align:middle}
-</style>
+dialog:has(#walk){width:min(96vw,1120px);max-width:96vw}</style>
 </head>
 <body>
 <header><div class="brand">Interior Studio</div><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
@@ -59,12 +59,12 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
     </aside>
     <section class="editor" aria-label="Design area">
       <div class="tools" aria-label="Plan controls">
-        <button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button><label id="wall-control"><input type="checkbox" id="wall-snap" checked> Snap to walls</label>
+        <button id="tour">Walkthrough</button><button id="openings" hidden>Doors & windows</button><button id="make-quote">Estimate</button><button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button><label id="wall-control"><input type="checkbox" id="wall-snap" checked> Snap to walls</label>
         <span class="spacer"></span><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom" class="zoom-label">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit">Fit</button>
       </div>
       <div class="tools" id="lights" hidden><strong>Lighting</strong><button id="day">Daylight</button><button id="ceiling">Ceiling</button><button id="lamps">Lamps</button><select id="tone" aria-label="Light colour"><option value="warm">Warm</option><option value="cool">Cool</option></select><input type="range" id="level" aria-label="Light intensity" min="0" max="100" step="5"><output id="percent"></output></div>
       <div class="tools quick3" id="quick3" hidden><strong>Add</strong><button data-add="television">+ TV</button><button data-add="lamp">+ Floor lamp</button><button data-add="fridge">+ Fridge</button><select id="more3" aria-label="Add furniture or equipment"><option value="">+ More items</option><option value="diningSet">Dining table + 4 chairs</option><option value="dining">Table only</option><option value="chair">Dining chair</option><option value="hob">Gas stove</option><option value="rangeHood">Gas stove + chimney</option><option value="microwave">Microwave on stand</option><option value="washer">Washing machine</option></select></div>
-      <div class="viewport" id="viewport"></div>
+      <div id="clearance" style="background:#fff2d8;color:#794211;padding:8px;font-size:12px" hidden></div><div class="viewport" id="viewport"></div>
       <div class="statusbar"><span id="plan-status" aria-live="polite"></span><span class="spacer"></span><span id="view-status">Dark edge = back · Arrow keys move 50 mm</span></div>
     </section>
     <aside class="panel right" aria-label="Design properties">
@@ -284,7 +284,91 @@ function drawCatalogue() {
     button.onclick = () => add(button.dataset.type);
   });
 }
+function allRooms(){
+ return flat?flat.draft.rooms:[{id:"single",name:"Room",kind:"other",basis:"estimated",height:2700,x:0,y:0,width:state.width,depth:state.depth,items:state.items,outline:state.outline}];
+}
+function openingLine(o){
+ const p=shape(),a=p[o.edge],b=p[(o.edge+1)%p.length];if(!a||!b)return;
+ const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+ if(o.offset+o.width>len||!len)return;
+ return {x:a.x+dx*o.offset/len,y:a.y+dy*o.offset/len,dx:dx/len,dy:dy/len};
+}
+function markers(scale){
+ return (activeRoom?.openings||[]).map(o=>{
+ const l=openingLine(o);if(!l)return "";
+ return '<i title="'+o.kind+' · '+o.width+' mm" style="position:absolute;pointer-events:none;z-index:6;left:'+l.x*scale+'px;top:'+(l.y*scale-3)+'px;width:'+o.width*scale+'px;height:6px;transform-origin:left center;transform:rotate('+Math.atan2(l.dy,l.dx)+'rad);background:'+(o.kind==="door"?"#d67a22":"#2487c3")+'"></i>';
+ }).join("");
+}
+function warnings(){
+ const messages=new Set();
+ const items=state.items;
+ for(const o of activeRoom?.openings||[]){
+ const l=openingLine(o);
+ if(!l){messages.add("Opening no longer fits. Review wall lengths.");continue}
+ for(const t of items){
+ const gap=o.kind==="door"?750:100;
+ if(o.kind==="window"&&t.h<900)continue;
+ const corners=[[t.x,t.y],[t.x+t.w,t.y],[t.x,t.y+t.d],[t.x+t.w,t.y+t.d]];
+ const along=corners.map(([x,y])=>(x-l.x)*l.dx+(y-l.y)*l.dy),away=corners.map(([x,y])=>(x-l.x)*l.dy-(y-l.y)*l.dx);
+ if(Math.max(...along)>0&&Math.min(...along)<o.width&&Math.max(...away)>-gap&&Math.min(...away)<gap)messages.add(catalogue[t.type].name+" near "+o.kind+" · check clearance");
+ }
+ }
+ items.forEach((a,i)=>items.slice(i+1).forEach(b=>{
+ const x=Math.max(a.x-b.x-b.w,b.x-a.x-a.w),y=Math.max(a.y-b.y-b.d,b.y-a.y-a.d);
+ const gap=Math.max(x,y);
+ if(Math.min(x,y)<0&&gap>0&&gap<750)messages.add(catalogue[a.type].name+" / "+catalogue[b.type].name+" · "+gap+" mm gap");
+ }));
+ byId("clearance").textContent=[...messages].slice(0,5).join(" · ")+(messages.size>5?" +"+(messages.size-5)+" more":"");
+ byId("clearance").hidden=!messages.size;
+}
+function editOpenings(){
+ const os=activeRoom.openings||[],p=shape();
+ openModal("Doors & windows",'<p>Check AI suggestions on site. Orange marks doors and blue marks windows. Measure from the first point of the wall.</p>'+
+ os.map((o,i)=>'<p>'+o.kind+' · wall '+(o.edge+1)+' · offset '+o.offset+' · '+o.width+' mm <button data-del="'+i+'">Remove</button></p>').join("")+
+ '<form id="opening"><label>Type<select name="kind"><option>door</option><option>window</option></select></label><label>Wall<select name="edge">'+p.map((v,i)=>{const u=p[(i+1)%p.length];return '<option value="'+i+'">'+(i+1)+' · ('+v.x+', '+v.y+') → ('+u.x+', '+u.y+')</option>'}).join("")+'</select></label><label>Offset (mm)<input type="number" name="offset" min="0" max="15000" value="0" required></label><label>Width (mm)<input type="number" name="width" min="300" max="10000" value="900" required></label><p id="opening-error" role="alert"></p><button class="primary">Add opening</button></form>');
+ const set=list=>{activeRoom.openings=list;syncRoom();render();editOpenings()};
+ document.querySelectorAll("[data-del]").forEach(btn=>btn.onclick=()=>set(os.filter((o,i)=>i!==+btn.dataset.del)));
+ byId("opening").onsubmit=e=>{e.preventDefault();const f=new FormData(e.target),o={kind:f.get("kind"),edge:+f.get("edge"),offset:+f.get("offset"),width:+f.get("width")};
+ if(!openingLine(o)||os.length>=24||os.some(v=>v.edge===o.edge&&v.offset<o.offset+o.width&&o.offset<v.offset+v.width)){byId("opening-error").textContent="Check wall length, overlapping openings or 24 opening limit.";return}
+ set([...os,o])};
+}
+byId("openings").onclick=editOpenings;
+window.addEventListener("message",e=>{if(e.origin===location.origin&&e.source===byId("walk")?.contentWindow&&e.data==="close-tour")byId("modal").close()});
+byId("tour").onclick=()=>{
+ openModal("Walkthrough",'<iframe id="walk" title="Flat walkthrough" style="width:100%;height:65vh;border:none"></iframe>');
+ const frame=byId("walk");frame.onload=()=>frame.contentWindow.postMessage({tour:allRooms()},location.origin);frame.src="/walk.html";
+};
+byId("make-quote").onclick=()=>{
+ const pid=flatId||projectId;
+ const design=allRooms().map(({notes,...r})=>r);
+ const rooms=[],lines=[];
+ const prices={sofa:32000,wardrobe:45000,diningSet:29000,dining:16000,chair:3500,fridge:27000,television:30000,lamp:2500,queen:26000,single:16000,hob:7000,rangeHood:20000,washer:24000,microwave:12000,desk:9500,coffee:5500,sink:7500};
+ for(const r of design){
+ let name=r.name,n=1;while(rooms.some(v=>v.toLowerCase()===name.toLowerCase()))name=r.name+" "+(++n);
+ rooms.push(name);
+ for(const t of r.items){
+ const spec=[t.w+" × "+t.d+" × "+t.h+" mm",t.finish,t.color,t.doors?t.doors+" doors":""].filter(Boolean).join(" · ");
+ const label=catalogue[t.type].name;
+ const match=lines.find(l=>l.room===name&&l.name===label&&l.spec===spec);
+ if(match)match.qty++;else lines.push({id:"placed-"+lines.length,room:name,name:label,spec,unit:t.type==="diningSet"?"set":"piece",qty:1,rate:prices[t.type]||10000});
+ }}
+ openModal("Furniture estimate",'<p id="summary"></p><p>Illustrative rates only. Edit supplier prices, labour and taxes in the draft before sharing. Includes a snapshot of this layout.</p><button class="primary" id="draft">Create private draft</button><p id="failure" role="alert"></p>');
+ byId("summary").textContent=rooms.length+" spaces · "+lines.reduce((n,l)=>n+l.qty,0)+" pieces / sets · ₹"+lines.reduce((n,l)=>n+l.qty*l.rate,0).toLocaleString("en-IN");
+ const btn=byId("draft");
+ const reason=!pid?"Open a saved project first.":!lines.length?"Place furniture first.":lines.length>500||design.some(r=>r.items.length>40)?"Limit of 40 items per room and 500 lines per estimate.":design.some(r=>r.items.some(t=>problems(t,{...r,fixtures:false}).length))?"Resolve overlaps and out-of-bounds furniture first.":"";
+ if(reason){btn.disabled=true;byId("failure").textContent=reason}
+ btn.onclick=async()=>{
+ btn.disabled=true;
+ try{
+ const response=await fetch("/api/estimates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({projectId:pid,title:"Furniture · "+new Date().toLocaleDateString("en-IN"),bedrooms:0,furnished:{rooms,lines,design,terms:"Indicative furniture rates. Confirm finishes, site measurements, labour and taxes before ordering.",change:""}})});
+ const j=await response.json();if(!response.ok)throw Error(j.error||"Check your layout and try again.");
+ const link=document.createElement("a");link.href="/contractor/estimates?quote="+encodeURIComponent(j.data.id);link.target="_blank";link.rel="noopener";link.textContent="Open draft & edit rates ↗";btn.replaceWith(link);
+ }catch(err){byId("failure").textContent=err.message;btn.disabled=false}
+ };
+};
+
 function render() {
+  byId("openings").hidden=!activeRoom;warnings();
   if (!itemById(selected)) selected=null;
   byId("objects").innerHTML = state.items.map(item=>
     '<button type="button" data-id="'+item.id+'" aria-pressed="'+(selected===item.id)+'">'+catalogue[item.type].name+'<small>'+item.w+' mm</small></button>'
@@ -363,7 +447,7 @@ function renderPlan() {
     (state.fixtures===false?'':'<div class="opening window" title="Sample kitchen window" style="left:'+1000*scale+'px;width:'+1100*scale+'px"></div>'+
     '<div class="opening door" title="Sample door clearance" style="left:'+opening.x*scale+'px;width:'+opening.w*scale+'px;height:'+opening.d*scale+'px"></div>'+
     '<span class="door-label">Entry</span>')+
-    state.items.map(item=>'<button type="button" class="cabinet '+(selected===item.id?"selected ":"")+(problems(item).length?"invalid":"")+'" data-item="'+item.id+'" style="'+boxStyle(item,scale)+'" aria-label="'+catalogue[item.type].name+', '+dimensions(item)+'" aria-pressed="'+(selected===item.id)+'"><span>'+catalogue[item.type].name+'</span><small>'+item.w+' × '+item.d+'</small>'+edge(item)+(selected===item.id?'<i class="resize" data-resize title="Drag to resize" aria-hidden="true"></i>':'')+'</button>').join("")+
+    markers(scale)+state.items.map(item=>'<button type="button" class="cabinet '+(selected===item.id?"selected ":"")+(problems(item).length?"invalid":"")+'" data-item="'+item.id+'" style="'+boxStyle(item,scale)+'" aria-label="'+catalogue[item.type].name+', '+dimensions(item)+'" aria-pressed="'+(selected===item.id)+'"><span>'+catalogue[item.type].name+'</span><small>'+item.w+' × '+item.d+'</small>'+edge(item)+(selected===item.id?'<i class="resize" data-resize title="Drag to resize" aria-hidden="true"></i>':'')+'</button>').join("")+
     '</div></div>';
   if(state.outline){const canvas=byId("outline-floor"),g=canvas.getContext("2d");g.beginPath();shape().forEach((v,i)=>i?g.lineTo(v.x*scale,v.y*scale):g.moveTo(v.x*scale,v.y*scale));g.closePath();g.fillStyle="#eaf1e7";g.fill();g.strokeStyle="#295948";g.lineWidth=3;g.stroke();g.save();g.clip();g.strokeStyle="#ceded0";g.lineWidth=.6;for(let x=0;x<w;x+=100*scale){g.beginPath();g.moveTo(x,0);g.lineTo(x,d);g.stroke();}for(let y=0;y<d;y+=100*scale){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}g.restore();}
   viewport.scrollLeft=scroll.left;

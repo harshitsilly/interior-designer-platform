@@ -299,6 +299,11 @@ export function EstimateStudio({
           ) : (
             <h2>{q.title}</h2>
           )}
+          {q.scope.design && <details key={q.id} className="my-3">
+            <summary style={{cursor:"pointer",fontWeight:650}}>View 3D design · {q.scope.design.length} spaces</summary>
+            <p>Approval covers this design snapshot and the estimate. Check all measurements on site.</p>
+            <iframe loading="lazy" src="/walk.html" title="Design walkthrough" style={{width:"100%",height:"min(65vh,600px)",border:0}} onLoad={e=>e.currentTarget.contentWindow?.postMessage({tour:q.scope.design},window.location.origin)}/>
+          </details>}
           {q.response && (
             <p className="note">
               {q.status === "APPROVED"
@@ -530,13 +535,13 @@ export function EstimateStudio({
                   onClick={() => {
                     if (
                       confirm(
-                        "Approve V" + q.version + " for " + money(amount) + "?",
+                        (q.scope.design ? "Approve design and estimate V" : "Approve V") + q.version + " for " + money(amount) + "?",
                       )
                     )
                       run("approve");
                   }}
                 >
-                  Approve V{q.version}
+                  {q.scope.design ? "Approve design & estimate V" : "Approve V"}{q.version}
                 </button>
               </>
             )}

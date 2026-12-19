@@ -1,0 +1,107 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Flat walkthrough</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px system-ui;background:#edf3ef;color:#234137}header,footer{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px}select,button{font:inherit;font-weight:600;padding:8px;border-radius:8px;border:1px solid #bacac0;background:white;color:inherit;max-width:65%}button{cursor:pointer;touch-action:manipulation}#view{position:relative;overflow:hidden;height:calc(100dvh - 104px);min-height:190px;perspective:420px;background:linear-gradient(#c8dce2,#f9f4ea 50%,#b7a996 50%,#e7d9c5);touch-action:none;cursor:grab}#world{position:absolute;top:50%;left:50%;transform-style:preserve-3d}i{position:absolute;transform-origin:0 0;border:1px solid #0002}canvas{position:absolute;top:8px;right:8px;width:25%;max-width:150px;background:#ffffffed;border-radius:10px}footer button{min-width:40px}small{position:absolute;bottom:5px;left:5px;padding:4px;background:#fffe;border-radius:4px}
+</style><header><select id="room" aria-label="Jump to room"></select><button id="reset">Reset</button></header>
+<div id="view" tabindex="0"><div id="world"></div><canvas width="320" height="320"></canvas><small>Drag to look · ↑ ↓ to move · Concept preview</small></div>
+<footer><button data-k="ArrowLeft" aria-label="Turn left">↶</button><button data-k="ArrowUp" aria-label="Move forward">↑</button><button data-k="ArrowDown" aria-label="Move back">↓</button><button data-k="ArrowRight" aria-label="Turn right">↷</button><button id="map">Map</button></footer>
+<script>
+const $=id=>document.getElementById(id),world=$('world'),picker=$('room'),map=document.querySelector('canvas'),g=map.getContext('2d'),scale=.16;
+let rooms=[],x,y,a,paths=[],factor;
+function panel(X,Y,Z,w,h,angle,color,flat=false){
+ const el=document.createElement('i');el.style.cssText='width:'+w*scale+'px;height:'+h*scale+'px;transform:translate3d('+X*scale+'px,'+(-Z*scale)+'px,'+Y*scale+'px) rotateY('+(-angle)+'rad)'+(flat?' rotateX(90deg)':'')+';background:'+color;
+ world.append(el);return el;
+}
+function build(){
+ world.replaceChildren();paths=[];picker.replaceChildren();
+ factor=300/Math.max(...rooms.flatMap(r=>[r.x+r.width,r.y+r.depth]));
+ rooms.forEach((r,j)=>{
+ picker.add(new Option(r.name,j));
+ const p=r.outline||[{x:0,y:0},{x:r.width,y:0},{x:r.width,y:r.depth},{x:0,y:r.depth}],path=new Path2D();
+ const mask='polygon('+p.map(v=>v.x/r.width*100+'% '+v.y/r.depth*100+'%').join()+')';
+ panel(r.x,r.y,0,r.width,r.depth,0,'repeating-linear-gradient(90deg,#dfc8a8 0 25px,#c3ac8f 25px 26px)',true).style.clipPath=mask;
+ panel(r.x,r.y,r.height,r.width,r.depth,0,'#f4f1e8',true).style.clipPath=mask;
+ p.forEach((v,k)=>{
+ const u=p[(k+1)%p.length],dx=u.x-v.x,dy=u.y-v.y,len=Math.hypot(dx,dy),X=r.x+v.x,Y=r.y+v.y;
+ path.lineTo(X,Y);
+ const strip=(start,end,base,top,color)=>{if(end>start)panel(X+start*dx/len,Y+start*dy/len,top,end-start,top-base,Math.atan2(dy,dx),color)};
+ const wall='linear-gradient(#cfcbc4,#fcf8f0 30%,#e3ded3 96%,#aea393 96%)';
+ let prev=0;
+ for(const o of (r.openings||[]).filter(t=>t.edge===k).sort((a,b)=>a.offset-b.offset)){
+ const end=o.offset+o.width;if(end>len||o.offset<prev)continue;
+ strip(prev,o.offset,0,r.height,wall);strip(o.offset,end,2100,r.height,'#ede9e0');
+ if(o.kind==='window'){strip(o.offset,end,0,900,wall);strip(o.offset,end,900,2100,'linear-gradient(150deg,#a6cedc,#edf9ff)')}
+ prev=end;
+ }
+ strip(prev,len,0,r.height,wall);
+ });
+ path.closePath();paths.push(path);
+ function box(X,Y,w,d,z,h,c){
+ panel(X,Y,z+h,w,d,0,c,true);
+ for(const [px,py,L,angle] of [[X,Y,w,0],[X,Y+d,w,0],[X,Y,d,Math.PI/2],[X+w,Y,d,Math.PI/2]])
+ panel(px,py,z+h,L,h,angle,'linear-gradient(#fff1,#0003),'+c);
+ }
+ for(const t of r.items){
+ const X=r.x+t.x,Y=r.y+t.y,w=t.w,d=t.d,h=t.h,c=t.color||({sofa:'#879a88',fridge:'#b4bfc5',television:'#263545',lamp:'#edc07a',queen:'#ddd5cb',single:'#ddd5cb'}[t.type]||'#bf9872');
+ if(['diningSet','dining','desk','coffee'].includes(t.type)){
+ const set=t.type==='diningSet',turn=set&&t.facing%2;
+ const part=(u,v,b,l,z,H)=>turn?box(X+v*w,Y+u*d,l*w,b*d,z,H,c):box(X+u*w,Y+v*d,b*w,l*d,z,H,c);
+ const q=set?.26:0;part(0,q,1,1-2*q,h*.76,h*.09);
+ for(const i of [.05,.89])for(const j of [q+.03,.91-q])part(i,j,.06,.06,0,h*.76);
+ if(set)for(const i of [.1,.6])for(const j of [0,.76]){part(i,j,.3,.24,0,h*.5);part(i,j? .96:0,.3,.04,h*.5,h*.5)}
+ }else{
+ const part=(u,v,b,l,z,H,col=c)=>{
+ const [px,py,pw,pd]=[[u,v,b,l],[v,1-u-b,l,b],[1-u-b,1-v-l,b,l],[1-v-l,u,l,b]][t.facing||0];
+ box(X+px*w,Y+py*d,pw*w,pd*d,z*h,H*h,col);
+ };
+ if(t.type==="sofa"||t.type==="armchair"){
+ part(0,0,1,1,0,.43);part(0,0,1,.18,.43,.57);
+ for(const u of [0,.88])part(u,.18,.12,.82,.43,.32);
+ const n=t.type==="sofa"?3:1;
+ for(let i=0;i<n;i++)part(.125+i*.75/n,.2,.74/n,.78,.43,.11);
+ }else if(t.type==="queen"||t.type==="single"){
+ part(0,0,1,1,0,.5,"#836149");part(0,0,1,.06,.5,.8,"#876955");part(.02,.06,.96,.94,.5,.34);
+ part(.06,.09,.88,.22,.84,.14,"#fff9ed");part(.02,.5,.96,.5,.84,.06,"#76928d");
+ }else if(t.type==="wardrobe"){
+ part(0,0,1,.94,0,1);
+ const n=t.doors||2;
+ for(let i=0;i<n;i++){part(i/n,.94,1/n,.04,0,1);part((i+.85)/n,.98,.025,.02,.42,.13,"#4a4238")}
+ }else if(t.type==="lamp"){
+ part(0,0,1,1,0,.04,"#444");part(.46,.46,.08,.08,.04,.72,"#444");part(0,0,1,1,.76,.24);
+ }else if(t.type==="television"){
+ part(.2,.1,.6,.8,0,.06);part(.46,.4,.08,.2,.06,.12);part(0,.45,1,.14,.18,.82);
+ }else box(X,Y,w,d,0,h,c);
+ }
+ }
+ });
+ jump(0);
+}
+function jump(i){
+ const r=rooms[i];picker.selectedIndex=i;
+ let best=Infinity;
+ for(let n=1;n<20;n++)for(let m=1;m<20;m++){
+ const u=r.width*n/20,v=r.depth*m/20,score=Math.hypot(n-10,m-16)+(r.items.some(t=>u>=t.x&&u<=t.x+t.w&&v>=t.y&&v<=t.y+t.d)?100:0);
+ if(score<best&&g.isPointInPath(paths[i],r.x+u,r.y+v)){best=score;x=r.x+u;y=r.y+v}
+ }
+ a=0;paint();
+}
+function paint(){
+ world.style.transform='translateZ(420px) rotateX(-14deg) rotateY('+a+'rad) translate3d('+(-x*scale)+'px,'+1450*scale+'px,'+(-y*scale)+'px)';
+ g.clearRect(0,0,320,320);g.save();g.translate(10,10);g.scale(factor,factor);g.lineWidth=3/factor;
+ paths.forEach((p,i)=>{g.fillStyle=i===picker.selectedIndex?'#accdb7':'#f2e7d4';g.fill(p);g.stroke(p)});
+ g.translate(x,y);g.rotate(a);g.scale(1/factor,1/factor);g.fillStyle='#c74121';g.fill(new Path2D('M0 -16L10 10L0 6L-10 10Z'));g.restore();
+}
+function step(k){
+ if(!rooms.length)return;
+ if(k==='ArrowLeft'||k==='ArrowRight')a+=k==='ArrowLeft'?-.22:.22;
+ else{const dist=k==='ArrowUp'?200:-200,u=x+dist*Math.sin(a),v=y-dist*Math.cos(a),i=paths.findIndex(p=>g.isPointInPath(p,u,v));if(i>=0){x=u;y=v;picker.selectedIndex=i}}
+ paint();
+}
+picker.onchange=()=>jump(picker.selectedIndex);$('reset').onclick=()=>rooms.length&&jump(picker.selectedIndex);
+$('map').onclick=()=>map.hidden=!map.hidden;
+map.onclick=e=>{const i=paths.findIndex(p=>g.isPointInPath(p,(e.offsetX*320/map.clientWidth-10)/factor,(e.offsetY*320/map.clientHeight-10)/factor));if(i>=0)jump(i)};
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>step(b.dataset.k));
+document.onkeydown=e=>{if(e.target!==picker&&e.key.startsWith('Arrow')){e.preventDefault();step(e.key)}};
+$('view').onpointerdown=e=>{if(e.target===map)return;const v=$('view');v.setPointerCapture(e.pointerId);const start=a;v.onpointermove=f=>{if(rooms.length)a=start+(e.clientX-f.clientX)*.008;if(rooms.length)paint()};v.onlostpointercapture=()=>v.onpointermove=null};
+document.onkeyup=e=>{if(e.key==="Escape")parent.postMessage("close-tour",location.origin)};
+onmessage=e=>{if(e.source===parent&&e.origin===location.origin&&e.data?.tour?.length){rooms=e.data.tour;build()}};
+</script></html>

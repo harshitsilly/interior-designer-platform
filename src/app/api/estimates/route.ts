@@ -8,7 +8,7 @@ import {
   parsePagination,
 } from "@/app/api/_utils";
 import { prisma } from "@/lib/prisma";
-import { template, total } from "@/lib/quote";
+import { template, total, scope as quoteScope } from "@/lib/quote";
 import { encodeQuote, readQuote, visibility } from "@/lib/quote-server";
 export async function GET(req: NextRequest) {
   const s = await requireSessionUser();
@@ -43,6 +43,7 @@ const create = z
   .object({
     projectId: z.string().min(1),
     title: z.string().trim().min(1).max(120),
+    furnished: quoteScope.optional(),
     bedrooms: z.union([z.literal(0), z.literal(2), z.literal(3), z.literal(4)]),
   })
   .strict();
@@ -57,7 +58,8 @@ export async function POST(req: Request) {
       select: { id: true },
     });
     if (!project) return jsonError("Project unavailable", 404);
-    const scope = template(b.bedrooms);
+    const scope = b.furnished ?? template(b.bedrooms);
+    if (total(scope)>999999999999) return jsonError("Estimate exceeds the amount limit",400);
     const row = await prisma.estimate.create({
       data: {
         title: b.title,

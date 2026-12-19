@@ -1,3 +1,4 @@
+import { roomSchema } from "./inspection";
 import { z } from "zod";
 const text = z.string().trim().min(1).max(120);
 export const units = ["sq ft", "r ft", "piece", "set", "job", "day", "unit"] as const;
@@ -14,6 +15,7 @@ const line = z
   .strict();
 export const scope = z
   .object({
+    design:z.array(roomSchema.omit({notes:true})).min(1).max(20).optional(),
     rooms: z.array(text).min(1).max(80),
     lines: z.array(line).max(500),
     terms: z.string().max(4000),
