@@ -17,8 +17,9 @@ async function openProject(){
  render();
 }
 async function init(){
+ setBusy(true);
  try{const r=await fetch("/api/projects?limit=100",{cache:"no-store"});if(r.ok){availableProjects=(await r.json()).data.items;for(const p of availableProjects){const opt=document.createElement("option");opt.value=p.id;opt.textContent=p.name;$("project").append(opt);}if(!availableProjects.some(p=>p.id===project))project="";$("project").value=project;}else report("project-status","Sign in as a contractor to analyse or save.");}catch{}
- await openProject();
+ try{await openProject();}finally{setBusy(false);}
 }
 $("project").onchange=()=>{if(busy)return;if(pending&&!confirm("Switch project? Your unsaved draft stays in this tab.")){$("project").value=project;return;}cache();project=$("project").value;history.replaceState(null,"",location.pathname+(project?"?project="+encodeURIComponent(project):""));void openProject();};
 function preview(id,file){const el=$(id);if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.src=URL.createObjectURL(file);el.dataset.url=el.src;el.hidden=false;}
