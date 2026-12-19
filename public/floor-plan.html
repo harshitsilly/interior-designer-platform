@@ -23,7 +23,7 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
 @media(max-width:1080px){.workspace{grid-template-columns:175px minmax(0,1fr) 195px}.panel{padding:11px}.tools button{font-size:11px}.catalog button{grid-template-columns:24px minmax(0,1fr)}}
 @media(max-width:760px){header{padding:10px 12px;gap:8px}header .divider,header p{display:none}header .brand{font-size:20px}header button{font-size:11px;padding:6px 8px}.project{padding:13px 12px}.workspace{grid-template-columns:minmax(0,1fr)}.editor{grid-row:2}.right{border-top:1px solid var(--line)}.catalog{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}.left .side-section{display:none}.viewport{height:425px}.status{display:none}.sheet{padding:38px 30px}}
 .catalog{max-height:410px;overflow:auto;overscroll-behavior:contain;padding:2px}select#category{width:100%;min-height:36px;margin-top:3px;border:1px solid #c8d6cb;border-radius:7px;background:#fbfdfb;color:#263e33;padding:5px}[hidden]{display:none!important}header .top-actions{flex-wrap:wrap;justify-content:end}
-.appearance{border-top:1px solid #d4dfd4;margin:12px 0;padding-top:8px}.appearance h3{font-size:14px;margin:0 0 8px}.appearance input[type=color]{width:100%;height:42px;padding:4px;background:#fff;border:1px solid #b3c5b5;border-radius:6px}.appearance select{width:100%;min-height:42px}.door-panels{position:absolute;inset:2%;display:grid;gap:1px}.door-panel{position:relative;border:1px solid #443f3666;box-shadow:inset 0 0 0 1px #ffffff30}.door-handle{position:absolute;width:5%;height:26%;right:11%;top:38%;background:#443a32;border-radius:2px;box-shadow:0 0 1px white}.door-handle.left{right:auto;left:11%}.sliding .door-handle{height:17%;width:6%;top:42%;opacity:.8}.drawer-panels{position:absolute;inset:2%;display:grid;grid-template-rows:repeat(3,1fr);gap:1px}.drawer-panels i{border:1px solid #473f3655;position:relative}.drawer-panels i:after{content:"";position:absolute;width:30%;height:9%;left:35%;top:43%;background:#50483a}.sink-basin{background:#aabdc0;border:1px solid #5d7477;border-radius:3px;width:70%;height:65%}.bed-top{position:absolute;inset:4%;background:#d9c8bb;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;gap:4%}.bed-pillows{display:flex;gap:5%;justify-content:center;height:26%;padding:4%}.bed-pillows i{width:45%;background:#f7f3e8;border-radius:15%;box-shadow:inset 0 0 2px #938c81}.bed-cover{flex:1;background:linear-gradient(0deg,#b5ad9c,#c7b9ab);border-top:3px solid #f1eee8}.sofa-top{position:absolute;inset:5%;display:flex;gap:3%;border:5px solid #7e817b;border-bottom-width:10px;border-radius:5px}.sofa-top i{flex:1;border:1px solid #fff5;border-radius:3px;background:#ffffff25}</style>
+.appearance{border-top:1px solid #d4dfd4;margin:12px 0;padding-top:8px}.appearance h3{font-size:14px;margin:0 0 8px}.appearance input[type=color]{width:100%;height:42px;padding:4px;background:#fff;border:1px solid #b3c5b5;border-radius:6px}.appearance select{width:100%;min-height:42px}.door-panels{position:absolute;inset:2%;display:grid;gap:1px}.door-panel{position:relative;border:1px solid #443f3666;box-shadow:inset 0 0 0 1px #ffffff30}.door-handle{position:absolute;width:5%;height:26%;right:11%;top:38%;background:#443a32;border-radius:2px;box-shadow:0 0 1px white}.door-handle.left{right:auto;left:11%}.sliding .door-handle{height:17%;width:6%;top:42%;opacity:.8}.drawer-panels{position:absolute;inset:2%;display:grid;grid-template-rows:repeat(3,1fr);gap:1px}.drawer-panels i{border:1px solid #473f3655;position:relative}.drawer-panels i:after{content:"";position:absolute;width:30%;height:9%;left:35%;top:43%;background:#50483a}.sink-basin{background:#aabdc0;border:1px solid #5d7477;border-radius:3px;width:70%;height:65%}.bed-top{position:absolute;inset:4%;background:#d9c8bb;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;gap:4%}.bed-pillows{display:flex;gap:5%;justify-content:center;height:26%;padding:4%}.bed-pillows i{width:45%;background:#f7f3e8;border-radius:15%;box-shadow:inset 0 0 2px #938c81}.bed-cover{flex:1;background:linear-gradient(0deg,#b5ad9c,#c7b9ab);border-top:3px solid #f1eee8}.sofa-top{position:absolute;inset:5%;display:flex;gap:3%;border:5px solid #7e817b;border-bottom-width:10px;border-radius:5px}.sofa-top i{flex:1;border:1px solid #fff5;border-radius:3px;background:#ffffff25}.plan.irregular{background:transparent;border:1px dashed #9aac9e;box-shadow:none}.outline-floor{position:absolute;inset:1px;pointer-events:none;z-index:0}.plan.irregular .cabinet{z-index:1}.plan.irregular .cabinet.selected{z-index:4}</style>
 </head>
 <body>
 <header><div class="brand">Interior Studio</div><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
@@ -45,7 +45,7 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
     <aside class="panel right" aria-label="Design properties">
       <div id="inspector"></div>
       <section class="side-section"><h2>Room dimensions</h2>
-        <form id="room-form"><div class="fields"><label>Width (mm)<input id="room-width" type="number" min="2200" max="10000" step="1" required></label><label>Depth (mm)<input id="room-depth" type="number" min="2000" max="10000" step="1" required></label></div>
+        <form id="room-form"><div class="fields"><label>Width (mm)<input id="room-width" type="number" min="1000" max="10000" step="1" required></label><label>Depth (mm)<input id="room-depth" type="number" min="1000" max="10000" step="1" required></label></div>
           <label class="check"><input id="verified" type="checkbox"> I verified these measurements on site</label><label class="check"><input id="fixtures" type="checkbox"> Show sample window and door</label><button type="submit" class="primary">Apply room dimensions</button>
         </form><p class="sub">Sample window and door positions are shown for reference.</p>
       </section>
@@ -115,8 +115,8 @@ try {
   if (saved) {
     const cache = JSON.parse(saved);
     const parsed = projectId ? cache.layout : cache;
-    if (Number.isInteger(parsed.width) && Number.isInteger(parsed.depth) && parsed.width>=2200 && parsed.width<=10000 &&
-        parsed.depth>=2000 && parsed.depth<=10000 && Number.isInteger(parsed.next) && Array.isArray(parsed.items) &&
+    if (Number.isInteger(parsed.width) && Number.isInteger(parsed.depth) && parsed.width>=1000 && parsed.width<=10000 &&
+        parsed.depth>=1000 && parsed.depth<=10000 && Number.isInteger(parsed.next) && Array.isArray(parsed.items) &&
         parsed.items.every(item=>Object.hasOwn(catalogue,item.type) && ["id","x","y","w","d","h"].every(key=>Number.isInteger(item[key])&&item[key]>=0))) {
       state = parsed;
       if(projectId){revision=cache.version;pending=cache.pending===true;}
@@ -140,9 +140,12 @@ const material=item=>finishOf(item)==="wood"?"background-image:repeating-linear-
 const format = n => n.toLocaleString("en-IN");
 const entry = (room=state) => ({x:room.width-1000,y:room.depth-850,w:850,d:850});
 const overlaps = (a,b) => a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.d && a.y+a.d>b.y;
+function shape(room=state){return room.outline||[{x:0,y:0},{x:room.width,y:0},{x:room.width,y:room.depth},{x:0,y:room.depth}];}
+function inShape(points,x,y){let hit=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[j],b=points[i],cross=(b.x-a.x)*(y-a.y)-(b.y-a.y)*(x-a.x);if(Math.abs(cross)<.001&&x>=Math.min(a.x,b.x)&&x<=Math.max(a.x,b.x)&&y>=Math.min(a.y,b.y)&&y<=Math.max(a.y,b.y))return true;if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)hit=!hit;}return hit;}
+function insideOutline(item,room=state){if(!room.outline)return true;const p=shape(room);return [[item.x,item.y],[item.x+item.w,item.y],[item.x,item.y+item.d],[item.x+item.w,item.y+item.d]].every(([x,y])=>inShape(p,x,y))&&!p.some(v=>v.x>item.x&&v.x<item.x+item.w&&v.y>item.y&&v.y<item.y+item.d);}
 function problems(item,room=state) {
   const problems = [];
-  if (item.x<0 || item.y<0 || item.x+item.w>room.width || item.y+item.d>room.depth) problems.push("Extends past the room boundary");
+  if (item.x<0 || item.y<0 || item.x+item.w>room.width || item.y+item.d>room.depth || !insideOutline(item,room)) problems.push("Extends past the room boundary");
   if (room.items.some(other=>other.id!==item.id&&overlaps(item,other))) problems.push("Overlaps another item");
   if (room.fixtures!==false && overlaps(item,entry(room))) problems.push("Blocks the sample door clearance");
   return problems;
@@ -279,13 +282,15 @@ function renderPlan() {
   const viewport=byId("viewport"), {scale,w,d}=size(viewport), opening=entry();
   const scroll={left:viewport.scrollLeft,top:viewport.scrollTop};
   viewport.innerHTML='<div class="sheet" style="min-width:'+Math.ceil(w+96)+'px;min-height:'+Math.ceil(d+107)+'px">'+
-    '<div id="floor" class="plan" style="width:'+(w+4)+'px;height:'+(d+4)+'px;--grid:'+100*scale+'px" aria-label="Scaled room floor plan">'+
+    '<div id="floor" class="plan '+(state.outline?'irregular':'')+'" style="width:'+(w+4)+'px;height:'+(d+4)+'px;--grid:'+100*scale+'px" aria-label="Scaled room floor plan">'+
+    (state.outline?'<canvas id="outline-floor" class="outline-floor" width="'+Math.ceil(w)+'" height="'+Math.ceil(d)+'"></canvas>':'')+
     '<div class="dimension horizontal">'+format(state.width)+' mm</div><div class="dimension vertical">'+format(state.depth)+' mm</div>'+
     (state.fixtures===false?'':'<div class="opening window" title="Sample kitchen window" style="left:'+1000*scale+'px;width:'+1100*scale+'px"></div>'+
     '<div class="opening door" title="Sample door clearance" style="left:'+opening.x*scale+'px;width:'+opening.w*scale+'px;height:'+opening.d*scale+'px"></div>'+
     '<span class="door-label">Entry</span>')+
     state.items.map(item=>'<button type="button" class="cabinet '+(selected===item.id?"selected ":"")+(problems(item).length?"invalid":"")+'" data-item="'+item.id+'" style="'+boxStyle(item,scale)+'" aria-label="'+catalogue[item.type].name+', '+dimensions(item)+'" aria-pressed="'+(selected===item.id)+'"><span>'+catalogue[item.type].name+'</span><small>'+item.w+' × '+item.d+'</small>'+(selected===item.id?'<i class="resize" data-resize title="Drag to resize" aria-hidden="true"></i>':'')+'</button>').join("")+
     '</div></div>';
+  if(state.outline){const canvas=byId("outline-floor"),g=canvas.getContext("2d");g.beginPath();shape().forEach((v,i)=>i?g.lineTo(v.x*scale,v.y*scale):g.moveTo(v.x*scale,v.y*scale));g.closePath();g.fillStyle="#eaf1e7";g.fill();g.strokeStyle="#295948";g.lineWidth=3;g.stroke();g.save();g.clip();g.strokeStyle="#ceded0";g.lineWidth=.6;for(let x=0;x<w;x+=100*scale){g.beginPath();g.moveTo(x,0);g.lineTo(x,d);g.stroke();}for(let y=0;y<d;y+=100*scale){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}g.restore();}
   viewport.scrollLeft=scroll.left;
   viewport.scrollTop=scroll.top;
   const floor=byId("floor");
@@ -396,9 +401,8 @@ function renderThree() {
   const wallStyle="background:#e3eadf;transform-origin:top left;";
   const window='<div style="position:absolute;left:'+1000*modelScale+'px;top:'+1100*modelScale+'px;width:'+1100*modelScale+'px;height:'+800*modelScale+'px;background:#bfdcdb;border:3px solid #8dada7"></div>';
   viewport.innerHTML='<div id="scene" class="scene" aria-label="Interactive 3D room" tabindex="0"><div class="model" id="model" style="width:'+w+'px;height:'+d+'px">'+
-    face(0,0,w,d,"background:repeating-linear-gradient(90deg,#eedfc6 0 15px,#e3cfae 15px 17px);")+
-    face(0,0,w,wall,wallStyle+"transform:rotateX(90deg);",state.fixtures===false?"":window)+
-    face(0,0,d,wall,wallStyle+"transform:rotateZ(90deg) rotateX(90deg);")+
+    face(0,0,w,d,"background:repeating-linear-gradient(90deg,#eedfc6 0 15px,#e3cfae 15px 17px);"+(state.outline?"clip-path:polygon("+shape().map(v=>(v.x/state.width*100)+"% "+(v.y/state.depth*100)+"%").join(",")+");":""))+
+    (state.outline?shape().map((v,i)=>{const u=shape()[(i+1)%shape().length],dx=u.x-v.x,dy=u.y-v.y;return face(v.x*modelScale,v.y*modelScale,Math.hypot(dx,dy)*modelScale,wall*.32,wallStyle+"transform:rotateZ("+Math.atan2(dy,dx)*180/Math.PI+"deg) rotateX(90deg);");}).join(""):face(0,0,w,wall,wallStyle+"transform:rotateX(90deg);",state.fixtures===false?"":window)+face(0,0,d,wall,wallStyle+"transform:rotateZ(90deg) rotateX(90deg);"))+
     state.items.map(box).join("")+'</div><div class="orbit-tools"><button id="left-orbit" aria-label="Orbit left">↶</button><button id="right-orbit" aria-label="Orbit right">↷</button><button id="reset-orbit">Reset view</button></div></div>';
   const scene=byId("scene");
   const transform=()=>{byId("model").style.transform="translateY("+(wall*.31)+"px) scale("+zoom+") rotateX("+tilt+"deg) rotateZ("+angle+"deg)";};
@@ -427,7 +431,7 @@ function renderThree() {
 }
 byId("room-form").onsubmit=event=>{
   event.preventDefault();
-  commit({...state,width:Number(byId("room-width").value),depth:Number(byId("room-depth").value),verified:byId("verified").checked,fixtures:byId("fixtures").checked});
+  const width=Number(byId("room-width").value),depth=Number(byId("room-depth").value);const outline=state.outline?.map(v=>({x:Math.round(v.x*width/state.width),y:Math.round(v.y*depth/state.depth)}));commit({...state,width,depth,verified:byId("verified").checked,fixtures:byId("fixtures").checked,...(outline?{outline}:{})});
 };
 byId("room-width").oninput=byId("room-depth").oninput=()=>{byId("verified").checked=false;};
 byId("plan-mode").onclick=()=>{mode="plan";render();};

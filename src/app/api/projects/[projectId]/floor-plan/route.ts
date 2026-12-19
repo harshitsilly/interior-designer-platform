@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { appearance } from "@/lib/inspection";
+import { appearance, outlineSchema, validOutline, fitsOutline } from "@/lib/inspection";
 import { prisma } from "@/lib/prisma";
 import { apiErrorResponse,jsonError,jsonOk,requireSessionUser } from "@/app/api/_utils";
 
@@ -14,13 +14,14 @@ const item=z.object({
   ...appearance,
 }).strict();
 const layout=z.object({
-  width:z.number().int().min(2200).max(10000),
-  depth:z.number().int().min(2000).max(10000),
+  width:z.number().int().min(1000).max(10000),
+  depth:z.number().int().min(1000).max(10000),
   verified:z.boolean(),
   next:z.number().int().positive().max(1000000),
   items:z.array(item).max(180),
   fixtures:z.boolean().optional(),
-}).strict().refine(plan=>new Set(plan.items.map(entry=>entry.id)).size===plan.items.length&&plan.items.every(entry=>entry.id<plan.next));
+  outline:outlineSchema.optional(),
+}).strict().refine(plan=>validOutline(plan.outline,plan.width,plan.depth)&&new Set(plan.items.map(entry=>entry.id)).size===plan.items.length&&plan.items.every(entry=>entry.id<plan.next&&fitsOutline(plan.outline,entry)));
 const change=z.object({layout,version:z.number().int().min(0).max(1000000000)}).strict();
 type Context={params:Promise<{projectId:string}>};
 type Saved={layout:z.infer<typeof layout>;version:number};
