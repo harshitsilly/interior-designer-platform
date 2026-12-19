@@ -9,6 +9,12 @@ const status=(msg)=>report("status",msg);
 const api=()=>"/api/projects/"+encodeURIComponent(project)+"/inspection";
 function cache(){try{sessionStorage.setItem(cacheKey(),JSON.stringify({draft,version,pending}));}catch{}}
 function loadCache(){try{const c=JSON.parse(sessionStorage.getItem(cacheKey())||"null");if(c?.draft){draft=c.draft;version=c.version;pending=!!c.pending;}}catch{}}
+function checklist(){
+ $("checklist").textContent=[["Plan",planBlob],["Video",videoBlob],["Conversation",audioBlob]].map(([k,v])=>k+(v?" ✓":" · optional")).join("   /   ");
+}
+checklist();
+$("refine").onclick=()=>{if(!busy)$("editor-open")?.click()};
+$("revise").onclick=()=>{$("brief").focus();$("brief").scrollIntoView({block:"center"})};
 function setBusy(v){busy=v;for(const id of ["analyse","without-audio","ocr-plan","save","sample","sample2","irish","project"])$(id).disabled=v||(id==="save"&&!project); }
 async function openProject(){
  draft=null;version=0;pending=false;selected="";loadCache();
@@ -23,8 +29,12 @@ async function init(){
  try{const r=await fetch("/api/projects?limit=100",{cache:"no-store"});if(r.ok){availableProjects=(await r.json()).data.items;for(const p of availableProjects){const opt=document.createElement("option");opt.value=p.id;opt.textContent=p.name;$("project").append(opt);}if(!availableProjects.some(p=>p.id===project))project="";$("project").value=project;}else report("project-status","Sign in as a contractor to analyse or save.");}catch{}
  try{await openProject();}finally{setBusy(false);}
 }
-$("project").onchange=()=>{if(busy)return;if(pending&&!confirm("Switch project? Your unsaved draft stays in this tab.")){$("project").value=project;return;}cache();project=$("project").value;history.replaceState(null,"",location.pathname+(project?"?project="+encodeURIComponent(project):""));void openProject();};
-function preview(id,file){const el=$(id);if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.src=URL.createObjectURL(file);el.dataset.url=el.src;el.hidden=false;}
+$("project").onchange=()=>{if(busy)return;if(pending&&!confirm("Switch project? Your unsaved draft stays in this tab.")){$("project").value=project;return;}if(activeStream||activeRecorder?.state==="recording"){$("project").value=project;status("Stop recording before switching.");return}
+ if((planBlob||videoBlob||audioBlob)&&!confirm("Clear attached media and switch projects?")){$("project").value=project;return}
+ cache();planBlob=videoBlob=audioBlob=null;$("consent").checked=false;$("brief").value="";
+ for(const key of ["plan","video","audio"]){const el=$(key+"-preview");if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.hidden=true;el.removeAttribute("src");$(key).value="";report(key+"-status","")}
+ $("audio-download").hidden=true;checklist();project=$("project").value;history.replaceState(null,"",location.pathname+(project?"?project="+encodeURIComponent(project):""));void openProject();};
+function preview(id,file){checklist();const el=$(id);if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.src=URL.createObjectURL(file);el.dataset.url=el.src;el.hidden=false;}
 async function jpeg(img,max=1400){const width=img.videoWidth||img.naturalWidth||img.width,height=img.videoHeight||img.naturalHeight||img.height;if(!width||!height)throw Error("Could not decode image.");let scale=Math.min(1,max/Math.max(width,height));const c=document.createElement("canvas");c.width=Math.round(width*scale);c.height=Math.round(height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error("Image conversion failed.")),"image/jpeg",.78));}
 $("plan").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const image=await createImageBitmap(file);planBlob=await jpeg(image,1600);image.close();preview("plan-preview",planBlob);report("plan-status","Floor plan ready for analysis.");}catch{report("plan-status","Choose a readable JPG, PNG or WebP.");}};
 function setMedia(kind,file){if(kind==="video"){videoBlob=file;preview("video-preview",file);report("video-status","Video ready · AI uses up to four representative frames.");}else{audioBlob=file;preview("audio-preview",file);$("audio-download").href=$("audio-preview").src;$("audio-download").hidden=false;report("audio-status","Audio ready · AI analyses the first 60 seconds.");}}
@@ -93,7 +103,7 @@ async function analyse(skipAudio,ocrOnly=false){
    r=await fetch("/api/interior-ai/inspection",{method:"POST",body:f});j=await r.json();
  }
  if(!r.ok)throw Error(j.error||"AI unavailable.");
- draft=j.data;selected=draft.rooms[0].id;pending=true;cache();render();status("AI draft generated. Review the room arrangement and client brief.");
+ draft=j.data;selected=draft.rooms[0].id;pending=true;cache();render();status("AI draft generated. Review the room arrangement and client brief.");$("result").scrollIntoView({block:"start"});
  }catch(e){status(e.message+" Your capture is still available in this tab.");}finally{setBusy(false);}
 }
 $("analyse").onclick=()=>void analyse(false);$("without-audio").onclick=()=>void analyse(true);$("ocr-plan").onclick=()=>void analyse(true,true);
@@ -114,6 +124,7 @@ function paint(){
  }
 }
 function render(){
+ $("analyse").textContent=draft?"Generate revised draft":"Generate first draft";
  $("empty").hidden=!!draft;$("result").hidden=!draft;report("version",version?(pending?"v"+version+" · unsaved edits":"Saved v"+version):"Not saved");if(!draft)return;
  if(!draft.rooms.some(r=>r.id===selected))selected=draft.rooms[0].id;
  $("interpreted").value=draft.brief;report("summary",draft.summary);$("cautions").replaceChildren(...draft.cautions.map(t=>{const li=document.createElement("li");li.textContent=t;return li;}));

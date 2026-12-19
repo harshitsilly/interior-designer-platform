@@ -99,7 +99,7 @@ export async function ContractorDashboardPage({
           id: true,
           title: true,
           status: true,
-          description: view === "work-orders",
+          description: true,
           voiceMemoUrl: view === "work-orders",
           progressUpdates: {
             where: { id: { startsWith: "issue-review-" } },
@@ -134,6 +134,8 @@ export async function ContractorDashboardPage({
   const open = orders.filter(({ w }) =>
     ["OPEN", "IN_PROGRESS"].includes(w.status),
   );
+  const tomorrow = indiaDay(new Date(today.getTime()+86400000));
+  const scheduled = open.map(x=>({...x, planned:x.w.description.match(/^\[Planned (\d{4}-\d{2}-\d{2})\]/)?.[1] || ""})).filter(x=>x.planned).sort((a,b)=>a.planned.localeCompare(b.planned));
   const flags = open.filter((x) => x.w.progressUpdates.length);
   const free = open.filter(
     (x) => !x.team.length && !x.w.progressUpdates.length,
@@ -595,6 +597,12 @@ export async function ContractorDashboardPage({
         ))}
       </div>
       <div className="cs-grid">
+        <article>
+          <header><h2>Tomorrow & upcoming</h2><SiteAction kind="New work order" sites={sites} plannedDay={tomorrow}/></header>
+          <p>{date(new Date(tomorrow+"T00:00:00+05:30"))} · {scheduled.filter(x=>x.planned===tomorrow).length} planned for tomorrow</p>
+          {!scheduled.length && <p>Choose a project and date, then assign workers in Work orders.</p>}
+          {scheduled.map(({p,w,planned,team})=><Link key={w.id} className="cs-task" href={link(p,"work-orders")}><span><b>{planned===tomorrow?"Tomorrow":planned===day?"Today":planned<day?"Past date · "+planned:planned} · {w.title}</b><small>{p.name} · {team.length?team.length+" assigned":"Assign workers"}</small></span><ChevronRight/></Link>)}
+        </article>
         <article>
           <h2>Needs attention</h2>
           {tasks.length ? tasks.slice(0, 4) : <p>No urgent actions today.</p>}

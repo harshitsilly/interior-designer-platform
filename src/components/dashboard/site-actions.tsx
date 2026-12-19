@@ -13,6 +13,7 @@ export function SiteAction({
   order,
   flagged = false,
   inspect = false,
+  plannedDay = "",
   auto = false,
 }: {
   kind:
@@ -28,13 +29,14 @@ export function SiteAction({
   order?: string;
   flagged?: boolean;
   inspect?: boolean;
+  plannedDay?: string;
   auto?: boolean;
 }) {
   const router = useRouter(),
     dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const label = inspect ? "New flat" : flagged ? "Undo flag" : kind;
+  const label = plannedDay ? "Plan tomorrow" : inspect ? "New flat" : flagged ? "Undo flag" : kind;
   const attach = (node: HTMLDialogElement | null) => {
     dialog.current = node;
     if (auto && node && !node.open && !node.dataset.opened) {
@@ -67,7 +69,7 @@ export function SiteAction({
               .join("\n"),
             status: value("status"),
           });
-          if (inspect) {
+          if (inspect || value("startInspection")) {
             window.location.assign("/survey-demo.html?project=" + encodeURIComponent(p.id));
             return;
           }
@@ -78,7 +80,7 @@ export function SiteAction({
           await apiPost("/api/work-orders", {
             projectId,
             title: value("title"),
-            description: value("description"),
+            description: (value("planned") ? `[Planned ${value("planned")}] ` : "") + value("description"),
           });
           destination =
             "/contractor/projects/" +
@@ -144,6 +146,7 @@ export function SiteAction({
                 Create a project first
               </Link>
             ))}
+          {kind==="New work order" && <label>Work date (IST)<input name="planned" type="date" required={!!plannedDay} defaultValue={plannedDay}/></label>}
           {kind.startsWith("New") && (
             <>
               <label>
@@ -164,6 +167,7 @@ export function SiteAction({
           {kind === "New project" && (
             <>
               <SocietyField />
+              {!inspect && <label><input type="checkbox" name="startInspection" defaultChecked /> Open flat inspection after creating</label>}
               <label>
                 Tower, flat &amp; floor
                 <input
@@ -228,7 +232,7 @@ export function SiteAction({
             </button>
             {!missing && (
               <button disabled={busy} className="cs-btn">
-                {busy ? "Saving…" : inspect ? "Create & inspect flat" : "Confirm"}
+                {busy ? "Saving…" : plannedDay ? "Schedule work" : inspect ? "Create & inspect flat" : "Confirm"}
               </button>
             )}
           </div>
