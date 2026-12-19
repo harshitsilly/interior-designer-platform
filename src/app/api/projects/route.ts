@@ -89,7 +89,8 @@ export async function POST(request: NextRequest) {
     if (body.clientUserId != null && !(await knownClient(sessionResult.user.id, body.clientUserId)))
       return jsonError("Invite this client from the Team page first.", 403);
 
-    const project = await prisma.project.create({
+    const project = await prisma.$transaction(async tx=>{
+    const row=await tx.project.create({
       data: {
         name: body.name,
         description: body.description ?? null,
@@ -99,7 +100,10 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    return jsonOk(project, 201);
+    if(row.status==="ACTIVE")await tx.$executeRaw`INSERT INTO interior_ops.project_programmes(project_id) VALUES(${row.id}) ON CONFLICT DO NOTHING`;
+    return row;
+    });
+    return jsonOk(project,201);
   } catch (error) {
     return apiErrorResponse(error);
   }

@@ -1,3 +1,4 @@
+import {SiteCalendar} from "./site-calendar";
 import { workspaceWorkers } from "@/app/api/_utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -493,6 +494,7 @@ export async function ContractorDashboardPage({
     return (
       <div className="cs-page">
         {strip}
+        <SiteCalendar key={one.id} id={one.id}/>
         <div className="cs-grid">
           <article>
             {art(one)}

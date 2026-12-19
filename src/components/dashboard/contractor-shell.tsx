@@ -87,7 +87,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
   ] as const;
   const close=()=>menu.current?.close();
   function navLink(item:Item){
-    return <Link key={item.href} className="cs-sub-link" href={item.href} onClick={close} aria-current={isCurrent(item)?"page":undefined}>{item.label}<NavigationStatus/></Link>
+    return <Link key={item.href} target={item.href.endsWith("/floor-plan")?"_blank":undefined} rel="noopener" className="cs-sub-link" href={item.href} onClick={close} aria-current={isCurrent(item)?"page":undefined}>{item.label}<NavigationStatus/></Link>
   }
   const nav=(
     <>

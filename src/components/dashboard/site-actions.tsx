@@ -14,6 +14,7 @@ export function SiteAction({
   flagged = false,
   inspect = false,
   plannedDay = "",
+  workTitle = "",
   auto = false,
 }: {
   kind:
@@ -30,13 +31,14 @@ export function SiteAction({
   flagged?: boolean;
   inspect?: boolean;
   plannedDay?: string;
+  workTitle?: string;
   auto?: boolean;
 }) {
   const router = useRouter(),
     dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const label = plannedDay ? "Plan tomorrow" : inspect ? "New flat" : flagged ? "Undo flag" : kind;
+  const label = workTitle ? 'Create work order' : plannedDay ? "Plan tomorrow" : inspect ? "New flat" : flagged ? "Undo flag" : kind;
   const attach = (node: HTMLDialogElement | null) => {
     dialog.current = node;
     if (auto && node && !node.open && !node.dataset.opened) {
@@ -151,7 +153,7 @@ export function SiteAction({
             <>
               <label>
                 {kind === "New project" ? "Project name" : "Work item"}
-                <input name="title" required maxLength={140} />
+                <input defaultValue={workTitle} name="title" required maxLength={140} />
               </label>
               <label>
                 {kind === "New project"

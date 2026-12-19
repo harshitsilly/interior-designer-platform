@@ -45,10 +45,17 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
 .seats{width:24%;height:18%;left:14%;top:4%;background:#573f2a;border-radius:3px;box-shadow:calc(var(--w)*.48) 0 #573f2a,0 calc(var(--d)*.74) #573f2a,calc(var(--w)*.48) calc(var(--d)*.74) #573f2a}
 .seats.side{width:18%;height:24%;left:4%;top:14%;box-shadow:calc(var(--w)*.74) 0 #573f2a,0 calc(var(--d)*.48) #573f2a,calc(var(--w)*.74) calc(var(--d)*.48) #573f2a}
 #wall-control{cursor:pointer;font-size:12px}#wall-control input{accent-color:#195345;vertical-align:middle}
-dialog:has(#walk){width:min(96vw,1120px);max-width:96vw}</style>
+dialog#modal:has(#walk){position:fixed;inset:0;width:100vw;height:100dvh;max-height:100dvh;max-width:100vw;padding:0;border-radius:0;margin:0;background:#102f28;color:white;overflow:hidden}
+dialog:has(#walk) .dialog-head{box-sizing:border-box;height:56px;padding:8px 16px;margin:0;background:#102f28;color:white}
+dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
+#walk{display:block;height:calc(100dvh - 56px)!important}
+#tour{background:#174e40;color:white}main{max-width:none}
+.project p{display:none}.project{padding:10px 17px}.project h1{font-size:23px}
+@media(min-width:1100px){.workspace{grid-template-columns:246px minmax(0,1fr) 250px}.viewport{height:max(440px,calc(100dvh - 315px))}.catalog{max-height:calc(100dvh - 435px);min-height:270px}}
+</style>
 </head>
 <body>
-<header><div class="brand">Interior Studio</div><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
+<header><a href="/contractor/studio" target="_top" class="brand" style="color:white;text-decoration:none">‹ Studio</a><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
 <main>
   <div class="project"><div><div id="project-label" class="eyebrow">Sample project · Sector 150</div><h1 id="plan-title">Kitchen floor plan</h1><p>Place and size furniture and fittings, then check the same room in 3D.</p></div><span id="save-state" class="status" role="status">Sample layout</span></div>
   <div id="room-bar" hidden><label for="room-picker">Current room</label><select id="room-picker"></select><button id="room-prev" aria-label="Previous room">←</button><button id="room-next" aria-label="Next room">→</button><span id="room-count"></span><button id="save-flat" class="primary" hidden>Save all rooms</button><a id="back-flat">Flat overview</a></div>
@@ -59,7 +66,7 @@ dialog:has(#walk){width:min(96vw,1120px);max-width:96vw}</style>
     </aside>
     <section class="editor" aria-label="Design area">
       <div class="tools" aria-label="Plan controls">
-        <button id="tour">Walkthrough</button><button id="openings" hidden>Doors & windows</button><button id="make-quote">Estimate</button><button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button><label id="wall-control"><input type="checkbox" id="wall-snap" checked> Snap to walls</label>
+        <button id="tour">▶ Play tour</button><button id="openings" hidden>Doors & windows</button><button id="make-quote">Estimate</button><button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button><label id="wall-control"><input type="checkbox" id="wall-snap" checked> Snap to walls</label>
         <span class="spacer"></span><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom" class="zoom-label">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit">Fit</button>
       </div>
       <div class="tools" id="lights" hidden><strong>Lighting</strong><button id="day">Daylight</button><button id="ceiling">Ceiling</button><button id="lamps">Lamps</button><select id="tone" aria-label="Light colour"><option value="warm">Warm</option><option value="cool">Cool</option></select><input type="range" id="level" aria-label="Light intensity" min="0" max="100" step="5"><output id="percent"></output></div>
@@ -380,8 +387,8 @@ byId("customise").onclick=()=>{
  };
 };
 byId("tour").onclick=()=>{
- openModal("Walkthrough",'<iframe id="walk" title="Flat walkthrough" style="width:100%;height:65vh;border:none"></iframe>');
- const frame=byId("walk");frame.onload=()=>frame.contentWindow.postMessage({tour:allRooms()},location.origin);frame.src="/walk.html";
+ openModal("Flat walkthrough",'<iframe id="walk" allowfullscreen title="Flat walkthrough" style="width:100%;height:65vh;border:none"></iframe>');
+ const frame=byId("walk");frame.onload=()=>frame.contentWindow.postMessage({tour:allRooms()},location.origin);frame.src="/walk.html?auto=1";byId("modal").addEventListener("close",()=>frame.remove(),{once:true});
 };
 byId("make-quote").onclick=()=>{
  const pid=flatId||projectId;

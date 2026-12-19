@@ -93,9 +93,9 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                       <Camera size={18} /> Open diary
                     </Link>
                   ) : (
-                    <Link href={base + "/floor-plan"} className="cs-btn">
+                    <Link href={base + "/floor-plan"} target="_blank" rel="noopener" className="cs-btn">
                       <DraftingCompass size={18} />{" "}
-                      {saved ? "Edit floor plan" : rooms ? "Furnish rooms" : "Open planner"}
+                      {saved ? "Edit floor plan" : rooms ? "Furnish rooms ↗" : "Open planner ↗"}
                     </Link>
                   )}
 
