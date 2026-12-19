@@ -23,7 +23,7 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
 @media(max-width:1080px){.workspace{grid-template-columns:175px minmax(0,1fr) 195px}.panel{padding:11px}.tools button{font-size:11px}.catalog button{grid-template-columns:24px minmax(0,1fr)}}
 @media(max-width:760px){header{padding:10px 12px;gap:8px}header .divider,header p{display:none}header .brand{font-size:20px}header button{font-size:11px;padding:6px 8px}.project{padding:13px 12px}.workspace{grid-template-columns:minmax(0,1fr)}.editor{grid-row:2}.right{border-top:1px solid var(--line)}.catalog{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}.left .side-section{display:none}.viewport{height:425px}.status{display:none}.sheet{padding:38px 30px}}
 .catalog{max-height:410px;overflow:auto;overscroll-behavior:contain;padding:2px}select#category{width:100%;min-height:36px;margin-top:3px;border:1px solid #c8d6cb;border-radius:7px;background:#fbfdfb;color:#263e33;padding:5px}[hidden]{display:none!important}header .top-actions{flex-wrap:wrap;justify-content:end}
-</style>
+.appearance{border-top:1px solid #d4dfd4;margin:12px 0;padding-top:8px}.appearance h3{font-size:14px;margin:0 0 8px}.appearance input[type=color]{width:100%;height:42px;padding:4px;background:#fff;border:1px solid #b3c5b5;border-radius:6px}.appearance select{width:100%;min-height:42px}.door-panels{position:absolute;inset:2%;display:grid;gap:1px}.door-panel{position:relative;border:1px solid #443f3666;box-shadow:inset 0 0 0 1px #ffffff30}.door-handle{position:absolute;width:5%;height:26%;right:11%;top:38%;background:#443a32;border-radius:2px;box-shadow:0 0 1px white}.door-handle.left{right:auto;left:11%}.sliding .door-handle{height:17%;width:6%;top:42%;opacity:.8}.drawer-panels{position:absolute;inset:2%;display:grid;grid-template-rows:repeat(3,1fr);gap:1px}.drawer-panels i{border:1px solid #473f3655;position:relative}.drawer-panels i:after{content:"";position:absolute;width:30%;height:9%;left:35%;top:43%;background:#50483a}.sink-basin{background:#aabdc0;border:1px solid #5d7477;border-radius:3px;width:70%;height:65%}.bed-top{position:absolute;inset:4%;background:#d9c8bb;border-radius:4px;overflow:hidden;display:flex;flex-direction:column;gap:4%}.bed-pillows{display:flex;gap:5%;justify-content:center;height:26%;padding:4%}.bed-pillows i{width:45%;background:#f7f3e8;border-radius:15%;box-shadow:inset 0 0 2px #938c81}.bed-cover{flex:1;background:linear-gradient(0deg,#b5ad9c,#c7b9ab);border-top:3px solid #f1eee8}.sofa-top{position:absolute;inset:5%;display:flex;gap:3%;border:5px solid #7e817b;border-bottom-width:10px;border-radius:5px}.sofa-top i{flex:1;border:1px solid #fff5;border-radius:3px;background:#ffffff25}</style>
 </head>
 <body>
 <header><div class="brand">Interior Studio</div><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
@@ -31,8 +31,8 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:22px;max-width:mi
   <div class="project"><div><div id="project-label" class="eyebrow">Sample project · Sector 150</div><h1 id="plan-title">Kitchen floor plan</h1><p>Place and size furniture and fittings, then check the same room in 3D.</p></div><span id="save-state" class="status" role="status">Sample layout</span></div>
   <div class="workspace">
     <aside class="panel left" aria-label="Furniture &amp; fittings catalogue">
-      <h2>Cabinet catalogue</h2><p class="sub">Drag onto the plan or click to add.</p><label for="category">Room or category</label><select id="category"><option value="all">All items</option><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living &amp; dining</option><option value="bath">Bath &amp; utility</option></select><div class="catalog" id="catalog"></div>
-      <section class="side-section"><h2>Placed cabinets</h2><div class="object-list" id="objects"></div></section>
+      <h2>Furniture catalogue</h2><p class="sub">Drag onto the plan or click to add.</p><label for="category">Room or category</label><select id="category"><option value="all">All items</option><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living &amp; dining</option><option value="bath">Bath &amp; utility</option></select><div class="catalog" id="catalog"></div>
+      <section class="side-section"><h2>Placed furniture</h2><div class="object-list" id="objects"></div></section>
     </aside>
     <section class="editor" aria-label="Design area">
       <div class="tools" aria-label="Plan controls">
@@ -93,6 +93,7 @@ const sample = {
 const params = new URLSearchParams(location.search);
 const projectId = params.get("project");
 const surveyDraft = !projectId && params.get("survey") === "1";
+const inspectionRoom = surveyDraft && params.get("inspection")==="1";
 const projectApi = projectId ? "/api/projects/"+encodeURIComponent(projectId)+"/floor-plan" : "";
 const emptyPlan = {...sample, fixtures:false, next:1, items:[]};
 const storageKey = projectId ? "interior-project-floor-plan:"+projectId : surveyDraft ? "interior-survey-draft" : "interior-studio-floorplan-v2";
@@ -130,13 +131,19 @@ const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
 const snap = value => Math.round(value/50)*50;
 const dimensions = item => item.w+" × "+item.d+" mm";
 const itemById = id => state.items.find(item=>item.id===id);
+const isCabinet=item=>["wardrobe","pantry","base","sink","wall","tv","vanity","island","nightstand","drawers"].includes(item.type);
+const colorOf=item=>/^#[0-9a-fA-F]{6}$/.test(item.color||"")?item.color:catalogue[item.type].color;
+const countDoors=item=>Number.isInteger(item.doors)?clamp(item.doors,0,6):item.type==="wardrobe"||item.type==="base"||item.type==="sink"||item.type==="wall"?2:item.type==="drawers"?0:isCabinet(item)?1:0;
+const finishOf=item=>["laminate","wood","matte","gloss","glass","fabric"].includes(item.finish)?item.finish:(["queen","single","sofa","armchair"].includes(item.type)?"fabric":"laminate");
+const material=item=>finishOf(item)==="wood"?"background-image:repeating-linear-gradient(90deg,#00000009 0 1px,transparent 1px 5px,#ffffff10 5px 7px);":finishOf(item)==="gloss"?"background-image:linear-gradient(115deg,transparent 20%,#ffffff55 45%,transparent 65%);":finishOf(item)==="glass"?"background-image:linear-gradient(130deg,#eefcfc90,#8bb6bd55);":finishOf(item)==="fabric"?"background-image:repeating-linear-gradient(45deg,#ffffff0a 0 1px,transparent 1px 3px);":"";
+
 const format = n => n.toLocaleString("en-IN");
 const entry = (room=state) => ({x:room.width-1000,y:room.depth-850,w:850,d:850});
 const overlaps = (a,b) => a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.d && a.y+a.d>b.y;
 function problems(item,room=state) {
   const problems = [];
   if (item.x<0 || item.y<0 || item.x+item.w>room.width || item.y+item.d>room.depth) problems.push("Extends past the room boundary");
-  if (room.items.some(other=>other.id!==item.id&&overlaps(item,other))) problems.push("Overlaps another cabinet");
+  if (room.items.some(other=>other.id!==item.id&&overlaps(item,other))) problems.push("Overlaps another item");
   if (room.fixtures!==false && overlaps(item,entry(room))) problems.push("Blocks the sample door clearance");
   return problems;
 }
@@ -182,7 +189,7 @@ function add(type,position) {
       }
     }
     if (problems(candidate).length) {
-      byId("plan-status").textContent = "No clear space. Move another cabinet or resize the room.";
+      byId("plan-status").textContent = "No clear space. Move another item or resize the room.";
       return;
     }
   }
@@ -194,7 +201,7 @@ function remove() {
 }
 function rotate() {
   const item = itemById(selected);
-  if (item) updateItem(alignItem({...item,w:item.d,d:item.w},item.x,item.y));
+  if (item) updateItem(alignItem({...item,w:item.d,d:item.w,facing:((item.facing||0)+1)%4},item.x,item.y));
 }
 function drawCatalogue() {
   const category=byId("category").value;
@@ -240,7 +247,7 @@ function render() {
 function renderInspector() {
   const item = itemById(selected);
   if (!item) {
-    byId("inspector").innerHTML='<h2>Item properties</h2><p class="sub">Select a cabinet to change its size or position.</p>';
+    byId("inspector").innerHTML='<h2>Item properties</h2><p class="sub">Select a furniture item to change its size or position.</p>';
     return;
   }
   const fields = [
@@ -248,14 +255,14 @@ function renderInspector() {
     ["x","X from left wall",0,state.width],["y","Y from top wall",0,state.depth]
   ];
   const issues=problems(item);
-  byId("inspector").innerHTML='<div class="eyebrow">Cabinet properties</div><h2>'+catalogue[item.type].name+'</h2><form id="item-form"><div class="fields">'+
+  byId("inspector").innerHTML='<div class="eyebrow">Furniture properties</div><h2>'+catalogue[item.type].name+'</h2><form id="item-form"><div class="fields">'+
     fields.map(([key,label,min,max])=>'<label>'+label+' (mm)<input name="'+key+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+item[key]+'" required></label>').join("")+
-    '</div><div class="row"><button class="primary">Apply changes</button></div></form><div class="row"><button id="rotate" type="button">Rotate 90°</button><button id="remove" type="button">Remove</button></div>'+
+    '</div><section class="appearance"><h3>Appearance</h3><div class="fields"><label>Colour<input type="color" name="color" value="'+colorOf(item)+'"></label><label>Finish<select name="finish">'+["laminate","wood","matte","gloss","glass","fabric"].map(f=>'<option value="'+f+'" '+(finishOf(item)===f?"selected":"")+'>'+f+'</option>').join("")+'</select></label>'+(isCabinet(item)?'<label>Door / panel count<select name="doors">'+[0,1,2,3,4,5,6].map(n=>'<option value="'+n+'" '+(n===countDoors(item)?"selected":"")+'>'+n+'</option>').join("")+'</select></label><label>Door style<select name="doorStyle"><option value="hinged" '+(item.doorStyle!=="sliding"?"selected":"")+'>Hinged</option><option value="sliding" '+(item.doorStyle==="sliding"?"selected":"")+'>Sliding</option></select></label>':"")+'</div></section><div class="row"><button class="primary">Apply changes</button></div></form><div class="row"><button id="rotate" type="button">Rotate 90°</button><button id="remove" type="button">Remove</button></div>'+
     (issues.length?'<p class="alert">'+issues.join(" · ")+'</p>':'<p class="alert ok">Fits the current floor plan</p>');
   byId("item-form").onsubmit = event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    updateItem({...item,...Object.fromEntries(fields.map(([key])=>[key,Number(values.get(key))]))});
+    updateItem({...item,...Object.fromEntries(fields.map(([key])=>[key,Number(values.get(key))])),color:String(values.get("color")),finish:String(values.get("finish")),...(isCabinet(item)?{doors:Number(values.get("doors")),doorStyle:String(values.get("doorStyle"))}:{})});
   };
   byId("rotate").onclick=rotate;
   byId("remove").onclick=remove;
@@ -266,13 +273,13 @@ function size(viewport) {
   return {scale:fit*zoom,w:state.width*fit*zoom,d:state.depth*fit*zoom};
 }
 function boxStyle(item,scale) {
-  return "left:"+item.x*scale+"px;top:"+item.y*scale+"px;width:"+item.w*scale+"px;height:"+item.d*scale+"px;--fill:"+catalogue[item.type].color;
+  return "left:"+item.x*scale+"px;top:"+item.y*scale+"px;width:"+item.w*scale+"px;height:"+item.d*scale+"px;--fill:"+colorOf(item);
 }
 function renderPlan() {
   const viewport=byId("viewport"), {scale,w,d}=size(viewport), opening=entry();
   const scroll={left:viewport.scrollLeft,top:viewport.scrollTop};
   viewport.innerHTML='<div class="sheet" style="min-width:'+Math.ceil(w+96)+'px;min-height:'+Math.ceil(d+107)+'px">'+
-    '<div id="floor" class="plan" style="width:'+(w+4)+'px;height:'+(d+4)+'px;--grid:'+100*scale+'px" aria-label="Scaled kitchen floor plan">'+
+    '<div id="floor" class="plan" style="width:'+(w+4)+'px;height:'+(d+4)+'px;--grid:'+100*scale+'px" aria-label="Scaled room floor plan">'+
     '<div class="dimension horizontal">'+format(state.width)+' mm</div><div class="dimension vertical">'+format(state.depth)+' mm</div>'+
     (state.fixtures===false?'':'<div class="opening window" title="Sample kitchen window" style="left:'+1000*scale+'px;width:'+1100*scale+'px"></div>'+
     '<div class="opening door" title="Sample door clearance" style="left:'+opening.x*scale+'px;width:'+opening.w*scale+'px;height:'+opening.d*scale+'px"></div>'+
@@ -372,20 +379,23 @@ function renderThree() {
   const w=state.width*modelScale,d=state.depth*modelScale,wall=2300*modelScale;
   const box=item=>{
     const a=item.w*modelScale,b=item.d*modelScale,c=item.h*modelScale,x=item.x*modelScale,y=item.y*modelScale;
-    const fill=catalogue[item.type].color,bg="background:"+fill+";";
-    const label=catalogue[item.type].name;
+    const fill=colorOf(item),bg="background:"+fill+";"+material(item);
     const selectedStyle=item.id===selected?"border:2px solid #16805d;":"";
-    const front=item.type==="drawers"?"background-image:repeating-linear-gradient(0deg,transparent 0 31%,#445a4c66 31% 33%);":item.type==="sink"||item.type==="base"?"background-image:linear-gradient(90deg,transparent 49%,#445a4c66 49% 51%,transparent 51%);":"";
-    const sink=item.type==="sink"?'<span style="background:#aabdc0;border:1px solid #5d7477;border-radius:3px;width:70%;height:65%"></span>':'';
-    return face(x,y,a,b,bg+selectedStyle+"transform:translateZ("+c+"px);",sink)+
-      face(x,y+b,a,c,bg+front+"filter:brightness(.87);transform-origin:top left;transform:rotateX(90deg);",a>53?label:"")+
-      face(x,y,a,c,bg+"filter:brightness(.82);transform-origin:top left;transform:rotateX(90deg);")+
-      face(x+a,y,b,c,bg+"filter:brightness(.76);transform-origin:top left;transform:rotateZ(90deg) rotateX(90deg);")+
-      face(x,y,b,c,bg+"filter:brightness(.82);transform-origin:top left;transform:rotateZ(90deg) rotateX(90deg);");
+    const panels=countDoors(item),facing=((item.facing||0)%4+4)%4;
+    const doorPanels=panels?'<div class="door-panels '+(item.doorStyle==="sliding"?"sliding":"")+'" style="grid-template-columns:repeat('+panels+',1fr)">'+Array.from({length:panels},(_,j)=>'<div class="door-panel"><i class="door-handle '+(j%2?"left":"")+'"></i></div>').join("")+'</div>':item.type==="drawers"?'<div class="drawer-panels"><i></i><i></i><i></i></div>':"";
+    let top=item.type==="sink"?'<span class="sink-basin"></span>':["queen","single"].includes(item.type)?'<div class="bed-top"><div class="bed-pillows"><i></i>'+(item.type==="queen"?"<i></i>":"")+'</div><div class="bed-cover"></div></div>':["sofa","armchair"].includes(item.type)?'<div class="sofa-top"><i></i><i></i><i></i></div>':"";
+    const cuboid=(X,Y,A,B,Z,height,style,content="")=>face(X,Y,A,B,style+"transform:translateZ("+(Z+height)+"px);",content)+face(X,Y+B,A,height,style+"filter:brightness(.85);transform-origin:top left;transform:translateZ("+Z+"px) rotateX(90deg);")+face(X+A,Y,B,height,style+"filter:brightness(.7);transform-origin:top left;transform:translateZ("+Z+"px) rotateZ(90deg) rotateX(90deg);");
+    if(["coffee","dining","desk"].includes(item.type)){const leg=Math.min(a,b)*.07,thick=Math.min(c*.12,8);return [[x,y],[x+a-leg,y],[x,y+b-leg],[x+a-leg,y+b-leg]].map(([X,Y])=>cuboid(X,Y,leg,leg,0,c-thick,"background:#675845;")).join("")+cuboid(x,y,a,b,c-thick,thick,bg+selectedStyle);}
+    return face(x,y,a,b,bg+selectedStyle+"transform:translateZ("+c+"px);",top)+
+      face(x,y+b,a,c,bg+"filter:brightness(.9);transform-origin:top left;transform:rotateX(90deg);",facing===0?doorPanels:"")+
+      face(x,y,a,c,bg+"filter:brightness(.82);transform-origin:top left;transform:rotateX(90deg);",facing===2?doorPanels:"")+
+      face(x+a,y,b,c,bg+"filter:brightness(.76);transform-origin:top left;transform:rotateZ(90deg) rotateX(90deg);",facing===1?doorPanels:"")+
+      face(x,y,b,c,bg+"filter:brightness(.82);transform-origin:top left;transform:rotateZ(90deg) rotateX(90deg);",facing===3?doorPanels:"");
+
   };
   const wallStyle="background:#e3eadf;transform-origin:top left;";
   const window='<div style="position:absolute;left:'+1000*modelScale+'px;top:'+1100*modelScale+'px;width:'+1100*modelScale+'px;height:'+800*modelScale+'px;background:#bfdcdb;border:3px solid #8dada7"></div>';
-  viewport.innerHTML='<div id="scene" class="scene" aria-label="Interactive 3D kitchen" tabindex="0"><div class="model" id="model" style="width:'+w+'px;height:'+d+'px">'+
+  viewport.innerHTML='<div id="scene" class="scene" aria-label="Interactive 3D room" tabindex="0"><div class="model" id="model" style="width:'+w+'px;height:'+d+'px">'+
     face(0,0,w,d,"background:repeating-linear-gradient(90deg,#eedfc6 0 15px,#e3cfae 15px 17px);")+
     face(0,0,w,wall,wallStyle+"transform:rotateX(90deg);",state.fixtures===false?"":window)+
     face(0,0,d,wall,wallStyle+"transform:rotateZ(90deg) rotateX(90deg);")+
@@ -482,9 +492,13 @@ byId("handoff").onclick=()=>{
 };
 byId("category").onchange=drawCatalogue;
 if(surveyDraft){
-  byId("project-label").textContent="Site survey · measured draft";
+  byId("project-label").textContent="Site survey · preliminary draft";
   byId("breadcrumb").textContent="Studio / Site capture / Draft layout";
   byId("plan-title").textContent="Editable first draft";
+}
+if(inspectionRoom){
+ const btn=document.createElement("button");btn.className="accent";btn.textContent="Return to flat inspection";document.querySelector(".top-actions").prepend(btn);
+ btn.onclick=()=>{try{const ctx=JSON.parse(sessionStorage.getItem("interior-inspection-handoff")||"null");if(!ctx)throw Error();sessionStorage.setItem("interior-inspection-return",JSON.stringify({...ctx,layout:state}));location.href="/survey-demo.html"+(ctx.project?"?project="+encodeURIComponent(ctx.project):"");}catch{location.href="/survey-demo.html";}};
 }
 if(projectId){
   const name=params.get("name")||"Project";

@@ -45,7 +45,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
     ]},
     {key:"design",label:"Design studio",icon:DraftingCompass,items:[
       {label:"Floor planner (2D / 3D)",href:projectLink("floor-plan","/studio")},
-      {label:"AI site survey",href:"/survey-demo.html"},
+      {label:"AI site survey",href:"/survey-demo.html"+(selected?"?project="+encodeURIComponent(selected):"")},
     ]},
     {key:"finance",label:"Finance",icon:Wallet,items:[
       {label:"Estimates",href:projectLink("estimates","/estimates")},

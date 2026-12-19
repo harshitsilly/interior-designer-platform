@@ -1,162 +1,26 @@
 <!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Interior Studio · Site capture demo</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f4f5ee;color:#20392e;font:15px/1.55 system-ui}header{background:#133c30;color:#fff;padding:15px max(18px,calc((100vw - 1080px)/2));display:flex;justify-content:space-between;gap:10px;align-items:center}header strong{font:25px Georgia}a{color:inherit}main{max-width:1116px;margin:auto;padding:26px 18px 50px}h1,h2{font-family:Georgia;font-weight:500;line-height:1.14}h1{font-size:clamp(31px,5vw,55px);margin:7px 0}h2{font-size:24px;margin:0 0 10px}p{color:#52685c;margin:8px 0}button,input,textarea,select{font:inherit}button{cursor:pointer}.primary,.soft{border:0;border-radius:9px;font-weight:650;padding:10px 14px;min-height:42px}.primary{background:#164838;color:#fff}.soft{background:#e4eee4;color:#224536}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:15px;margin-top:20px}.card{background:#fff;border:1px solid #dce5da;border-radius:16px;padding:17px;margin-bottom:15px}.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:750;color:#4b6a5a}label{display:block;font-weight:650;margin:12px 0 5px}input:not([type=checkbox]),select,textarea{display:block;width:100%;border-radius:8px;border:1px solid #adbdaf;padding:9px;min-height:44px;background:#fff;color:inherit}.check{display:flex;align-items:flex-start;gap:8px;font-weight:500}.check input{margin-top:6px}.dim{display:grid;grid-template-columns:1fr 1fr;gap:10px}.media{max-width:100%;max-height:240px;margin-top:7px;border-radius:7px}.drawing{position:relative;margin:22px auto 8px;border:2px solid #2b5747;max-width:300px;display:grid;place-items:center;text-align:center;background:repeating-linear-gradient(0deg,#e9f2e9,#e9f2e9 19px,#d6e4d8 19px,#d6e4d8 20px);min-height:92px}.drawing small{background:white;padding:5px 9px}.status{min-height:1.25em;color:#285840}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #ae7225;outline-offset:2px}[hidden]{display:none!important}@media(max-width:700px){.grid{grid-template-columns:1fr}}
-</style>
-</head>
-<body>
-<header><strong>Interior Studio</strong><a href="/contractor/studio">Design studio</a></header>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Interior Studio · Flat inspection</title><link rel="stylesheet" href="/inspection.css"></head>
+<body><header><a href="/contractor/studio" class="brand">Interior Studio</a><a href="/contractor/studio" class="back">← Design studio</a></header>
 <main>
-<div class="eyebrow">Site survey · Editable draft</div>
-<h1>From site visit to first draft</h1>
-<p>Record the walkthrough, confirm the measured plan, then open an editable 2D and 3D layout.</p>
-<div class="grid">
-<div>
-<section class="card">
-<h2>Capture the visit</h2>
-<label class="check"><input id="consent" type="checkbox"> Everyone present agrees to the recording.</label>
-<div class="row"><button class="soft" id="record" type="button">Record conversation</button><button class="soft" id="sample" type="button">Use sample visit</button></div>
-<p class="status" role="status" id="capture-status"></p>
-<audio id="audio" class="media" controls hidden></audio>
-<label for="video">Walkthrough video</label><input id="video" type="file" accept="video/*" capture="environment">
-<video id="walkthrough" class="media" controls playsinline hidden></video>
-<label for="plan">Floor-plan image</label><input id="plan" type="file" accept="image/png,image/jpeg,image/webp">
-<img id="plan-image" class="media" alt="Uploaded floor plan for reference" hidden>
-<p>Audio and video stay in this tab. AI uses the typed brief and confirmed dimensions. Sharing the plan image is optional.</p>
+<div class="hero"><div><p class="eyebrow">Design studio / Site survey</p><h1>Inspect a flat.<br>Build its first design.</h1><p>Capture the floor plan, walkthrough and client conversation. AI turns the evidence into an editable 2D and 3D draft.</p></div><div class="project-select"><label for="project">Project</label><select id="project"><option value="">Unsaved preview</option></select><p id="project-status" role="status">Choose a project to save the inspection.</p><button id="sample" class="soft">Load sample flat</button></div></div>
+<div class="steps"><span>1 · Capture</span><span>2 · Analyse</span><span>3 · Design & revise</span></div>
+<div class="work">
+<section class="capture card">
+  <div class="section-head"><h2>Site capture</h2><span class="tag">No manual dimensions</span></div>
+  <label class="check"><input id="consent" type="checkbox"> Everyone present agrees to recording and sharing selected media with the AI provider. Use redacted, authorised material.</label>
+  <div class="capture-grid">
+    <section class="source"><h3>Floor plan</h3><p>Upload a dimensioned builder drawing or a floor-plan photo.</p><label class="upload">Choose floor plan<input id="plan" type="file" accept="image/jpeg,image/png,image/webp"></label><img id="plan-preview" alt="Floor plan preview" hidden><p id="plan-status" role="status"></p></section>
+    <section class="source"><h3>Walkthrough video</h3><p>Capture each room slowly, including walls, doors and windows.</p><label class="upload">Upload / capture video<input id="video" type="file" accept="video/*" capture="environment"></label><button id="camera" class="soft">Record walkthrough</button><video id="video-preview" controls playsinline hidden></video><p id="video-status" role="status"></p></section>
+    <section class="source"><h3>Client conversation</h3><p>Record a short Hindi or English conversation. AI analyses up to 60 seconds per request.</p><button id="record" class="soft">Record conversation</button><label class="upload">Upload audio<input id="audio" type="file" accept="audio/*"></label><audio id="audio-preview" controls hidden></audio><a id="audio-download" hidden download="site-conversation.webm">Download original recording</a><p id="audio-status" role="status"></p></section>
+  </div>
+  <p class="notice">Video frames and short audio are sent only when you choose Analyse. Raw recordings and images stay in this tab; the project saves the interpreted brief and draft, not the raw media. Free providers may retain inputs.</p>
+  <label for="brief">Client notes / revision instructions (optional)</label><textarea id="brief" rows="3" maxlength="3500" placeholder="Example: Make the bedroom wardrobes sliding, add warm wood finishes and keep the living room open."></textarea>
+  <div class="actions"><button class="primary" id="analyse">Analyse flat with AI</button><button class="soft" id="without-audio">Analyse without audio</button></div><p id="status" role="status" aria-live="polite"></p>
 </section>
-<section class="card">
-<h2>Review the design brief</h2>
-<label for="brief">Requirements from the visit</label>
-<textarea id="brief" rows="4" maxlength="1500" placeholder="Example: Sink below the window, tall pantry and deep drawers."></textarea>
-<p>The sample visit fills in a brief. In the premium workflow, this is where the designer would review AI’s interpretation of the recording.</p>
-</section>
-</div>
-<div>
-<section class="card">
-<h2>Confirm the measured room</h2>
-<form id="measure">
-<label for="room">Room type</label><select id="room"><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living room</option></select>
-<div class="dim"><label>Inside width (mm)<input id="width" type="number" min="2200" max="10000" required></label><label>Inside depth (mm)<input id="depth" type="number" min="2000" max="10000" required></label></div>
-<div class="drawing" id="drawing" hidden><small id="dimension-label"></small></div>
-<label class="check"><input id="verified" type="checkbox" required> I checked both measurements against the site or a dimensioned drawing.</label>
-<label class="check"><input type="checkbox" id="send-plan"> Include the attached floor-plan image with AI</label>
-<button type="submit" id="generate" class="primary">Generate AI layout · Free</button>
-<a href="/contractor/studio#ai" target="_blank" rel="noreferrer">AI availability ↗</a>
-<p><button type="submit" class="soft">Use standard layout without AI</button></p>
-<p class="status" role="status" id="design-status"></p>
-</form>
-</section>
-<section class="card">
-<h2>What the draft includes</h2>
-<p>A scaled rectangular room and a starting arrangement from the selected room’s catalogue. In the editor, change dimensions, move and resize items, and orbit the 3D view.</p>
-</section>
-</div>
-</div>
-</main>
-<script src="/interior-ai.js"></script><script>
-const byId=id=>document.getElementById(id);
-const status=message=>{byId("capture-status").textContent=message;};
-let recorder=null,stream=null,audioUrl="",videoUrl="",imageUrl="";
-byId("record").onclick=async()=>{
-  if(recorder?.state==="recording"){recorder.stop();return;}
-  if(!byId("consent").checked){status("Confirm consent before recording.");return;}
-  const button=byId("record");button.disabled=true;
-  try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    if(!byId("consent").checked){stream.getTracks().forEach(track=>track.stop());return;}
-    recorder=new MediaRecorder(stream);
-    const chunks=[];
-    recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
-    recorder.onstop=()=>{
-      stream?.getTracks().forEach(track=>track.stop());
-      stream=null;
-      if(chunks.length){
-        if(audioUrl)URL.revokeObjectURL(audioUrl);
-        audioUrl=URL.createObjectURL(new Blob(chunks,{type:recorder.mimeType}));
-        byId("audio").src=audioUrl;
-        byId("audio").hidden=false;
-      }
-      button.textContent="Record conversation";
-      status("Recording ready to replay.");
-    };
-    recorder.start();
-    button.textContent="Stop recording";
-    status("Microphone recording is on.");
-  }catch{
-    stream?.getTracks().forEach(track=>track.stop());
-    stream=null;
-    status("Microphone unavailable. Try the sample visit.");
-  }finally{button.disabled=false;}
-};
-byId("consent").onchange=()=>{if(!byId("consent").checked&&recorder?.state==="recording")recorder.stop();};
-window.addEventListener("pagehide",()=>stream?.getTracks().forEach(track=>track.stop()));
-function attach(input,preview,previous,set){
-  byId(input).onchange=()=>{
-    const file=byId(input).files[0];
-    if(!file)return;
-    if(previous())URL.revokeObjectURL(previous());
-    const url=URL.createObjectURL(file);
-    set(url);byId(preview).src=url;byId(preview).hidden=false;
-  };
-}
-attach("video","walkthrough",()=>videoUrl,value=>videoUrl=value);
-attach("plan","plan-image",()=>imageUrl,value=>imageUrl=value);
-function diagram(){
-  const w=Number(byId("width").value),d=Number(byId("depth").value);
-  byId("drawing").hidden=!w||!d;
-  if(w&&d){
-    byId("drawing").style.width=Math.min(300,160*w/d)+"px";
-    byId("drawing").style.height="160px";
-    byId("dimension-label").textContent=w+" × "+d+" mm";
-  }
-}
-byId("width").oninput=byId("depth").oninput=()=>{byId("verified").checked=false;diagram();};
-byId("sample").onclick=()=>{
-  byId("width").value=3800;
-  byId("depth").value=2900;
-  byId("room").value="kitchen";
-  byId("verified").checked=false;
-  byId("brief").value="Keep the sink below the window. Add deep drawers and a tall pantry. Verify the plumbing and door clearance during the site visit.";
-  status("Sample brief and dimensions loaded. Confirm measurements before drafting.");
-  diagram();
-};
-const templates={
-  kitchen:[["drawers",600,600,860],["sink",800,600,860],["pantry",650,650,2100]],
-  bedroom:[["queen",1600,2100,500],["wardrobe",1600,620,2300],["nightstand",450,450,500]],
-  living:[["sofa",2200,880,780],["coffee",1000,550,420],["tv",1650,420,520]]
-};
-const overlaps=(a,b,gap)=>a.x<b.x+b.w+gap&&a.x+a.w+gap>b.x&&a.y<b.y+b.d+gap&&a.y+a.d+gap>b.y;
-byId("measure").onsubmit=async event=>{
-  event.preventDefault();
-  const width=Number(byId("width").value),depth=Number(byId("depth").value),room=byId("room").value,items=[];
-  const result=byId("design-status"),button=byId("generate")
-  if(button.disabled)return
-  if(event.submitter===button){
-    button.disabled=true;result.textContent="Planning your room…"
-    try{
-      const photo=byId("send-plan").checked?byId("plan").files[0]:null
-      if(byId("send-plan").checked&&!photo)throw Error("Attach a floor-plan image first.")
-      const proposal=await proposeRoom({room,width,depth,photo,brief:byId("brief").value})
-      result.textContent=""
-      if(!proposal)return
-      if(!byId("verified").checked||room!==byId("room").value)throw Error("Room changed. Confirm the current dimensions and try again.")
-      items.push(...proposal)
-    }catch(e){result.textContent=e.message;return}finally{button.disabled=false}
-  }else for(const [type,w,d,h] of templates[room]){
-    search: for(let y=0;y+d<=depth;y+=50)for(let x=0;x+w<=width;x+=50){
-      const item={id:items.length+1,type,w,d,h,x,y};
-      if(items.every(other=>!overlaps(item,other,room==="kitchen"?0:300))){items.push(item);break search;}
-    }
-  }
-  try{
-    sessionStorage.setItem("interior-survey-draft",JSON.stringify({width,depth,verified:true,fixtures:false,items,next:items.length+1}));
-    location.href="/floor-plan.html?survey=1";
-  }catch{byId("design-status").textContent="This browser could not keep the draft. Allow session storage and try again.";}
-};
-</script>
-</body>
-</html>
+<section class="card output">
+  <div class="section-head"><div><p class="eyebrow">Inspection result</p><h2>Editable flat draft</h2></div><span id="version" class="tag">Not saved</span></div>
+  <div id="empty" class="empty"><div class="empty-graphic"><span></span><span></span><span></span><span></span></div><h3>Capture your first flat</h3><p>The room arrangement, interpreted requirements and 3D preview will appear here.</p><button class="soft" id="sample2">Try sample floor plan</button></div>
+  <div id="result" hidden><div class="toolbar"><button class="soft selected" id="two">2D plan</button><button class="soft" id="three">3D model</button><button class="soft" id="turn">Rotate</button></div><div class="canvas-wrap"><canvas id="canvas" aria-label="Approximate flat layout" tabindex="0"></canvas></div><p class="notice warning">AI geometry is preliminary. Printed dimensions may be misread; video alone does not provide reliable metric depth. Verify before fabrication or construction.</p><div id="rooms" class="room-list"></div><div id="room-edit"></div>
+  <h3>Interpreted client brief</h3><textarea id="interpreted" rows="4" maxlength="5000"></textarea><h3>Inspection notes</h3><p id="summary"></p><ul id="cautions"></ul><div class="actions"><button id="save" class="primary">Save inspection to project</button><button id="export" class="soft">Download draft JSON</button></div><p role="status" id="save-status"></p></div>
+</section></div>
+</main><script src="/inspection.js"></script></body></html>

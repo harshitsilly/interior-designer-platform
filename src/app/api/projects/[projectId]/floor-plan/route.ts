@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { appearance } from "@/lib/inspection";
 import { prisma } from "@/lib/prisma";
 import { apiErrorResponse,jsonError,jsonOk,requireSessionUser } from "@/app/api/_utils";
 
@@ -10,6 +11,7 @@ const item=z.object({
   w:z.number().int().min(200).max(4000),
   d:z.number().int().min(200).max(4000),
   h:z.number().int().min(10).max(2900),
+  ...appearance,
 }).strict();
 const layout=z.object({
   width:z.number().int().min(2200).max(10000),

@@ -105,6 +105,7 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                   </p>
                 )}
                 <div className="mt-4 flex flex-wrap items-center gap-4">
+                  {!diary && <a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(id)}>Inspect flat</a>}
                   {diary ? (
                     <Link href={base + "/diary"} className="cs-btn">
                       <Camera size={18} /> Open diary

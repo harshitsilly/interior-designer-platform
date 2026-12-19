@@ -500,6 +500,7 @@ export async function ContractorDashboardPage({
           <article>
             {art(one)}
             <h2>Site readiness</h2>
+            <a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspect flat · AI Studio →</a>
             <p style={{whiteSpace:"pre-line"}}>{one.description}</p>
             <p>
               {one.progressUpdates[0]
