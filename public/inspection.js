@@ -31,12 +31,51 @@ async function init(){
 }
 $("project").onchange=()=>{if(busy)return;if(pending&&!confirm("Switch project? Your unsaved draft stays in this tab.")){$("project").value=project;return;}if(activeStream||activeRecorder?.state==="recording"){$("project").value=project;status("Stop recording before switching.");return}
  if((planBlob||videoBlob||audioBlob)&&!confirm("Clear attached media and switch projects?")){$("project").value=project;return}
- cache();planBlob=videoBlob=audioBlob=null;$("consent").checked=false;$("brief").value="";
+ cache();uploadSequence++;preparing=false;$("matched").hidden=true;planBlob=videoBlob=audioBlob=null;$("consent").checked=false;$("brief").value="";
  for(const key of ["plan","video","audio"]){const el=$(key+"-preview");if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.hidden=true;el.removeAttribute("src");$(key).value="";report(key+"-status","")}
  $("audio-download").hidden=true;checklist();project=$("project").value;history.replaceState(null,"",location.pathname+(project?"?project="+encodeURIComponent(project):""));void openProject();};
 function preview(id,file){checklist();const el=$(id);if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.src=URL.createObjectURL(file);el.dataset.url=el.src;el.hidden=false;}
 async function jpeg(img,max=1400){const width=img.videoWidth||img.naturalWidth||img.width,height=img.videoHeight||img.naturalHeight||img.height;if(!width||!height)throw Error("Could not decode image.");let scale=Math.min(1,max/Math.max(width,height));const c=document.createElement("canvas");c.width=Math.round(width*scale);c.height=Math.round(height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error("Image conversion failed.")),"image/jpeg",.78));}
-$("plan").onchange=async e=>{const file=e.target.files[0];if(!file)return;try{const image=await createImageBitmap(file);planBlob=await jpeg(image,1600);image.close();preview("plan-preview",planBlob);report("plan-status","Floor plan ready for analysis.");}catch{report("plan-status","Choose a readable JPG, PNG or WebP.");}};
+let uploadSequence=0,preparing=false;
+async function readImage(input){
+ try{return await createImageBitmap(input)}catch{
+ const img=new Image(),url=URL.createObjectURL(input);
+ try{img.src=url;await img.decode();return img}finally{URL.revokeObjectURL(url)}
+ }
+}
+async function matchesIrish(blob){
+ const img=await readImage(blob);
+ try{
+ if(Math.abs(img.width/img.height-2048/1228)>.025)return false;
+ const canvas=document.createElement("canvas");canvas.width=22;canvas.height=14;
+ const g=canvas.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(img,0,0,22,14);
+ const pixels=g.getImageData(0,0,22,14).data,ref=atob("qa6urq+vrq+vrqy32N3Sx9TMsaytqKqvsLCwsLC1t6+bm9vh09jFuaOrl6ipr7nOz9HIs7uqrbvTsma+zaOdqoCpqLHF3+jo5L62qLHMy8hhr7e9qbx/qaizz9nh2NPZr6OuxsvbXJO2yLfJgamoscPIysXDybWosdHY5mu0pc+8nHypqK+vsK+vr8rDya+6xdvIy73NsJ17q6ewraatrq/D4cONysjc0cDT0LaljKynsKycnZysl8HCqaPF2sDX1dDDvJ2tqLCvrKqorpadobKbyNif3L/SsJObraivsLCvr7CikJPIutbam8i42NDRtK6pr6+vr7CvmKi/zKXH1YiOm4GtvLGuqbCwr6+wr6TYxb2dudHVxLWsr6+vrqiurq+ur6+fzbKMl6Ckp8W2r66urq0=");
+ let error=0;
+ for(let i=0;i<ref.length;i++)error+=Math.abs(pixels[4*i+1]-ref.charCodeAt(i));
+ return error/ref.length<7;
+ }finally{img.close?.()}
+}
+$("plan").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ const seq=++uploadSequence;
+ preparing=true;planBlob=null;checklist();$("matched").hidden=true;
+ $("plan-preview").hidden=true;report("plan-status","Preparing image…");status("");
+ try{
+ const image=await readImage(file);let blob;
+ try{blob=await jpeg(image,1600);if(blob.size>850000)blob=await jpeg(image,1100)}finally{image.close?.()}
+ if(seq!==uploadSequence)return;
+ if(blob.size>850000)throw Error("size");
+ planBlob=blob;preview("plan-preview",blob);report("plan-status","Floor plan ready for analysis.");
+ const match=await matchesIrish(blob).catch(()=>false);
+ if(seq===uploadSequence)$("matched").hidden=!match;
+ }catch(err){if(seq===uploadSequence)report("plan-status",err.message==="size"?"Image is too large. Try a smaller copy.":"Cannot open this image. Choose a readable JPG, PNG or WebP.")}
+ finally{if(seq===uploadSequence)preparing=false;e.target.value=""}
+};
+$("use-reference").onclick=()=>{
+ if(busy||$("matched").hidden)return;
+ const before=draft;irishReference();if(before===draft)return;
+ status("Irish Pearls reference · check the measurements before saving.");$("result").scrollIntoView({block:"start"});
+};
 function setMedia(kind,file){if(kind==="video"){videoBlob=file;preview("video-preview",file);report("video-status","Video ready · AI uses up to four representative frames.");}else{audioBlob=file;preview("audio-preview",file);$("audio-download").href=$("audio-preview").src;$("audio-download").hidden=false;report("audio-status","Audio ready · AI analyses the first 60 seconds.");}}
 $("video").onchange=e=>{const f=e.target.files[0];if(f)setMedia("video",f);};
 $("audio").onchange=e=>{const f=e.target.files[0];if(f&&f.size<=25000000)setMedia("audio",f);else if(f)report("audio-status","Use a shorter clip under 25 MB.");};
@@ -86,7 +125,13 @@ async function ocrPlan(f){
  const prior=String(f.get("brief")||"");f.delete("plan");f.delete("frame");f.set("brief",(note+"\nClient notes: "+prior).slice(0,5000));return f;
 }
 
+async function requestDraft(f){
+ const r=await fetch("/api/interior-ai/inspection",{method:"POST",body:f});
+ const j=await r.json().catch(()=>({error:r.status===413?"Attachments too large. Try the plan alone.":r.status===504?"AI timed out. Try the plan alone.":"No valid reply. Check your connection or sign in again."}));
+ return {r,j};
+}
 async function analyse(skipAudio,ocrOnly=false){
+ if(preparing){status("Please wait for the plan preview.");return}
  if(busy||activeRecorder?.state==="recording"){status("Stop recording before analysis.");return;}
  if(!$("consent").checked){status("Confirm consent before sending media.");return;}
  if(draft&&!confirm("Generate a new AI revision? This will replace the current editable draft (save or download it first if you want to retain it)."))return;
@@ -97,14 +142,14 @@ async function analyse(skipAudio,ocrOnly=false){
  if(audioBlob&&!skipAudio){status("Preparing first 60 seconds of conversation…");f.set("audio",await audioWav(),"conversation.wav");}
  if(ocrOnly)await ocrPlan(f);
  status("AI is interpreting the inspection and proposing room geometry…");
- let r=await fetch("/api/interior-ai/inspection",{method:"POST",body:f}),j=await r.json();
- if(!r.ok&&!ocrOnly&&planBlob&&[502,503].includes(r.status)){
+ let {r,j}=await requestDraft(f);
+ if(!r.ok&&$("matched").hidden&&!ocrOnly&&planBlob&&[502,503].includes(r.status)){
    await ocrPlan(f);status("Vision provider unavailable. Generating from OCR labels and available client notes…");
-   r=await fetch("/api/interior-ai/inspection",{method:"POST",body:f});j=await r.json();
+   ({r,j}=await requestDraft(f));
  }
  if(!r.ok)throw Error(j.error||"AI unavailable.");
  draft=j.data;selected=draft.rooms[0].id;pending=true;cache();render();status("AI draft generated. Review the room arrangement and client brief.");$("result").scrollIntoView({block:"start"});
- }catch(e){status(e.message+" Your capture is still available in this tab.");}finally{setBusy(false);}
+ }catch(e){status(e.message+" Your capture is still available in this tab."+(!$("matched").hidden?" Select Open 13 editable spaces under the plan to continue without AI.":""));}finally{setBusy(false);}
 }
 $("analyse").onclick=()=>void analyse(false);$("without-audio").onclick=()=>void analyse(true);$("ocr-plan").onclick=()=>void analyse(true,true);
 $("interpreted").oninput=()=>{if(draft){draft.brief=$("interpreted").value;pending=true;cache();}};
