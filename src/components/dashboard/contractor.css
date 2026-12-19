@@ -403,3 +403,23 @@
 .cs-legacy [data-slot="button"][data-variant="default"] { background:var(--pine); color:#fff; }
 .cs-legacy :is(input,select,textarea) { max-width:100%; }
 @media(max-width:900px){ .cs-section-tabs { margin-bottom:18px; } .cs-section-tabs a { min-height:44px; } .cs-project-nav { margin-bottom:10px; } }
+
+/* Expandable navigation: no secondary or nested horizontal tabs. */
+.cs-rail { width:250px; padding:20px 14px; }
+.cs-body { margin-left:250px; }
+.cs-rail .cs-primary-nav,.cs-menu .cs-primary-nav { gap:4px; margin-top:20px; }
+.cs-nav-main { width:100%; text-align:left; color:inherit; min-height:44px; }
+.cs-nav-main span { flex:1; }
+.cs-nav-main[data-active="true"] { background:#276257; }
+.cs-nav-main:hover { background:#26554a; }
+.cs-chevron { margin-left:auto; transition:transform .15s ease; flex:none; }
+.cs-nav-main[aria-expanded="true"] .cs-chevron { transform:rotate(180deg); }
+.cs-subnav { margin:3px 0 8px 20px; padding-left:10px; border-left:1px solid #87ab9b66; display:grid; gap:2px; }
+.cs-rail a.cs-sub-link,.cs-menu a.cs-sub-link { font-size:13px; font-weight:500; min-height:40px; padding:8px 10px; color:#d4e4da; border-radius:7px; }
+.cs-rail a.cs-sub-link[aria-current],.cs-menu a.cs-sub-link[aria-current] { background:#e2efe6; color:#103c34; font-weight:650; }
+.cs-logout { margin-top:24px; border-top:1px solid #afd0bd35; }
+.cs-breadcrumb { min-width:0; overflow-wrap:anywhere; font-weight:650; }
+.cs-project-picker { display:flex; align-items:center; gap:8px; min-width:0; margin-left:auto; font-size:13px; color:#4f655a; }
+.cs-project-picker select { max-width:min(270px,30vw); min-width:120px; background:#fff; border:1px solid #b8c9bf; border-radius:9px; padding:10px; font-size:14px; color:#18362e; }
+.cs-menu { width:min(340px,95vw); }
+@media(max-width:900px){.cs-body{margin:0}.cs-head{gap:8px;padding:10px 14px;flex-wrap:wrap}.cs-project-picker{width:100%;margin:0}.cs-project-picker select{flex:1;max-width:100%;min-width:0;font-size:16px}.cs-project-picker span{font-size:12px}.cs-menu .cs-nav-main,.cs-menu .cs-sub-link{min-height:44px}}
