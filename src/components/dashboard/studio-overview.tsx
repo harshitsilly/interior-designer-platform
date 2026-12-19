@@ -1,6 +1,6 @@
 import { SiteAction } from "./site-actions";
-import { sharedKey, usage, dailyCap, caps } from "@/lib/shared-ai";
-import { getWorkspace } from "@/lib/workspace";
+import { sharedKey, freeAllowance } from "@/lib/shared-ai";
+
 import Link from "next/link";
 import { Camera, DraftingCompass, Plus } from "lucide-react";
 import { requireDashboardSession } from "@/lib/dashboard-auth";
@@ -8,19 +8,8 @@ import { prisma } from "@/lib/prisma";
 
 export async function StudioOverview({ diary = false }: { diary?: boolean }) {
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
-  const [key, counts, workspace] = await Promise.all([
-    sharedKey(),
-    usage(user.id),
-    getWorkspace(user.id),
-  ]);
-  const connected = !!key;
-  const remaining = Math.max(
-    0,
-    Math.min(
-      (caps[workspace.plan] || 5) - counts.mine,
-      dailyCap - counts.total,
-    ),
-  );
+  const key=await sharedKey();
+  const allowance=freeAllowance(key);
   const projects = await prisma.$queryRaw<
     Array<{
       id: string;
@@ -38,6 +27,7 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
     ORDER BY COALESCE(f."updatedAt", p."updatedAt") DESC
   `;
 
+  const quota=await allowance;
   return (
     <section className="cs-page">
       <header>
@@ -46,29 +36,18 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
           <p>
             {diary
               ? "Choose the project for your bill, photo or note."
-              : "Add a flat → Inspect with a floor plan or video → Review rooms → Furnish in 2D and 3D"}
+              : "Select a flat to continue or add a new one."}
           </p>
         </div>
         {diary ? <Link className="cs-btn" href="/contractor/projects?create=1">
           <Plus size={18} /> New project
         </Link> : <SiteAction kind="New project" inspect />}
       </header>
-      <article id="ai">
-        <h2>
-          AI assistant · {connected ? "Available" : "Awaiting platform setup"}
-        </h2>
-        <p>
-          {diary ? "Scan bills with shared AI or on-device OCR." : "Generate editable room layouts with shared AI."}{" "}
-          {connected
-            ? `${remaining} free pilot requests remaining (rolling 24 hours, subject to shared availability).`
-            : "Standard layouts and on-device OCR are still available."}
-        </p>
-        <p className="text-sm">
-          Use only redacted data you have permission to share. Free model
-          providers may retain inputs.
-        </p>
-        {!diary && <div className="mt-3"><a className="cs-btn" href="/survey-demo.html">Draft a room with AI</a></div>}
-      </article>
+      <details id="ai" className="cs-ai">
+        <summary>{key ? quota ? "AI · "+quota.remaining+" of "+quota.limit+" shared requests left today" : "AI · Free models" : "AI setup pending"}</summary>
+        <p>OpenRouter sets the shared daily limit. Only send material you have permission to share. Providers may retain inputs.</p>
+        {!diary&&<a href="/survey-demo.html">Try a sample flat →</a>}
+      </details>
       {!projects.length && (
         <article>
           <h2>No projects yet</h2>

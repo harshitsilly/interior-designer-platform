@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLanguage } from "./language-context";
+import { Camera, CheckCircle2, CirclePause, Hammer, Volume2, MapPin } from "lucide-react";
 import { daily } from "@/lib/daily";
 import {
   photoLimit,
@@ -37,7 +38,7 @@ type Props = {
   day: string;
   workerId: string;
 };
-const button = "min-h-12 rounded-xl px-4 font-semibold disabled:opacity-50";
+const button = "min-h-14 rounded-xl px-4 font-semibold disabled:opacity-50";
 const primary = button + " w-full bg-emerald-900 text-white";
 const field =
   "mt-1 block min-h-12 w-full rounded-xl border border-emerald-900/25 bg-white px-3 py-2 text-base";
@@ -61,7 +62,13 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
   const hi = useLanguage().language === "hi";
   const t = (h: string, e: string) => (hi ? h : e);
   const key = workerId + ":" + day;
-  const [site, setSite] = useState(projects[0]?.id ?? "");
+  const workDay=(j:Job)=>j.description.match(/^\[Planned (\d{4}-\d{2}-\d{2})\]/)?.[1]||"";
+  const [site, setSite] = useState(projects.find(p=>shifts[p.id]?.checkInAt&&!shifts[p.id]?.checkOutAt)?.id??jobs.find(j=>workDay(j)===day)?.projectId??jobs.find(j=>workDay(j)<=day)?.projectId??projects[0]?.id??"");
+  const [revise,setRevise]=useState("");
+  const [canRead,setCanRead]=useState(false);
+  useEffect(()=>{setCanRead("speechSynthesis" in window && "SpeechSynthesisUtterance" in window);return ()=>window.speechSynthesis?.cancel()},[site]);
+  const [listening,setListening]=useState(false);
+
   const [order, setOrder] = useState("");
   const [attendance, setAttendance] = useState(shifts);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
@@ -69,6 +76,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [recording, setRecording] = useState(false);
+  useEffect(()=>{setListening(false);window.speechSynthesis?.cancel()},[order,site,hi,recording]);
   const [notice, setNotice] = useState("");
   const [problem, setProblem] = useState("");
   const [storageError, setStorageError] = useState(false);
@@ -100,8 +108,19 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
       .then(() => saveDrafts(key, next))
       .catch(() => setStorageError(true));
   };
-  const siteJobs = jobs.filter((job) => job.projectId === site);
+  const upcoming=jobs.filter(j=>j.projectId===site&&workDay(j)>day).sort((a,b)=>workDay(a).localeCompare(workDay(b)));
+  const siteJobs=jobs.filter(j=>j.projectId===site&&workDay(j)<=day).sort((a,b)=>Number(workDay(b)===day)-Number(workDay(a)===day));
   const job = siteJobs.find((job) => job.id === order) ?? siteJobs[0];
+  const instructions=job?.description.replace(/^\[Planned [\d-]+\]\s*/,"")||"";
+  const readJob=()=>{
+    speechSynthesis.cancel();
+    if(listening){setListening(false);return}
+    const text=[projects.find(p=>p.id===site)?.name,job?.title,instructions, t("काम के बाद नीचे अपनी रिपोर्ट भेजें।","Send your update after work.")].filter(Boolean).join(". ");
+    const msg=new SpeechSynthesisUtterance(text);
+    msg.lang=hi?"hi-IN":"en-IN";msg.rate=.88;
+    msg.onend=()=>setListening(false);msg.onerror=e=>{setListening(false);if(e.error!=="canceled"&&e.error!=="interrupted")setCanRead(false)};
+    setListening(true);speechSynthesis.speak(msg);
+  };
   const shift = attendance[site],
     checkedIn = !!shift?.checkInAt,
     ended = !!shift?.checkOutAt;
@@ -189,7 +208,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
       delete next[job.id];
       save(next);
       setSent((current) => ({ ...current, [job.id]: value.message }));
-      setNotice("sent");
+      setRevise("");setNotice("sent");
     } catch (error) {
       setProblem(
         error instanceof Error && error.message === "409" ? "shift" : "retry",
@@ -219,13 +238,13 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
   };
   return (
     <div
-      className="mx-auto max-w-lg space-y-4 px-4 py-5 text-emerald-950"
+      className="mx-auto max-w-lg space-y-3 px-3 py-3 text-emerald-950 text-base break-words"
       lang={hi ? "hi" : "en"}
     >
       <section className="rounded-2xl bg-emerald-950 p-5 text-white">
-        <p className="text-sm text-emerald-100">{day}</p>
+        <p className="flex items-center gap-2 text-emerald-100"><MapPin size={18}/>{new Date(day+"T00:00:00Z").toLocaleDateString(hi?"hi-IN":"en-IN",{weekday:"long",day:"numeric",month:"short",timeZone:"Asia/Kolkata"})}</p>
         <h1 className="mt-1 text-2xl font-semibold">
-          {t("आज की रिपोर्ट", "Daily report")}
+          {projects.length===1?projects[0].name:t("आज की साइट","Today’s site")}
         </h1>
         {projects.length > 1 && (
           <label className="mt-3 block">
@@ -235,7 +254,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
               value={site}
               disabled={busy || recording}
               onChange={(event) => {
-                setSite(event.target.value);
+                setOrder("");setRevise("");setSite(event.target.value);
                 setNotice("");
                 setProblem("");
               }}
@@ -248,7 +267,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
             </select>
           </label>
         )}
-        {projects.length === 1 && <p>{projects[0].name}</p>}
+        {job && <p className="mt-2 text-lg">{job.title}</p>}
         {shift?.checkInAt && (
           <p className="mt-3 text-emerald-100">
             {t("आए", "In")} {clock(shift.checkInAt)}
@@ -262,7 +281,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
             disabled={busy}
             onClick={() => void mark("in")}
           >
-            {t("हाज़िरी लगाएं", "Check in")}
+            {t("मैं साइट पर हूँ · हाज़िरी लगाएँ", "I’m on site · Check in")}
           </button>
         )}
       </section>
@@ -288,6 +307,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
           )}
         </p>
       )}
+      {upcoming.length>0 && <details className="rounded-xl bg-white p-4"><summary className="font-semibold">{t("आगे का काम","Upcoming work")} · {upcoming.length}</summary>{upcoming.map(j=><p key={j.id} className="mt-3">{workDay(j)} · {j.title}</p>)}</details>}
       {!job && (
         <p className="rounded-xl bg-white p-4">
           {t(
@@ -298,7 +318,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
       )}
       {job && (
         <section className="space-y-4 rounded-2xl border border-emerald-900/10 bg-white p-4">
-          <label className="block font-semibold">
+          {siteJobs.length>1 && <label className="block font-semibold">
             {t("आज का काम", "Today’s work")}
             <select
               className={field}
@@ -317,8 +337,9 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
                 </option>
               ))}
             </select>
-          </label>
-          <p className="whitespace-pre-wrap text-sm">{job.description}</p>
+          </label>}
+          <p className="whitespace-pre-wrap text-lg">{instructions}</p>
+          {canRead&&!job.voiceMemoUrl&&<button type="button" className={button+" flex w-full items-center justify-center gap-2 bg-emerald-50"} disabled={recording} onClick={readJob}><Volume2/>{listening?t("रोकें","Stop"):t("काम सुनें","Listen to task")}</button>}
           {job.voiceMemoUrl && (
             <audio
               aria-label={t("काम के निर्देश", "Work instructions")}
@@ -334,7 +355,8 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
               {sent[job.id] || job.sent}
             </p>
           )}
-          {checkedIn && !ended && (
+          {checkedIn&&!ended&&(sent[job.id]||job.sent)&&revise!==job.id&&<button type="button" className={button+" bg-emerald-50"} onClick={()=>setRevise(job.id)}>{t("रिपोर्ट बदलें","Change update")}</button>}
+          {checkedIn && !ended && (!(sent[job.id]||job.sent)||revise===job.id) && (
             <form
               onSubmit={(event) => {
                 event.preventDefault();
@@ -342,9 +364,10 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
               }}
             >
               <fieldset disabled={!ready || busy} className="space-y-4">
+                <h2 className="text-xl font-semibold">{t("काम कैसा चल रहा है?","How is the work going?")}</h2>
                 {job.unit && (
                   <label className="block">
-                    {t("आज कितना काम हुआ", "Work done today")} ·{" "}
+                    {t("कितना काम हुआ (चाहें तो भरें)", "Quantity (optional)")} ·{" "}
                     {unitLabel(job.unit, hi)}
                     <input
                       className={field}
@@ -370,7 +393,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
                   {daily.shape.status.options.map((status) => (
                     <button
                       className={
-                        button +
+                        button + " flex items-center gap-3 text-lg " +
                         (status === draft.status
                           ? " bg-emerald-900 text-white"
                           : " bg-emerald-50")
@@ -380,7 +403,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
                       aria-pressed={status === draft.status}
                       onClick={() => edit({ status })}
                     >
-                      {t(statusHindi[status], status)}
+                      {status==="Paused"?<CirclePause/>:status==="Continuing"?<Hammer/>:<CheckCircle2/>}{t(statusHindi[status], status==="Reported complete"?"Work finished":status==="Paused"?"Work stopped":"Work in progress")}
                     </button>
                   ))}
                 </div>
@@ -390,6 +413,9 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
                       "रुकने की वजह · सिर्फ ठेकेदार के लिए",
                       "Blocker · contractor only",
                     )}
+                    <span className="mt-2 flex flex-wrap gap-2">
+                    {[t("सामान चाहिए","Need materials"),t("औज़ार चाहिए","Need tools"),t("फ़ैसला चाहिए","Need a decision"),t("फ़ोन करें","Call me")].map(reason=><button key={reason} className={button+" bg-amber-100"} type="button" onClick={()=>edit({reason})}>{reason}</button>)}
+                    </span>
                     <textarea
                       className={field}
                       required
@@ -399,10 +425,10 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
                     />
                   </label>
                 )}
-                <label className="block">
-                  {t("फोटो · सिर्फ ठेकेदार के लिए", "Photo · contractor only")}
+                <p className="text-sm">{t("ज़रूरत हो तो फ़ोटो या आवाज़ भेजें। सिर्फ़ ठेकेदार को जाएगी।","Optional photo or voice note for the contractor only.")}</p>
+                <label className={button+" flex cursor-pointer items-center justify-center gap-2 bg-emerald-50 focus-within:ring"}><Camera/>{t("फ़ोटो लें","Take photo")}
                   <input
-                    className={field}
+                    className="sr-only"
                     type="file"
                     accept={photoTypes.join(",")}
                     capture="environment"
@@ -427,8 +453,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
                   onRecord={(file) => fileChange("voice", file)}
                   onBusy={setRecording}
                 />
-                <label className="block">
-                  {t("या ऑडियो फ़ाइल चुनें", "Or choose an audio file")}
+                <details><summary className="py-2">{t("पहले से रिकॉर्ड की आवाज़ चुनें", "Choose saved audio")}</summary><label>
                   <input
                     className={field}
                     type="file"
@@ -440,6 +465,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
                     }}
                   />
                 </label>
+                </details>
                 {draft.voice && (
                   <button
                     className={button + " bg-emerald-50"}
@@ -466,6 +492,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
                       className={button + " bg-emerald-50"}
                       disabled={recording}
                       onClick={() => {
+                        if(!confirm(t("अधूरी रिपोर्ट हटाएँ?","Discard this update?")))return;
                         const next = { ...draftRef.current };
                         delete next[job.id];
                         save(next);
@@ -485,7 +512,7 @@ export function DailyForm({ jobs, projects, shifts, day, workerId }: Props) {
         <button
           className={button + " w-full bg-amber-100"}
           disabled={!ready || busy || recording}
-          onClick={() => void mark("out")}
+          onClick={() => {if(confirm(t("आज का काम खत्म हो गया?","Finish your shift for today?")))void mark("out")}}
         >
           {t("दिन का काम खत्म करें", "Check out")}
         </button>

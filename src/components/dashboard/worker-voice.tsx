@@ -1,4 +1,5 @@
 "use client";
+import { Mic } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { voiceLimit, voiceTypes } from "@/lib/worker-report";
 
@@ -85,15 +86,15 @@ export function WorkerVoice({
     <div>
       <button
         type="button"
-        className="min-h-12 rounded-xl bg-emerald-50 px-3 font-semibold text-emerald-900"
+        className="flex w-full items-center justify-center gap-2 min-h-14 rounded-xl bg-emerald-50 px-3 font-semibold text-emerald-900"
         onClick={() => (recording ? recorder.current?.stop() : void start())}
       >
-        {recording
+        <Mic/>{recording
           ? hi
             ? "रिकॉर्डिंग रोकें"
             : "Stop recording"
           : hi
-            ? "वॉइस नोट रिकॉर्ड करें"
+            ? "बोलकर बताएं"
             : "Record voice note"}
       </button>
       {error && (

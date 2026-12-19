@@ -272,11 +272,6 @@ export async function ContractorDashboardPage({
         ),
       ),
     ...live
-      .filter((p) => p.status === "PLANNING")
-      .map((p) =>
-        task("Review site readiness", p.name + " · Planning", base(p.id), p.id),
-      ),
-    ...live
       .filter(
         (p) =>
           p.status === "ACTIVE" &&
@@ -576,14 +571,30 @@ export async function ContractorDashboardPage({
       Icon: Users,
     },
   ];
+  const todayJobs=scheduled.filter(x=>x.planned===day);
+  const future=scheduled.filter(x=>x.planned>day);
+  const past=scheduled.filter(x=>x.planned<day);
+  const workRow=({p,w,planned,team}:typeof scheduled[number])=><Link key={w.id} className="cs-task" href={link(p,"work-orders")}><span><b>{w.title}</b><small>{planned===tomorrow?"Tomorrow":planned===day?"Today":date(new Date(planned+"T00:00:00+05:30"))} · {p.name} · {team.length?team.length+" assigned":"Assign workers"}</small></span><ChevronRight/></Link>;
   return (
-    <div className="cs-page">
+    <div className="cs-page cs-today">
       <header>
-        <div>
-          <h1>Your day on site</h1>
-          <p>{date(now)} · Contractor & interior designer</p>
-        </div>
+        <div><h1>Today</h1><p>{date(now)}</p></div>
+        <SiteAction kind="New work order" sites={sites} plannedDay={tomorrow}/>
       </header>
+      <div className="cs-grid cs-day">
+        <article>
+          <h2>Needs attention</h2>
+          {tasks.length ? tasks.slice(0,3) : <p>No urgent actions today.</p>}
+          {tasks.length>3&&<details><summary>{tasks.length-3} more actions</summary>{tasks.slice(3)}</details>}
+          {past.length>0&&<details><summary>{past.length} overdue {past.length===1?"task":"tasks"}</summary>{past.map(workRow)}</details>}
+        </article>
+        <article>
+          <header><h2>Site work</h2><Link href="/contractor/work-orders">All work →</Link></header>
+          {todayJobs.length?todayJobs.map(workRow):<p>No work dated today.</p>}
+          {future.length>0&&<details open><summary>Upcoming · {future.length}</summary>{future.slice(0,4).map(workRow)}{future.length>4&&<details><summary>See all dates</summary>{future.slice(4).map(workRow)}</details>}</details>}
+          <div className="cs-day-links"><Link href="/contractor/attendance">Attendance</Link><Link href="/contractor/progress-updates">Worker updates</Link><Link href="/contractor/diaries">Scan bill</Link></div>
+        </article>
+      </div>
       <div className="cs-stats">
         {stats.map(({ name, number, detail, href, Icon }) => (
           <Link href={"/contractor/" + href} key={name}>
@@ -596,23 +607,7 @@ export async function ContractorDashboardPage({
           </Link>
         ))}
       </div>
-      <div className="cs-grid">
-        <article>
-          <header><h2>Tomorrow & upcoming</h2><SiteAction kind="New work order" sites={sites} plannedDay={tomorrow}/></header>
-          <p>{date(new Date(tomorrow+"T00:00:00+05:30"))} · {scheduled.filter(x=>x.planned===tomorrow).length} planned for tomorrow</p>
-          {!scheduled.length && <p>Choose a project and date, then assign workers in Work orders.</p>}
-          {scheduled.map(({p,w,planned,team})=><Link key={w.id} className="cs-task" href={link(p,"work-orders")}><span><b>{planned===tomorrow?"Tomorrow":planned===day?"Today":planned<day?"Past date · "+planned:planned} · {w.title}</b><small>{p.name} · {team.length?team.length+" assigned":"Assign workers"}</small></span><ChevronRight/></Link>)}
-        </article>
-        <article>
-          <h2>Needs attention</h2>
-          {tasks.length ? tasks.slice(0, 4) : <p>No urgent actions today.</p>}
-          {tasks.length > 4 && (
-            <details>
-              <summary>View {tasks.length - 4} more</summary>
-              {tasks.slice(4)}
-            </details>
-          )}
-        </article>
+      <div className="cs-grid cs-balance">
         <article className="cs-feature">
           <small>{waiting.length ? waiting.some(x=>!x.p.clientUserId)?"Client invites needed":"Waiting on client" : "Estimates"}</small>
           <h1>{waiting.length ? cash(pending) : "Prepare a quote"}</h1>

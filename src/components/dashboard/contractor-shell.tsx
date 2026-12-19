@@ -31,21 +31,21 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
     : ["team","labor-assignments","attendance","users"].includes(segment)?"team"
     : segment==="subscription"?"settings":"home";
   const [expanded,setExpanded]=useState<string[]>([active]);
-  useEffect(()=>{if(active!=="home")setExpanded(old=>old.includes(active)?old:[...old,active])},[active]);
-  const toggle=(key:string)=>setExpanded(old=>old.includes(key)?old.filter(x=>x!==key):[...old,key]);
+  useEffect(()=>{if(active!=="home")setExpanded([active])},[active]);
+  const toggle=(key:string)=>setExpanded(old=>old.includes(key)?[]:[key]);
   const projectLink=(slug:string,global:string)=>base?base+(slug?"/"+slug:""):root+global;
   const groups=[
     {key:"projects",label:"Projects",icon:FolderOpen,items:[
       {label:"All projects",href:root+"/projects"},
       ...(base?[{label:"Project overview",href:base}]:[]),
-      {label:"Work orders",href:projectLink("work-orders","/work-orders")},
-      {label:"Site updates",href:projectLink("progress-updates","/progress-updates")},
+      {label:"Site work",href:projectLink("work-orders","/work-orders")},
+      {label:"Worker updates",href:projectLink("progress-updates","/progress-updates")},
       {label:"Site diary & bills",href:projectLink("diary","/diaries")},
       {label:"Client requests",href:root+"/improvement-requests"},
     ]},
     {key:"design",label:"Design studio",icon:DraftingCompass,items:[
-      {label:"Floor planner (2D / 3D)",href:projectLink("floor-plan","/studio")},
-      {label:"AI site survey",href:"/survey-demo.html"+(selected?"?project="+encodeURIComponent(selected):"")},
+      {label:base?"Furnish rooms":"All designs",href:projectLink("floor-plan","/studio")},
+      {label:"Inspect a flat",href:"/survey-demo.html"+(selected?"?project="+encodeURIComponent(selected):"")},
     ]},
     {key:"finance",label:"Finance",icon:Wallet,items:[
       {label:"Estimates",href:projectLink("estimates","/estimates")},
@@ -54,7 +54,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
     ]},
     {key:"team",label:"Team",icon:Users,items:[
       {label:"Members & invitations",href:root+"/team"+(selected?"?projectId="+encodeURIComponent(selected):"")},
-      {label:"Labour assignments",href:root+"/labor-assignments"},
+      {label:"Assign workers",href:root+"/labor-assignments"},
       {label:"Attendance",href:projectLink("team","/attendance")},
     ]},
     {key:"settings",label:"Settings",icon:Settings,items:[{label:"Subscription",href:root+"/subscription"}]},
@@ -93,7 +93,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
     <>
       <div className="cs-brand"><Building2/> Interior</div>
       <nav className="cs-primary-nav" aria-label="Workspace">
-        <Link href={root} className="cs-nav-main" onClick={close} aria-current={active==="home"?"page":undefined}><House size={19}/> Dashboard<NavigationStatus/></Link>
+        <Link href={root} className="cs-nav-main" onClick={close} aria-current={active==="home"?"page":undefined}><House size={19}/> Today<NavigationStatus/></Link>
         {groups.map(({key,label,icon:Icon,items})=><div key={key} className="cs-nav-group">
           <button className="cs-nav-main" type="button" aria-expanded={expanded.includes(key)} data-active={active===key?"true":undefined} onClick={()=>toggle(key)}><Icon size={19}/><span>{label}</span><ChevronDown className="cs-chevron" size={16}/></button>
           {expanded.includes(key)&&<div className="cs-subnav">{items.map(navLink)}</div>}
@@ -102,7 +102,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
       <button className="cs-logout" onClick={()=>signOut({callbackUrl:"/"})}><LogOut size={18}/> Sign out</button>
     </>
   );
-  const currentLabel=groups.find(g=>g.key===active)?.items.find(isCurrent)?.label||groups.find(g=>g.key===active)?.label||"Dashboard";
+  const currentLabel=groups.find(g=>g.key===active)?.items.find(isCurrent)?.label||groups.find(g=>g.key===active)?.label||"Today";
   return <main className="cs">
     <aside className="cs-rail">{nav}</aside>
     <div className="cs-body">
@@ -114,7 +114,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
       <div className="cs-content">{["progress-updates","invoices","improvement-requests","labor-assignments"].includes(segment)||/\/(manage|register)$/.test(path)?<div className="cs-legacy">{children}</div>:children}</div>
     </div>
     <nav className="cs-bottom" aria-label="Quick access">
-      <Link href={root} aria-current={active==="home"?"page":undefined}><House size={19}/> Home</Link>
+      <Link href={root} aria-current={active==="home"?"page":undefined}><House size={19}/> Today</Link>
       <Link href={root+"/projects"} aria-current={active==="projects"?"page":undefined}><FolderOpen size={19}/> Projects</Link>
       <button onClick={()=>add.current?.showModal()}><Plus/> Create</button>
       <Link href={root+"/money"+(selected?"?projectId="+encodeURIComponent(selected):"")} aria-current={active==="finance"?"page":undefined}><Wallet size={19}/> Finance</Link>

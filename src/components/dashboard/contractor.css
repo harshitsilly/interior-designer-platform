@@ -423,3 +423,39 @@
 .cs-project-picker select { max-width:min(270px,30vw); min-width:120px; background:#fff; border:1px solid #b8c9bf; border-radius:9px; padding:10px; font-size:14px; color:#18362e; }
 .cs-menu { width:min(340px,95vw); }
 @media(max-width:900px){.cs-body{margin:0}.cs-head{gap:8px;padding:10px 14px;flex-wrap:wrap}.cs-project-picker{width:100%;margin:0}.cs-project-picker select{flex:1;max-width:100%;min-width:0;font-size:16px}.cs-project-picker span{font-size:12px}.cs-menu .cs-nav-main,.cs-menu .cs-sub-link{min-height:44px}}
+
+.cs-today .cs-day,.cs-today .cs-balance{align-items:start}
+.cs-today .cs-balance{grid-template-columns:minmax(0,1fr)}
+.cs-today .cs-balance .cs-feature{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:17px 21px}
+.cs-today .cs-feature h1{font-size:23px}
+.cs-today .cs-feature>small{margin:0}
+.cs-today .cs-feature>.cs-btn{margin-left:auto;background:#fff;color:#153d34}
+.cs-today .cs-feature .cs-task{flex-basis:100%;color:white}
+.cs-today summary,.cs-ai summary{cursor:pointer;padding:12px 0;font-weight:600}
+.cs-ai{padding:0 16px;border:1px solid var(--line);border-radius:12px;background:#f5faf5}
+.cs-ai[open]{padding-bottom:12px}
+.cs-day-links{display:flex;flex-wrap:wrap;gap:6px}
+.cs-day-links a{display:flex;align-items:center;justify-content:center;padding:8px 12px;background:#eaf4ef;border-radius:10px;min-height:44px;font-size:14px;font-weight:600}
+.cs .cs-modal input[type=checkbox]{display:inline-block;width:20px;height:20px;vertical-align:middle;margin-right:6px}
+.cs .cs-nav-main,.cs .cs-sub-link,.cs .cs-btn{min-height:44px}
+.cs-today .cs-stats a{padding:14px}
+.cs-today .cs-stats strong{font:600 23px system-ui;margin:4px 0}
+.cs-today .cs-day .cs-task{padding:12px 0}
+@media(max-width:760px){
+.cs-today.cs-page{gap:12px}
+.cs-today .cs-day{grid-template-columns:minmax(0,1fr);gap:12px}
+.cs-today .cs-day article{padding:15px}
+.cs-today .cs-day h2{font:600 19px system-ui}
+.cs-today .cs-stats{gap:8px}
+.cs-today .cs-stats a{padding:11px}
+.cs-today .cs-feature>.cs-btn{margin-left:0}
+.cs-today .cs-day-links a{flex:auto}
+.cs-today>header p{margin:4px 0}
+.cs .cs-head .cs-breadcrumb{display:none}
+.cs .cs-head .cs-project-picker{width:100%}
+}
+
+.cs-primary-nav button.cs-nav-main:not([data-active="true"]):not(:hover),.cs-rail button.cs-logout,.cs-menu button.cs-logout{background:transparent;color:inherit}
+.cs-primary-nav button.cs-nav-main:hover,.cs-primary-nav button.cs-nav-main[data-active="true"]{color:white}
+.cs-bottom button{background:transparent;color:inherit}
+.cs .cs-bottom button:nth-child(3){background:#134b3f;color:white}

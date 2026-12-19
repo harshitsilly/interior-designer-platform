@@ -10,7 +10,7 @@ import {
   configureAI,
   addSociety,
 } from "./actions";
-import { sharedKey, usage, dailyCap } from "@/lib/shared-ai";
+import { sharedKey, usage, freeAllowance } from "@/lib/shared-ai";
 import { Submit } from "@/components/workspace-controls";
 const control = "rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm";
 const price = { starter: 999, pro: 2999, studio: 6999 };
@@ -71,6 +71,7 @@ export default async function Office({
       { city: string; count: number }[]
     >`SELECT city,count(*)::int count FROM interior_ops.societies GROUP BY city ORDER BY city`,
   ]);
+  const quota=await freeAllowance(aiKey);
   const envKey = !!process.env.OPENROUTER_API_KEY;
   const rows = data.map((w) => ({ ...w, ...effective(w) }));
   const paid = rows.filter((w) => w.status === "active");
@@ -91,7 +92,7 @@ export default async function Office({
           <h2 className="text-2xl font-serif">Shared AI service</h2>
           <p>
             {aiKey ? "Configured" : "Waiting for a platform API key"} ·{" "}
-            {aiCounts.total}/{dailyCap} pilot requests attempted in the last 24
+            {quota ? quota.remaining+" of "+quota.limit+" free requests remaining on OpenRouter. " : ""}{aiCounts.total} platform attempts in the last 24
             hours.
           </p>
           <p>

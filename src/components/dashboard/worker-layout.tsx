@@ -13,6 +13,7 @@ export function WorkerLayout({ children }: WorkerLayoutProps) {
   const { language, setLanguage } = useLanguage();
 
   async function handleLogout() {
+    if(!confirm(language==="hi"?"लॉग आउट करें?":"Sign out?"))return;
     await signOut({ callbackUrl: "/" });
   }
 
@@ -20,12 +21,12 @@ export function WorkerLayout({ children }: WorkerLayoutProps) {
     <div className="flex min-h-screen flex-col bg-gray-50">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white px-4 py-3 shadow-sm">
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-between gap-2">
           <button
             onClick={() => setLanguage(language === "en" ? "hi" : "en")}
-            className="rounded-full bg-gray-100 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-200"
+            className="min-h-12 rounded-full bg-gray-100 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-200"
           >
-            {language === "en" ? "हिंदी" : "EN"}
+            {language === "en" ? "हिंदी" : "English"}
           </button>
           <Button
             variant="ghost"
@@ -51,7 +52,7 @@ export function WorkerLayout({ children }: WorkerLayoutProps) {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto pb-24">{children}</main>
+      <main className="flex-1 overflow-y-auto pb-6">{children}</main>
     </div>
   );
 }

@@ -2,9 +2,17 @@ import { prisma } from "@/lib/prisma";
 import { unseal } from "@/lib/router-session";
 export const sharedIdentity = "interior-platform";
 export const sharedKeyName = "openrouter-server";
-export const caps = { starter: 5, pro: 10, studio: 20 } as const;
-export const dailyCap = 45,
-  minuteCap = 15;
+const minuteCap = 20;
+export async function freeAllowance(key?:string|null) {
+ if(!key)return null;
+ try{
+ const response=await fetch("https://openrouter.ai/api/v1/key",{headers:{Authorization:"Bearer "+key},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(2400)});
+ if(!response.ok)return null;
+ const usage=(await response.json()).data?.free_model_daily_requests;
+ if(!Number.isSafeInteger(usage?.limit)||!Number.isSafeInteger(usage?.remaining))return null;
+ return {limit:Number(usage.limit),remaining:Number(usage.remaining)};
+ }catch{return null}
+}
 export async function sharedKey() {
   const env = process.env.OPENROUTER_API_KEY?.trim();
   if (env) return env;
@@ -23,7 +31,7 @@ export async function reserveAI(owner: string, kind: "bill" | "layout") {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(481529376)`;
     const [w] = await tx.$queryRaw<
-      { plan: keyof typeof caps; status: string; valid_until: Date | null }[]
+      { plan: string; status: string; valid_until: Date | null }[]
     >`SELECT plan,status,valid_until FROM interior_ops.workspaces WHERE owner_id=${owner}`;
     if (
       !w ||
@@ -31,13 +39,8 @@ export async function reserveAI(owner: string, kind: "bill" | "layout") {
       (w.valid_until && w.valid_until.getTime() <= Date.now())
     )
       return "Your workspace needs an active plan or trial.";
-    const [r] = await tx.$queryRaw<
-      { total: number; mine: number; recent: number }[]
-    >`SELECT count(*)::int total,count(*) filter(where owner_id=${owner})::int mine,count(*) filter(where attempted_at>now()-interval '1 minute')::int recent FROM interior_ops.ai_attempts WHERE attempted_at>now()-interval '24 hours'`;
-    if (r.mine >= (caps[w.plan] || 5))
-      return "Your workspace's daily AI pilot limit is reached. Try tomorrow or use the manual tools.";
-    if (r.total >= dailyCap || r.recent >= minuteCap)
-      return "Shared free AI limit reached. Try later or use the manual tools.";
+    const [r] = await tx.$queryRaw<{recent:number}[]>`SELECT count(*)::int recent FROM interior_ops.ai_attempts WHERE attempted_at>now()-interval '1 minute'`;
+    if(r.recent>=minuteCap)return "AI is busy. Please wait a minute and retry.";
     await tx.$executeRaw`INSERT INTO interior_ops.ai_attempts(owner_id,kind) VALUES(${owner},${kind})`;
     return null;
   });
