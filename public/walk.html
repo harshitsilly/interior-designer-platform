@@ -9,7 +9,7 @@ small{color:#234137;z-index:1}canvas{z-index:1}
 </style><header><button id="prev" aria-label="Previous room">‹</button><select id="room" aria-label="Jump to room"></select><button id="next" aria-label="Next room">›</button><button id="reset">Reset</button></header>
 <div id="view" tabindex="0"><div id="world"></div><canvas width="320" height="320"></canvas><small id="hint" role="status">Loading design…</small></div>
 <progress id="progress" max="1" value="0"></progress><footer><button id="play">▶ Play</button><button data-k="ArrowLeft" aria-label="Turn left">↶</button><button data-k="ArrowUp" aria-label="Move forward">↑</button><button data-k="ArrowDown" aria-label="Move back">↓</button><button data-k="ArrowRight" aria-label="Turn right">↷</button><button id="map">Map</button></footer>
-<script>
+<script src="/material-catalogue.js?v=1"></script><script>
 const $=id=>document.getElementById(id),world=$('world'),picker=$('room'),map=document.querySelector('canvas'),g=map.getContext('2d'),scale=.16;
 let rooms=[],x,y,a,paths=[],factor;
 function panel(X,Y,Z,w,h,angle,color,flat=false){
@@ -23,13 +23,13 @@ function renderRoom(index){
  world.replaceChildren();
  const j=index,r=rooms[j],path=new Path2D(),p=r.outline||[{x:0,y:0},{x:r.width,y:0},{x:r.width,y:r.depth},{x:0,y:r.depth}];
  const mask='polygon('+p.map(v=>v.x/r.width*100+'% '+v.y/r.depth*100+'%').join()+')';
- panel(r.x,r.y,0,r.width,r.depth,0,'repeating-linear-gradient(90deg,#dfc8a8 0 25px,#c3ac8f 25px 26px)',true).style.clipPath=mask;
+ panel(r.x,r.y,0,r.width,r.depth,0,surfaceBackground(r.surfaces?.floor,'repeating-linear-gradient(90deg,#dfc8a8 0 25px,#c3ac8f 25px 26px)'),true).style.clipPath=mask;
  panel(r.x,r.y,r.height,r.width,r.depth,0,'#f4f1e8',true).style.clipPath=mask;
  p.forEach((v,k)=>{
  const u=p[(k+1)%p.length],dx=u.x-v.x,dy=u.y-v.y,len=Math.hypot(dx,dy),X=r.x+v.x,Y=r.y+v.y;
  path.lineTo(X,Y);
  const strip=(start,end,base,top,color)=>{if(end>start)panel(X+start*dx/len,Y+start*dy/len,top,end-start,top-base,Math.atan2(dy,dx),color)};
- const wall='linear-gradient(0deg,#47352522,transparent 15%,transparent 92%,#0001),radial-gradient(ellipse at 45% 14%,#fffa,#fff0 65%),linear-gradient(#cfcbc4,#fcf8f0 30%,#e3ded3 96%,#aea393 96%)';
+ const wall=r.surfaces?.wall?surfaceBackground(r.surfaces.wall,'#f4f1e8'):'linear-gradient(0deg,#47352522,transparent 15%,transparent 92%,#0001),radial-gradient(ellipse at 45% 14%,#fffa,#fff0 65%),linear-gradient(#cfcbc4,#fcf8f0 30%,#e3ded3 96%,#aea393 96%)';
  let prev=0;
  for(const o of (r.openings||[]).filter(t=>t.edge===k).sort((a,b)=>a.offset-b.offset)){
  const end=o.offset+o.width;if(end>len||o.offset<prev)continue;
@@ -47,7 +47,7 @@ function renderRoom(index){
  panel(px,py,z+h,L,h,angle,'linear-gradient(120deg,#fff2,#0003),repeating-linear-gradient(92deg,#0000 0 6px,#fff1 7px,#0000 9px),'+c);
  }
  for(const t of r.items){
- const X=r.x+t.x,Y=r.y+t.y,w=t.w,d=t.d,h=t.h,c=t.color||({sofa:'#879a88',fridge:'#b4bfc5',television:'#263545',lamp:'#edc07a',queen:'#ddd5cb',single:'#ddd5cb'}[t.type]||'#bf9872');
+ const X=r.x+t.x,Y=r.y+t.y,w=t.w,d=t.d,h=t.h,z0=Number.isInteger(t.mountHeight)?t.mountHeight:t.type==="wall"?1450:0,c=safeMaterialColor(t.color,({sofa:'#879a88',fridge:'#b4bfc5',television:'#263545',lamp:'#edc07a',queen:'#ddd5cb',single:'#ddd5cb'}[t.type]||'#bf9872'));
  if(t.type==="sofa"||t.type==="armchair"){
  panel(X,Y,1,w,d,0,"#443a3155",true).style.boxShadow="0 9px 26px #36231266";
  }
@@ -64,7 +64,7 @@ function renderRoom(index){
  }else{
  const part=(u,v,b,l,z,H,col=c)=>{
  const [px,py,pw,pd]=[[u,v,b,l],[v,1-u-b,l,b],[1-u-b,1-v-l,b,l],[1-v-l,u,l,b]][t.facing||0];
- box(X+px*w,Y+py*d,pw*w,pd*d,z*h,H*h,col);
+ box(X+px*w,Y+py*d,pw*w,pd*d,z0+z*h,H*h,col);
  };
  if(["oven","ovenTower","microTall"].includes(t.type)){
  part(0,0,1,.94,0,1);
@@ -85,9 +85,12 @@ function renderRoom(index){
  for(let i=0;i<n;i++){part(i/n,.94,1/n,.04,0,1);part((i+.85)/n,.98,.025,.02,.42,.13,"#4a4238")}
  }else if(t.type==="lamp"){
  part(0,0,1,1,0,.04,"#444");part(.46,.46,.08,.08,.04,.72,"#444");part(0,0,1,1,.76,.24);
+ }else if(t.type==="wallTv"){part(0,0,1,1,0,1,"#20252c");part(.04,.7,.92,.3,.05,.9,"#344a5b");
+ }else if(t.type==="mirror"){part(0,0,1,1,0,1,"#bed8de");
+ }else if(t.type==="vanityMirror"){part(0,0,1,1,0,.43);part(0,0,1,1,.43,.05,"#e9e4dc");part(.07,0,.86,.08,.57,.43,"#c5dce3");
  }else if(t.type==="television"){
  part(.2,.1,.6,.8,0,.06);part(.46,.4,.08,.2,.06,.12);part(0,.45,1,.14,.18,.82);part(.026,.60,.948,.01,.22,.74,"#152833");
- }else if(t.type==="fridge"){part(0,0,1,.96,0,.67);part(0,0,1,.96,.68,.32);for(const z of [.42,.72])part(.09,.96,.035,.04,z,.2,"#435150")}else box(X,Y,w,d,0,h,c);
+ }else if(t.type==="fridge"){part(0,0,1,.96,0,.67);part(0,0,1,.96,.68,.32);for(const z of [.42,.72])part(.09,.96,.035,.04,z,.2,"#435150")}else box(X,Y,w,d,z0,h,c);
  }
  }
 

@@ -52,7 +52,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
 #tour{background:#174e40;color:white}main{max-width:none}
 .project p{display:none}.project{padding:10px 17px}.project h1{font-size:23px}
 @media(min-width:1100px){.workspace{grid-template-columns:246px minmax(0,1fr) 250px}.viewport{height:max(440px,calc(100dvh - 315px))}.catalog{max-height:calc(100dvh - 435px);min-height:270px}}
-</style>
+.library-switch{display:flex;gap:5px;margin-bottom:12px}.library-switch button{flex:1;padding:7px 5px}#material-panel select,#material-panel input:not([type=color]){width:100%;min-height:36px;border:1px solid #c8d6cb;border-radius:7px;background:#fff;padding:6px;margin:3px 0 7px}#material-panel input[type=color]{width:100%;height:38px;border:1px solid #c8d6cb;background:#fff;border-radius:7px}#material-panel .primary{width:100%;margin-top:8px}.swatch-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;max-height:240px;overflow:auto;margin:6px 0}.swatch-grid button{padding:4px;display:grid;gap:4px;font-size:11px;font-weight:550;text-align:left}.swatch-grid button i{height:40px;border:1px solid #0001;border-radius:4px;display:block}.swatch-grid button[aria-pressed=true]{outline:2px solid #195342}.swatch-grid button span{overflow-wrap:anywhere}#material-sources{display:grid;gap:6px;margin-top:8px}#material-sources a{font-size:12px;color:#195342;overflow-wrap:anywhere}</style>
 </head>
 <body>
 <header><a href="/contractor/studio" target="_top" class="brand" style="color:white;text-decoration:none">‹ Studio</a><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
@@ -61,7 +61,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
   <div id="room-bar" hidden><label for="room-picker">Current room</label><select id="room-picker"></select><button id="room-prev" aria-label="Previous room">←</button><button id="room-next" aria-label="Next room">→</button><span id="room-count"></span><button id="save-flat" class="primary" hidden>Save all rooms</button><a id="back-flat">Flat overview</a></div>
   <div class="workspace">
     <aside class="panel left" aria-label="Furniture &amp; fittings catalogue">
-      <h2>Furniture catalogue</h2><button class="primary" id="customise">Custom / photo to furniture</button><p class="sub">Drag onto the plan or click to add.</p><label for="category">Filter furniture</label><select id="category"><option value="all">All items</option><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living &amp; dining</option><option value="bath">Bath &amp; utility</option></select><input type="search" id="find-item" aria-label="Search all furniture" placeholder="Search all items…" style="width:100%;margin-top:8px;padding:9px;border:1px solid #b3c5b5;border-radius:7px"><div class="catalog" id="catalog"></div>
+      <div class="library-switch" role="group" aria-label="Design catalogue"><button id="furniture-tab" class="active" type="button" aria-pressed="true">Furniture</button><button id="materials-tab" type="button" aria-pressed="false">Materials</button></div><section id="material-panel" hidden><h2>Material catalogue</h2><p class="sub">Preview finishes in the current room. Swatches are illustrative; confirm actual shade and product code with the supplier.</p><label for="material-target">Apply to</label><select id="material-target"><option value="wall">Room walls</option><option value="floor">Room flooring</option><option value="item">Selected furniture</option></select><label for="material-kind">Material type</label><select id="material-kind"><option>Paint</option><option>Laminate</option><option>Flooring</option><option>Fabric</option><option>Countertop</option></select><input id="material-search" type="search" placeholder="Search swatches" aria-label="Search material swatches"><div id="material-swatches" class="swatch-grid"></div><label>Custom shade<input id="material-color" type="color" value="#f3eee2"></label><label for="material-name">Finish name</label><input id="material-name" maxlength="80" placeholder="Finish name"><label for="material-brand">Supplier / brand</label><select id="material-brand"><option value="">Unspecified</option></select><input id="material-other-brand" maxlength="80" placeholder="Other supplier (optional)" aria-label="Other supplier name"><label for="material-code">Product / shade code (optional)</label><input id="material-code" maxlength="80" placeholder="Vendor reference"><label for="material-finish">Surface finish</label><select id="material-finish"><option>matte</option><option>wood</option><option>laminate</option><option>gloss</option><option>glass</option><option>fabric</option></select><button id="apply-material" class="primary">Apply material</button><p id="material-status" role="status"></p><p id="material-applied" class="sub"></p><details class="side-section"><summary>Official brand catalogues</summary><div id="material-sources"></div></details></section><section id="furniture-panel"><h2>Furniture catalogue</h2><button class="primary" id="customise">Custom / photo to furniture</button><p class="sub">Drag onto the plan or click to add.</p><label for="category">Filter furniture</label><select id="category"><option value="all">All items</option><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living &amp; dining</option><option value="bath">Bath &amp; utility</option><option value="lighting">Lighting</option></select><input type="search" id="find-item" aria-label="Search all furniture" placeholder="Search all items…" style="width:100%;margin-top:8px;padding:9px;border:1px solid #b3c5b5;border-radius:7px"><div class="catalog" id="catalog"></div></section>
       <section class="side-section"><h2>Placed furniture</h2><div class="object-list" id="objects"></div></section>
     </aside>
     <section class="editor" aria-label="Design area">
@@ -69,7 +69,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
         <button id="tour">▶ Play tour</button><button id="openings" hidden>Doors & windows</button><button id="make-quote">Estimate</button><button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button><label id="wall-control"><input type="checkbox" id="wall-snap" checked> Snap to walls</label>
         <span class="spacer"></span><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom" class="zoom-label">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit">Fit</button>
       </div>
-      <div class="tools" id="lights" hidden><strong>Lighting</strong><button id="day">Daylight</button><button id="ceiling">Ceiling</button><button id="lamps">Lamps</button><select id="tone" aria-label="Light colour"><option value="warm">Warm</option><option value="cool">Cool</option></select><input type="range" id="level" aria-label="Light intensity" min="0" max="100" step="5"><output id="percent"></output></div>
+      <div class="tools" id="lights" hidden><strong>Lighting</strong><button id="day">Daylight</button><button id="ceiling">Ceiling</button><button id="lamps">Lamps</button><select id="wall-view" aria-label="3D wall height"><option value="rear">Full-height back walls</option><option value="cutaway">Cutaway walls</option><option value="all">All walls full height</option></select><select id="tone" aria-label="Light colour"><option value="warm">Warm</option><option value="cool">Cool</option></select><input type="range" id="level" aria-label="Light intensity" min="0" max="100" step="5"><output id="percent"></output></div>
       <div class="tools quick3" id="quick3" hidden><strong>Add</strong><button data-add="television">+ TV</button><button data-add="lamp">+ Floor lamp</button><button data-add="fridge">+ Fridge</button><select id="more3" aria-label="Add furniture or equipment"><option value="">+ More items</option><option value="diningSet">Dining table + 4 chairs</option><option value="dining">Table only</option><option value="chair">Dining chair</option><option value="hob">Gas stove</option><option value="rangeHood">Gas stove + chimney</option><option value="microwave">Microwave on stand</option><option value="washer">Washing machine</option></select></div>
       <div id="clearance" style="background:#fff2d8;color:#794211;padding:8px;font-size:12px" hidden></div><div class="viewport" id="viewport"></div>
       <div class="statusbar"><span id="plan-status" aria-live="polite"></span><span class="spacer"></span><span id="view-status">Dark edge = back · Arrow keys move 50 mm</span></div>
@@ -77,7 +77,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
     <aside class="panel right" aria-label="Design properties">
       <div id="inspector"></div>
       <section class="side-section"><h2>Room dimensions</h2>
-        <form id="room-form"><div class="fields"><label>Width (mm)<input id="room-width" type="number" min="1000" max="10000" step="1" required></label><label>Depth (mm)<input id="room-depth" type="number" min="1000" max="10000" step="1" required></label></div>
+        <form id="room-form"><div class="fields"><label>Width (mm)<input id="room-width" type="number" min="1000" max="10000" step="1" required></label><label>Depth (mm)<input id="room-depth" type="number" min="1000" max="10000" step="1" required></label><label>Wall height (mm)<input id="room-height" type="number" min="2100" max="4000" step="1" required></label></div>
           <label class="check"><input id="verified" type="checkbox"> I verified these measurements on site</label><label class="check"><input id="fixtures" type="checkbox"> Show sample window and door</label><button type="submit" class="primary">Apply room dimensions</button>
         </form><p class="sub">Sample window and door positions are shown for reference.</p>
       </section>
@@ -85,10 +85,19 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
   </div>
 </main>
 <dialog id="modal"></dialog>
-<script src="/interior-ai.js"></script><script>
+<script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
 "use strict";
 const byId = id => document.getElementById(id);
 const catalogue = {
+  wallTv:{name:"Wall-mounted TV",w:1250,d:90,h:720,color:"#202b31",mount:1200},
+  mirror:{name:"Bathroom wall mirror",w:700,d:45,h:850,color:"#a6d0d8",mount:1100},
+  glassWall:{name:"Glass shutter upper cabinet",w:900,d:350,h:700,color:"#c1d4cf",mount:1450},
+  vanityMirror:{name:"Vanity with basin & mirror",w:950,d:500,h:1850,color:"#a99b88",mount:0},
+  panelLight:{name:"Ceiling panel light",w:600,d:600,h:45,color:"#fff2b7",mount:"ceiling"},
+  surfaceLight:{name:"Surface-mounted LED light",w:300,d:300,h:80,color:"#fff3c7",mount:"ceiling"},
+  ledStrip:{name:"LED strip / cabinet task light",w:1200,d:40,h:30,color:"#fbd27d",mount:1350},
+  coveLight:{name:"Ceiling cove light",w:1800,d:100,h:60,color:"#ffe3a2",mount:"ceiling"},
+  pendantLight:{name:"Pendant light",w:450,d:450,h:450,color:"#d4a663",mount:"ceiling"},
   oven:{name:"Built-in oven cabinet",w:600,d:600,h:880,color:"#bb9773"},
   microTall:{name:"Built-in microwave unit",w:650,d:600,h:2100,color:"#bb9773"},
   ovenTower:{name:"Oven + microwave tower",w:650,d:620,h:2300,color:"#bb9773"},
@@ -146,14 +155,15 @@ const emptyPlan = {...sample, fixtures:false, next:1, items:[]};
 const storageKey = projectId ? "interior-project-floor-plan:"+projectId : surveyDraft ? "interior-survey-draft" : "interior-studio-floorplan-v2";
 const draftStorage = () => surveyDraft ? sessionStorage : localStorage;
 const roomTypes = {
-  kitchen:["oven","microTall","ovenTower","crockery","custom","sink","drawers","base","dishwasher","pantry","island","wall","hob","rangeHood","microwave","fridge"],
-  bedroom:["mirrorDresser","wfh","custom","television","lamp","queen","single","wardrobe","dressing","nightstand"],
-  living:["mandir","shoes","crockery","wfh","custom","television","lamp","sofa","armchair","coffee","tv","dining","desk","chair","diningSet"],
-  bath:["custom","vanity","shower","wc","washer"]
+  kitchen:["glassWall","ledStrip","oven","microTall","ovenTower","crockery","custom","sink","drawers","base","dishwasher","pantry","island","wall","hob","rangeHood","microwave","fridge"],
+  bedroom:["wallTv","mirror","mirrorDresser","wfh","custom","television","lamp","queen","single","wardrobe","dressing","nightstand"],
+  living:["wallTv","mandir","shoes","crockery","wfh","custom","television","lamp","sofa","armchair","coffee","tv","dining","desk","chair","diningSet"],
+  bath:["vanityMirror","mirror","custom","vanity","shower","wc","washer"],lighting:["panelLight","surfaceLight","ledStrip","coveLight","pendantLight","lamp"]
 };
 let conflict = false;
 let revision = 0, pending = false, serverLoaded = false, saving = false, serverStatus = "";
 let state = structuredClone(projectId || surveyDraft ? emptyPlan : sample), selected = 1, mode = "plan", zoom = 1;
+let openDrawer=null,wallView="rear";
 let storageAvailable = true, changed = false, angle = -28, tilt = 54, drag = null;
 const previous = [], following = [];
 function restoreDraft(){
@@ -178,14 +188,17 @@ const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
 const snap = value => Math.round(value/50)*50;
 const dimensions = item => item.w+" × "+item.d+" mm";
 const itemById = id => state.items.find(item=>item.id===id);
-const isCabinet=item=>["custom","mandir","shoes","crockery","wardrobe","pantry","base","sink","wall","tv","vanity","island","nightstand","drawers"].includes(item.type);
+const isCabinet=item=>["glassWall","custom","mandir","shoes","crockery","wardrobe","pantry","base","sink","wall","tv","vanity","island","nightstand","drawers"].includes(item.type);
 const colorOf=item=>/^#[0-9a-fA-F]{6}$/.test(item.color||"")?item.color:catalogue[item.type].color;
-const countDoors=item=>Number.isInteger(item.doors)?clamp(item.doors,0,6):item.type==="wardrobe"||item.type==="base"||item.type==="sink"||item.type==="wall"?2:item.type==="drawers"?0:isCabinet(item)?1:0;
+const countDoors=item=>Number.isInteger(item.doors)?clamp(item.doors,0,6):item.type==="wardrobe"||item.type==="base"||item.type==="sink"||(item.type==="wall"||item.type==="glassWall")?2:item.type==="drawers"?0:isCabinet(item)?1:0;
 const finishOf=item=>["laminate","wood","matte","gloss","glass","fabric"].includes(item.finish)?item.finish:(["queen","single","sofa","armchair"].includes(item.type)?"fabric":"laminate");
 const material=item=>finishOf(item)==="wood"?"background-image:repeating-linear-gradient(90deg,#00000009 0 1px,transparent 1px 5px,#ffffff10 5px 7px);":finishOf(item)==="gloss"?"background-image:linear-gradient(115deg,transparent 20%,#ffffff55 45%,transparent 65%);":finishOf(item)==="glass"?"background-image:linear-gradient(130deg,#eefcfc90,#8bb6bd55);":finishOf(item)==="fabric"?"background-image:repeating-linear-gradient(45deg,#ffffff0a 0 1px,transparent 1px 3px);":"";
 
 const format = n => n.toLocaleString("en-IN");
 const entry = (room=state) => ({x:room.width-1000,y:room.depth-850,w:850,d:850});
+const roomHeight=()=>Math.max(2100,Math.min(4000,state.height||2700));
+const mountHeightOf=item=>Number.isInteger(item.mountHeight)?item.mountHeight:catalogue[item.type]?.mount==="ceiling"?Math.max(0,roomHeight()-item.h):catalogue[item.type]?.mount|| (item.type==="wall"?1450:0);
+const overlap3D=(a,b)=>overlaps(a,b)&&mountHeightOf(a)<mountHeightOf(b)+b.h&&mountHeightOf(a)+a.h>mountHeightOf(b);
 const overlaps = (a,b) => a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.d && a.y+a.d>b.y;
 function shape(room=state){return room.outline||[{x:0,y:0},{x:room.width,y:0},{x:room.width,y:room.depth},{x:0,y:room.depth}];}
 function inShape(points,x,y){let hit=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[j],b=points[i],cross=(b.x-a.x)*(y-a.y)-(b.y-a.y)*(x-a.x);if(Math.abs(cross)<.001&&x>=Math.min(a.x,b.x)&&x<=Math.max(a.x,b.x)&&y>=Math.min(a.y,b.y)&&y<=Math.max(a.y,b.y))return true;if((a.y>y)!==(b.y>y)&&x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x)hit=!hit;}return hit;}
@@ -193,8 +206,9 @@ function insideOutline(item,room=state){if(!room.outline)return true;const p=sha
 function problems(item,room=state) {
   const problems = [];
   if (item.x<0 || item.y<0 || item.x+item.w>room.width || item.y+item.d>room.depth || !insideOutline(item,room)) problems.push("Extends past the room boundary");
-  if (room.items.some(other=>other.id!==item.id&&overlaps(item,other))) problems.push("Overlaps another item");
-  if (room.fixtures!==false && overlaps(item,entry(room))) problems.push("Blocks the sample door clearance");
+  if (room.items.some(other=>other.id!==item.id&&overlap3D(item,other))) problems.push("Overlaps another item");
+  if(mountHeightOf(item)+item.h>(room.height||2700))problems.push("Above room ceiling");
+  if (room.fixtures!==false && mountHeightOf(item)<2100 && overlaps(item,entry(room))) problems.push("Blocks the sample door clearance");
   return problems;
 }
 let flat=null,activeRoom=null,flatId="",flatKey="",flatBusy=false;
@@ -225,7 +239,7 @@ function redo() {
 }
 function choose(id) { selected=id; render(); }
 function updateItem(item) { commit({...state,items:state.items.map(other=>other.id===item.id?item:other)},item.id); }
-const wallTypes=new Set(["oven","microTall","ovenTower","wfh","mirrorDresser","mandir","shoes","crockery","custom","sink","drawers","base","dishwasher","pantry","wall","hob","rangeHood","microwave","washer","fridge","television","tv","sofa","queen","single","wardrobe","dressing","desk","vanity","wc","nightstand"]);
+const wallTypes=new Set(["wallTv","mirror","glassWall","vanityMirror","ledStrip","coveLight","oven","microTall","ovenTower","wfh","mirrorDresser","mandir","shoes","crockery","custom","sink","drawers","base","dishwasher","pantry","wall","hob","rangeHood","microwave","washer","fridge","television","tv","sofa","queen","single","wardrobe","dressing","desk","vanity","wc","nightstand"]);
 const backs=["top","left","bottom","right"];
 function wallFit(item,x,y,force=false){
   if(!wallTypes.has(item.type)||(!force&&!byId("wall-snap").checked))return null;
@@ -263,7 +277,7 @@ function alignItem(item, x, y) {
 }
 function add(type,position,custom={}) {
   if(state.items.length>=180){byId("plan-status").textContent="This plan supports up to 180 items.";return;}
-  const item = {id:state.next,type,x:0,y:0,w:catalogue[type].w,d:catalogue[type].d,h:catalogue[type].h,...custom};
+  const item = {id:state.next,type,x:0,y:0,w:catalogue[type].w,d:catalogue[type].d,h:catalogue[type].h,...(catalogue[type].mount!==undefined||type==="wall"?{mountHeight:catalogue[type].mount==="ceiling"?roomHeight()-catalogue[type].h:catalogue[type].mount??1450}:{}),...(type==="glassWall"?{finish:"glass",doors:2}:{}),...custom};
   let candidate = position ? {...item,...position} : item;
   if (!position) {
     search: for (let y=0;y<=state.depth-item.d;y+=50) {
@@ -303,7 +317,7 @@ function drawCatalogue() {
   });
 }
 function allRooms(){
- return flat?flat.draft.rooms:[{id:"single",name:"Room",kind:"other",basis:"estimated",height:2700,x:0,y:0,width:state.width,depth:state.depth,items:state.items,outline:state.outline}];
+ return flat?flat.draft.rooms:[{id:"single",name:"Room",kind:"other",basis:"estimated",height:roomHeight(),x:0,y:0,width:state.width,depth:state.depth,items:state.items,surfaces:state.surfaces,outline:state.outline}];
 }
 function openingLine(o){
  const p=shape(),a=p[o.edge],b=p[(o.edge+1)%p.length];if(!a||!b)return;
@@ -427,7 +441,7 @@ function render() {
   ).join("") || '<p class="sub">No items placed.</p>';
   byId("objects").querySelectorAll("button").forEach(button=>button.onclick=()=>choose(Number(button.dataset.id)));
   byId("room-width").value=state.width;
-  byId("room-depth").value=state.depth;
+  byId("room-depth").value=state.depth;byId("room-height").value=roomHeight();
   byId("verified").checked=state.verified;
   byId("fixtures").checked=state.fixtures!==false;
   byId("undo").disabled=!previous.length;
@@ -449,6 +463,7 @@ function render() {
   const alerts = state.items.filter(item=>problems(item).length).length;
   byId("plan-status").textContent=format(state.width)+" × "+format(state.depth)+" mm · "+state.items.length+" items"+(alerts ? " · "+alerts+" to review":"");
   renderInspector();
+  refreshMaterialSummary();
   if (mode==="plan") renderPlan(); else renderThree();
 }
 function renderInspector() {
@@ -458,19 +473,19 @@ function renderInspector() {
     return;
   }
   const fields = [
-    ["w","Width",200,4000],["d","Depth",200,4000],["h","Height",200,2900],
+    ["w","Width",200,4000],["d","Depth",10,4000],["h","Height",10,2900],["mountHeight","Height above floor",0,3900],
     ["x","X from left wall",0,state.width],["y","Y from top wall",0,state.depth]
   ];
   const issues=problems(item);
   byId("inspector").innerHTML='<div class="eyebrow">Furniture properties</div><h2>'+catalogue[item.type].name+'</h2><form id="item-form"><div class="fields">'+
-    fields.map(([key,label,min,max])=>'<label>'+label+' (mm)<input name="'+key+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+item[key]+'" required></label>').join("")+
+    fields.map(([key,label,min,max])=>'<label>'+label+' (mm)<input name="'+key+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+(key==="mountHeight"?mountHeightOf(item):item[key])+'" required></label>').join("")+
     '</div><section class="appearance"><h3>Appearance</h3><div class="fields"><label>Colour<input type="color" name="color" value="'+colorOf(item)+'"></label><label>Finish<select name="finish">'+["laminate","wood","matte","gloss","glass","fabric"].map(f=>'<option value="'+f+'" '+(finishOf(item)===f?"selected":"")+'>'+f+'</option>').join("")+'</select></label>'+(isCabinet(item)?'<label>Door / panel count<select name="doors">'+[0,1,2,3,4,5,6].map(n=>'<option value="'+n+'" '+(n===countDoors(item)?"selected":"")+'>'+n+'</option>').join("")+'</select></label><label>Door style<select name="doorStyle"><option value="hinged" '+(item.doorStyle!=="sliding"?"selected":"")+'>Hinged</option><option value="sliding" '+(item.doorStyle==="sliding"?"selected":"")+'>Sliding</option></select></label>':"")+'</div></section><div class="row"><button class="primary">Apply changes</button></div></form><div class="row"><button id="rotate" type="button">Rotate 90°</button><button id="remove" type="button">Remove</button></div>'+
     (issues.length?'<p class="alert">'+issues.join(" · ")+'</p>':'<p class="alert ok">Fits the current floor plan</p>');
   byId("item-form").oninput=e=>{e.currentTarget.dataset.modified="yes";};
   byId("item-form").onsubmit = event => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
-    updateItem({...item,...Object.fromEntries(fields.map(([key])=>[key,Number(values.get(key))])),color:String(values.get("color")),finish:String(values.get("finish")),...(isCabinet(item)?{doors:Number(values.get("doors")),doorStyle:String(values.get("doorStyle"))}:{})});
+    updateItem({...item,...(item.materialRef&&(String(values.get("color"))!==item.color||String(values.get("finish"))!==item.finish)?{materialRef:undefined}:{}),...Object.fromEntries(fields.map(([key])=>[key,Number(values.get(key))])),color:String(values.get("color")),finish:String(values.get("finish")),...(isCabinet(item)?{doors:Number(values.get("doors")),doorStyle:String(values.get("doorStyle"))}:{})});
   };
   if(wallTypes.has(item.type)){
     const btn=document.createElement("button");
@@ -479,7 +494,7 @@ function renderInspector() {
     byId("rotate").parentNode.prepend(btn);
   }
   byId("rotate").onclick=rotate;
-  byId("remove").onclick=remove;
+  byId("remove").onclick=remove;if(item.type==="drawers"){const b=document.createElement("button");b.type="button";b.textContent=openDrawer===item.id?"Close drawer preview":"Open drawer preview";b.onclick=()=>{openDrawer=openDrawer===item.id?null:item.id;mode="three";render();};byId("rotate").parentNode.append(b);}
 }
 function size(viewport) {
   const pad=viewport.clientWidth<500?67:104;
@@ -501,10 +516,10 @@ function renderPlan() {
     '<span class="door-label">Entry</span>')+
     markers(scale)+state.items.map(item=>'<button type="button" class="cabinet '+(selected===item.id?"selected ":"")+(problems(item).length?"invalid":"")+'" data-item="'+item.id+'" style="'+boxStyle(item,scale)+'" aria-label="'+catalogue[item.type].name+', '+dimensions(item)+'" aria-pressed="'+(selected===item.id)+'"><span>'+catalogue[item.type].name+'</span><small>'+item.w+' × '+item.d+'</small>'+edge(item)+(selected===item.id?'<i class="resize" data-resize title="Drag to resize" aria-hidden="true"></i>':'')+'</button>').join("")+
     '</div></div>';
-  if(state.outline){const canvas=byId("outline-floor"),g=canvas.getContext("2d");g.beginPath();shape().forEach((v,i)=>i?g.lineTo(v.x*scale,v.y*scale):g.moveTo(v.x*scale,v.y*scale));g.closePath();g.fillStyle="#eaf1e7";g.fill();g.strokeStyle="#295948";g.lineWidth=3;g.stroke();g.save();g.clip();g.strokeStyle="#ceded0";g.lineWidth=.6;for(let x=0;x<w;x+=100*scale){g.beginPath();g.moveTo(x,0);g.lineTo(x,d);g.stroke();}for(let y=0;y<d;y+=100*scale){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}g.restore();}
+  if(state.outline){const canvas=byId("outline-floor"),g=canvas.getContext("2d");g.beginPath();shape().forEach((v,i)=>i?g.lineTo(v.x*scale,v.y*scale):g.moveTo(v.x*scale,v.y*scale));g.closePath();g.fillStyle=safeMaterialColor(state.surfaces?.floor?.color,"#eaf1e7");g.fill();g.strokeStyle="#295948";g.lineWidth=3;g.stroke();g.save();g.clip();g.strokeStyle="#ceded0";g.lineWidth=.6;for(let x=0;x<w;x+=100*scale){g.beginPath();g.moveTo(x,0);g.lineTo(x,d);g.stroke();}for(let y=0;y<d;y+=100*scale){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}g.restore();}
   viewport.scrollLeft=scroll.left;
   viewport.scrollTop=scroll.top;
-  const floor=byId("floor");
+  const floor=byId("floor");if(!state.outline&&state.surfaces?.floor)floor.style.backgroundColor=safeMaterialColor(state.surfaces.floor.color,"#eaf1e7");
   floor.addEventListener("pointerdown",event=>{
     if(event.button!==0)return;
     const block=event.target.closest("[data-item]");
@@ -559,7 +574,7 @@ document.addEventListener("pointermove",event=>{
   }else{
     const item=drag.item;
     drag.preview=drag.kind==="move"?placement(item,item.x+dx/scale,item.y+dy/scale):{
-      ...item,w:clamp(snap(item.w+dx/scale),200,Math.min(4000,state.width-item.x)),d:clamp(snap(item.d+dy/scale),200,Math.min(4000,state.depth-item.y))
+      ...item,w:clamp(snap(item.w+dx/scale),200,Math.min(4000,state.width-item.x)),d:clamp(snap(item.d+dy/scale),10,Math.min(4000,state.depth-item.y))
     };
   }
   const ghost=document.createElement("div");
@@ -616,6 +631,7 @@ function illuminate(scale,w,d){
       if(!state.outline||insideLight(x/scale,y/scale))sources.push({x,y,z:2650*scale,k:power*.75});
     }
   }
+  if(cfg.ceiling&&power)for(const i of state.items.filter(i=>["panelLight","surfaceLight","ledStrip","coveLight","pendantLight"].includes(i.type)))sources.push({x:(i.x+i.w/2)*scale,y:(i.y+i.d/2)*scale,z:(mountHeightOf(i)+i.h)*scale,k:power*.55});
   if(cfg.lamps&&power)for(const i of bulbs)sources.push({x:(i.x+i.w/2)*scale,y:(i.y+i.d/2)*scale,z:i.h*.85*scale,k:power*1.25,lamp:true});
   function insideLight(x,y){
     const p=shape();let yes=false;
@@ -632,7 +648,7 @@ function illuminate(scale,w,d){
   const g=layer.getContext("2d");g.scale(2,2);
   for(const s of sources){
     g.clearRect(0,0,w,d);
-    const radius=s.day?Math.max(w,d)*1.8:s.z*1.62;
+    const radius=Math.max(.1,s.day?Math.max(w,d)*1.8:s.z*1.62);
     const grad=g.createRadialGradient(s.x,s.y,0,s.x,s.y,radius);
     const rgb=s.day?"205,225,255":warm?"255,190,105":"232,243,255";
     for(const [at,v] of [[0,1],[.26,.7],[.58,.24],[1,0]])grad.addColorStop(at,"rgba("+rgb+","+Math.min(1,s.k*v)+")");
@@ -669,14 +685,14 @@ for(const id of ["level","tone"])byId(id).oninput=e=>{lighting()[id]=id==="level
 
 function renderThree() {
   const viewport=byId("viewport");
-  const modelScale=Math.min((viewport.clientWidth-45)/(state.width+state.depth*.76),viewport.clientHeight/(state.depth+2400));
-  const w=state.width*modelScale,d=state.depth*modelScale,wall=2300*modelScale;
+  const modelScale=Math.max(.012,Math.min(Math.max(60,viewport.clientWidth-45)/(state.width+state.depth*.76),Math.max(160,viewport.clientHeight)/(state.depth+roomHeight())));
+  const w=state.width*modelScale,d=state.depth*modelScale,wall=roomHeight()*modelScale;
   const box=item=>{
     const a=item.w*modelScale,b=item.d*modelScale,c=item.h*modelScale,x=item.x*modelScale,y=item.y*modelScale;
-    const fill=colorOf(item),bg="background:"+fill+";"+material(item);
+    const raised=mountHeightOf(item)*modelScale,fill=colorOf(item),bg="background:"+fill+";"+material(item);
     const selectedStyle=item.id===selected?"border:2px solid #16805d;":"";
     const panels=countDoors(item),facing=((item.facing||0)%4+4)%4;
-    if(["television","fridge","lamp","diningSet","chair","hob","rangeHood","microwave","washer","oven","ovenTower","microTall","wfh","mirrorDresser"].includes(item.type)){
+    if(["wallTv","mirror","vanityMirror","panelLight","surfaceLight","ledStrip","coveLight","pendantLight","sofa","armchair","drawers","television","fridge","lamp","diningSet","chair","hob","rangeHood","microwave","washer","oven","ovenTower","microTall","wfh","mirrorDresser"].includes(item.type)){
       const W=facing%2?b:a,D=facing%2?a:b,H=c;
       function part(X,Y,Z,A,B,C,col,detail=""){
         const style="background:"+col+";transform-origin:top left;";
@@ -693,6 +709,18 @@ function renderThree() {
         for(const i of [.05,.85])for(const j of [.06,.84])s+=part(X+A*i,Y+B*j,0,A*.1,B*.1,h*.44,wood);
         return s+part(X,Y+(reverse?.88:0)*B,.54*h,A,B*.12,.46*h,fill);
       }
+      if(["sofa","armchair"].includes(item.type)){
+        const arm=W*(item.type==="armchair"?.17:.10),seat=.44*H,back=.19*D,count=item.type==="armchair"?1:3;
+        mesh=part(0,0,.08*H,W,D,.18*H,fill);
+        for(const X of [W*.07,W*.88])for(const Y of [D*.08,D*.84])mesh+=part(X,Y,0,W*.05,D*.08,.09*H,wood);
+        mesh+=part(0,0,.25*H,W,back,.75*H,fill)+part(0,back,.25*H,arm,D-back,.45*H,fill)+part(W-arm,back,.25*H,arm,D-back,.45*H,fill);
+        for(let j=0;j<count;j++){const cw=(W-2*arm)/count;mesh+=part(arm+j*cw+cw*.03,back+1,.26*H,cw*.94,D-back-1,seat-.26*H,fill)+part(arm+j*cw+cw*.05,back*.68,seat,cw*.9,D*.10,.43*H,fill);}
+      }
+      if(item.type==="wallTv")mesh=part(0,0,0,W,D,H,"#20252b","tv3")+part(W*.04,D*.8,H*.045,W*.92,D*.2,H*.91,"#344a5b");
+      if(item.type==="mirror")mesh=part(0,0,0,W,D,H,"#8eb3ba")+part(W*.035,D*.65,H*.03,W*.93,D*.35,H*.94,"#c5e2e9");
+      if(item.type==="vanityMirror")mesh=part(0,0,0,W,D,.43*H,fill)+part(0,0,.43*H,W,D,.05*H,"#e9e4dc")+part(W*.2,D*.13,.48*H,W*.6,D*.65,.045*H,"#f9f9f4")+part(.07*W,0,.57*H,.86*W,.08*D,.43*H,"#c5dce3");
+      if(["panelLight","surfaceLight","ledStrip","coveLight","pendantLight"].includes(item.type))mesh=part(0,0,0,W,D,H,fill);
+      if(item.type==="drawers"){mesh=part(0,0,0,W,D,H,fill);for(let j=0;j<3;j++){const dh=H/3,dy=(openDrawer===item.id&&j===1?D*.48:0);mesh+=part(W*.04,D*.85+dy,dh*j+dh*.04,W*.92,D*.15,dh*.91,fill)+part(W*.35,D+dy,dh*j+dh*.61,W*.3,D*.035,dh*.055,steel);if(dy)mesh+=part(W*.07,D*.72,dh*j+dh*.05,W*.86,dy,dh*.45,"#b89c76");}}
       if(item.type==="chair")mesh=chair(0,0,W,D,H,false);
       if(item.type==="diningSet"){
         mesh=part(.055*W,.265*D,.76*H,.89*W,.47*D,.08*H,fill);
@@ -731,25 +759,26 @@ function renderThree() {
          mesh+=face(.5*W+dx,.5*D+dy,Math.hypot(v,z)+.35,.23*H,"background:"+fill+";transform-origin:top left;transform:translateZ("+.77*H+"px) rotateZ("+Math.atan2(z,v)+"rad) rotateX(90deg);",'<i class="detail3 shade3"></i>');}
         mesh+=face(0,0,W,D,"background:radial-gradient(#fffbe5,"+fill+");border-radius:50%;transform:translateZ("+H+"px);");
       }
-      return '<div class="ref3" style="left:'+(x+(a-W)/2)+'px;top:'+(y+(b-D)/2)+'px;width:'+W+'px;height:'+D+'px;transform:rotateZ('+(-90*facing)+'deg)">'+face(0,0,W,D,"background:#48372422;box-shadow:0 0 6px #41322233;"+selectedStyle)+mesh+'</div>';
+      return '<div class="ref3" style="left:'+(x+(a-W)/2)+'px;top:'+(y+(b-D)/2)+'px;width:'+W+'px;height:'+D+'px;transform:translateZ('+raised+'px) rotateZ('+(-90*facing)+'deg)">'+face(0,0,W,D,"background:#48372422;box-shadow:0 0 6px #41322233;"+selectedStyle)+mesh+'</div>';
     }
     const doorPanels=panels?'<div class="door-panels '+(item.doorStyle==="sliding"?"sliding":"")+'" style="grid-template-columns:repeat('+panels+',1fr)">'+Array.from({length:panels},(_,j)=>'<div class="door-panel"><i class="door-handle '+(j%2?"left":"")+'"></i></div>').join("")+'</div>':item.type==="drawers"?'<div class="drawer-panels"><i></i><i></i><i></i></div>':"";
     let top=item.type==="sink"?'<span class="sink-basin"></span>':["queen","single"].includes(item.type)?'<div class="bed-top"><div class="bed-pillows"><i></i>'+(item.type==="queen"?"<i></i>":"")+'</div><div class="bed-cover"></div></div>':["sofa","armchair"].includes(item.type)?'<div class="sofa-top"><i></i><i></i><i></i></div>':"";
     if(top&&facing)top='<div style="position:absolute;width:'+(facing%2?b:a)+'px;height:'+(facing%2?a:b)+'px;transform:rotate('+(-90*facing)+'deg)">'+top+'</div>';
     const cuboid=(X,Y,A,B,Z,height,style,content="")=>face(X,Y,A,B,style+"transform:translateZ("+(Z+height)+"px);",content)+face(X,Y+B,A,height,style+"filter:brightness(.85);transform-origin:top left;transform:translateZ("+Z+"px) rotateX(90deg);")+face(X+A,Y,B,height,style+"filter:brightness(.7);transform-origin:top left;transform:translateZ("+Z+"px) rotateZ(90deg) rotateX(90deg);");
     if(["coffee","dining","desk"].includes(item.type)){const leg=Math.min(a,b)*.07,thick=Math.min(c*.12,8);return [[x,y],[x+a-leg,y],[x,y+b-leg],[x+a-leg,y+b-leg]].map(([X,Y])=>cuboid(X,Y,leg,leg,0,c-thick,"background:#675845;")).join("")+cuboid(x,y,a,b,c-thick,thick,bg+selectedStyle);}
-    return face(x,y,a,b,bg+selectedStyle+"transform:translateZ("+c+"px);",top)+
-      face(x,y+b,a,c,bg+"filter:brightness(.9);transform-origin:top left;transform:rotateX(90deg);",facing===0?doorPanels:"")+
+    return face(x,y,a,b,bg+selectedStyle+"transform:translateZ("+(c+raised)+"px);",top)+
+      face(x,y+b,a,c,bg+"filter:brightness(.9);transform-origin:top left;transform:translateZ("+raised+"px) rotateX(90deg);",facing===0?doorPanels:"")+
       face(x,y,a,c,bg+"filter:brightness(.82);transform-origin:top left;transform:rotateX(90deg);",facing===2?doorPanels:"")+
-      face(x+a,y,b,c,bg+"filter:brightness(.76);transform-origin:top left;transform:rotateZ(90deg) rotateX(90deg);",facing===1?doorPanels:"")+
+      face(x+a,y,b,c,bg+"filter:brightness(.76);transform-origin:top left;transform:translateZ("+raised+"px) rotateZ(90deg) rotateX(90deg);",facing===1?doorPanels:"")+
       face(x,y,b,c,bg+"filter:brightness(.82);transform-origin:top left;transform:rotateZ(90deg) rotateX(90deg);",facing===3?doorPanels:"");
 
   };
-  const wallStyle="background:#e3eadf;transform-origin:top left;";
+  const edgeHeight=(v,u)=>wallView==="all"?wall:wallView==="cutaway"?wall*.22:(u.x>v.x||u.y<v.y)?wall:wall*.18;
+  const wallStyle="background:"+surfaceBackground(state.surfaces?.wall,"#e3eadf")+";transform-origin:top left;";
   const window='<div style="position:absolute;left:'+1000*modelScale+'px;top:'+1100*modelScale+'px;width:'+1100*modelScale+'px;height:'+800*modelScale+'px;background:#bfdcdb;border:3px solid #8dada7"></div>';
   viewport.innerHTML='<div id="scene" class="scene" aria-label="Interactive 3D room" tabindex="0"><div class="model" id="model" style="width:'+w+'px;height:'+d+'px">'+
-    face(0,0,w,d,"background:repeating-linear-gradient(90deg,#eedfc6 0 15px,#e3cfae 15px 17px);"+(state.outline?"clip-path:polygon("+shape().map(v=>(v.x/state.width*100)+"% "+(v.y/state.depth*100)+"%").join(",")+");":""),'<canvas id="lightmap"></canvas>')+
-    (state.outline?shape().map((v,i)=>{const u=shape()[(i+1)%shape().length],dx=u.x-v.x,dy=u.y-v.y;return face(v.x*modelScale,v.y*modelScale,Math.hypot(dx,dy)*modelScale,wall*.32,wallStyle+"transform:rotateZ("+Math.atan2(dy,dx)*180/Math.PI+"deg) rotateX(90deg);");}).join(""):face(0,0,w,wall,wallStyle+"transform:rotateX(90deg);",state.fixtures===false?"":window)+face(0,0,d,wall,wallStyle+"transform:rotateZ(90deg) rotateX(90deg);"))+
+    face(0,0,w,d,"background:"+surfaceBackground(state.surfaces?.floor,"repeating-linear-gradient(90deg,#eedfc6 0 15px,#e3cfae 15px 17px)")+";"+(state.outline?"clip-path:polygon("+shape().map(v=>(v.x/state.width*100)+"% "+(v.y/state.depth*100)+"%").join(",")+");":""),'<canvas id="lightmap"></canvas>')+
+    (state.outline?shape().map((v,i)=>{const u=shape()[(i+1)%shape().length],dx=u.x-v.x,dy=u.y-v.y;return face(v.x*modelScale,v.y*modelScale,Math.hypot(dx,dy)*modelScale,edgeHeight(v,u),wallStyle+"transform:rotateZ("+Math.atan2(dy,dx)*180/Math.PI+"deg) rotateX(90deg);");}).join(""):face(0,0,w,wallView==="cutaway"?wall*.22:wall,wallStyle+"transform:rotateX(90deg);",state.fixtures===false||wallView==="cutaway"?"":window)+face(0,0,d,wallView==="cutaway"?wall*.22:wall,wallStyle+"transform:rotateZ(90deg) rotateX(90deg);")+(wallView==="all"?face(0,d,w,wall,wallStyle+"transform:rotateX(90deg);")+face(w,0,d,wall,wallStyle+"transform:rotateZ(90deg) rotateX(90deg);"):""))+
     state.items.map(box).join("")+'</div><div class="orbit-tools"><button id="left-orbit" aria-label="Orbit left">↶</button><button id="right-orbit" aria-label="Orbit right">↷</button><button id="reset-orbit">Reset view</button></div></div>';
   const scene=byId("scene");
   illuminate(modelScale,w,d);
@@ -779,11 +808,11 @@ function renderThree() {
 }
 byId("room-form").onsubmit=event=>{
   event.preventDefault();
-  const width=Number(byId("room-width").value),depth=Number(byId("room-depth").value);const outline=state.outline?.map(v=>({x:Math.round(v.x*width/state.width),y:Math.round(v.y*depth/state.depth)}));commit({...state,width,depth,verified:byId("verified").checked,fixtures:byId("fixtures").checked,...(outline?{outline}:{})});
+  const width=Number(byId("room-width").value),depth=Number(byId("room-depth").value);const outline=state.outline?.map(v=>({x:Math.round(v.x*width/state.width),y:Math.round(v.y*depth/state.depth)}));commit({...state,width,depth,height:Number(byId("room-height").value),verified:byId("verified").checked,fixtures:byId("fixtures").checked,...(outline?{outline}:{})});
 };
-byId("room-width").oninput=byId("room-depth").oninput=()=>{byId("verified").checked=false;};
+byId("room-height").oninput=byId("room-width").oninput=byId("room-depth").oninput=()=>{byId("verified").checked=false;};
 byId("plan-mode").onclick=()=>{mode="plan";render();};
-byId("three-mode").onclick=()=>{mode="three";render();};
+byId("three-mode").onclick=()=>{mode="three";render();};byId("wall-view").onchange=()=>{wallView=byId("wall-view").value;renderThree();};
 byId("undo").onclick=undo;
 byId("redo").onclick=redo;
 byId("zoom-in").onclick=()=>{zoom=Math.min(1.8,zoom+.15);render();};
@@ -857,8 +886,8 @@ function flatStatus(){
 }
 function syncRoom(){
  if(!flat||!activeRoom)return;
- if(activeRoom.width!==state.width||activeRoom.depth!==state.depth)activeRoom.basis="estimated";
- Object.assign(activeRoom,{width:state.width,depth:state.depth,items:structuredClone(state.items),outline:state.outline});
+ if(activeRoom.width!==state.width||activeRoom.depth!==state.depth||activeRoom.height!==roomHeight())activeRoom.basis="estimated";
+ Object.assign(activeRoom,{width:state.width,depth:state.depth,height:roomHeight(),items:structuredClone(state.items),surfaces:state.surfaces,outline:state.outline});
  flat.pending=true;storeFlat();
 }
 function storeFlat(){
@@ -877,7 +906,7 @@ function changeRoom(id){
  }
  const rooms=flat.draft.rooms,r=rooms.find(v=>v.id===id)||rooms[0];
  activeRoom=r;
- state={width:r.width,depth:r.depth,items:structuredClone(r.items),next:Math.max(0,...r.items.map(i=>i.id))+1,outline:r.outline,fixtures:false,verified:false};
+ state={width:r.width,depth:r.depth,height:r.height,items:structuredClone(r.items),next:Math.max(0,...r.items.map(i=>i.id))+1,outline:r.outline,surfaces:r.surfaces,fixtures:false,verified:false};
  previous.length=following.length=0;selected=state.items[0]?.id??null;zoom=1;drag=null;
  byId("room-picker").value=r.id;byId("room-count").textContent=(rooms.indexOf(r)+1)+" of "+rooms.length;
  byId("plan-title").textContent=r.name;byId("project-label").textContent=params.get("name")||"Flat inspection";
@@ -997,6 +1026,38 @@ async function saveProject(){
     render();
   }
 }
+let chosenSwatch=null;
+const targetKind={wall:["Paint"],floor:["Flooring"],item:["Laminate","Fabric","Countertop","Paint"]};
+function switchLibrary(materials){byId("material-panel").hidden=!materials;byId("furniture-panel").hidden=materials;for(const [id,active] of [["furniture-tab",!materials],["materials-tab",materials]]){byId(id).classList.toggle("active",active);byId(id).setAttribute("aria-pressed",String(active));}if(materials)refreshMaterialSummary();}
+function setMaterialTypes(){
+ byId("material-code").value="";byId("material-other-brand").value="";chosenSwatch=null;const target=byId("material-target").value;const prior=byId("material-kind").value;byId("material-kind").replaceChildren(...targetKind[target].map(k=>new Option(k,k)));if(targetKind[target].includes(prior))byId("material-kind").value=prior;
+ showMaterialSwatches();
+}
+function showMaterialSwatches(){
+ const kind=byId("material-kind").value,previousBrand=byId("material-brand").value,filter=byId("material-search").value.trim().toLowerCase();
+ byId("material-brand").replaceChildren(new Option("Unspecified",""),...materialSources.filter(s=>s.kind===kind).map(s=>new Option(s.brand,s.brand)));
+ if([...byId("material-brand").options].some(o=>o.value===previousBrand))byId("material-brand").value=previousBrand;
+ const list=materialPalette.filter(s=>s.kind===kind&&s.label.toLowerCase().includes(filter));
+ byId("material-swatches").replaceChildren(...list.map(s=>{const b=document.createElement("button"),sw=document.createElement("i"),label=document.createElement("span");b.type="button";sw.style.background=surfaceBackground(s,s.color);label.textContent=s.label;b.append(sw,label);b.setAttribute("aria-pressed",String(chosenSwatch===s.label));b.onclick=()=>{chosenSwatch=s.label;byId("material-code").value="";byId("material-other-brand").value="";byId("material-color").value=s.color;byId("material-name").value=s.label;byId("material-finish").value=s.finish;byId("material-swatches").querySelectorAll("button").forEach(el=>el.setAttribute("aria-pressed",String(el===b)));};return b;}));
+}
+function refreshMaterialSummary(){
+ const target=byId("material-target").value,item=itemById(selected),ref=target==="item"?item?.materialRef:state.surfaces?.[target];byId("apply-material").disabled=target==="item"&&!item;
+ byId("material-applied").textContent=(target==="item"?(item?catalogue[item.type].name:"Select furniture on the plan first"):target==="wall"?"Current room walls":"Current room floor")+(ref?" · "+ref.label+(ref.brand?" · "+ref.brand:"")+(ref.code?" · "+ref.code:""):" · Default finish");
+}
+byId("furniture-tab").onclick=()=>switchLibrary(false);byId("materials-tab").onclick=()=>switchLibrary(true);
+byId("material-target").onchange=()=>{setMaterialTypes();refreshMaterialSummary();};byId("material-kind").onchange=()=>{chosenSwatch=null;byId("material-code").value="";showMaterialSwatches();};
+byId("material-search").oninput=()=>showMaterialSwatches();
+byId("apply-material").onclick=()=>{
+ const target=byId("material-target").value,item=itemById(selected);
+ if(target==="item"&&!item)return;
+ const ref={kind:byId("material-kind").value,label:byId("material-name").value.trim().slice(0,80)||"Custom shade",color:safeMaterialColor(byId("material-color").value,"#f3eee2"),finish:byId("material-finish").value};
+ const brand=byId("material-other-brand").value.trim().slice(0,80)||byId("material-brand").value,code=byId("material-code").value.trim().slice(0,80);if(brand)ref.brand=brand;if(code)ref.code=code;
+ if(target==="item")updateItem({...item,materialRef:ref,color:ref.color,finish:ref.finish});else commit({...state,surfaces:{...state.surfaces,[target]:ref}});
+ byId("material-status").textContent=ref.label+" applied. Save the design to keep the finish.";
+};
+for(const source of materialSources){const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.brand+" ↗";byId("material-sources").append(a);}
+setMaterialTypes();if(params.get("materials")==="1")switchLibrary(true);
+
 drawCatalogue();
 render();
 let lastWidth=byId("viewport").clientWidth;

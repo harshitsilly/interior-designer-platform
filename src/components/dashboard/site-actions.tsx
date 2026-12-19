@@ -38,7 +38,7 @@ export function SiteAction({
     dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const label = workTitle ? 'Create work order' : plannedDay ? "Plan tomorrow" : inspect ? "New flat" : flagged ? "Undo flag" : kind;
+  const label = workTitle ? 'Create work order' : plannedDay ? "Plan tomorrow" : kind==="New project" ? "New flat" : flagged ? "Undo flag" : kind;
   const attach = (node: HTMLDialogElement | null) => {
     dialog.current = node;
     if (auto && node && !node.open && !node.dataset.opened) {
@@ -60,23 +60,21 @@ export function SiteAction({
             { id: string },
             { name: string; description: string; status: string }
           >("/api/projects", {
-            name: value("title"),
+            name: value("title") || [value("society").split(",")[0],value("unit"),value("bhk")&&value("bhk")+" BHK"].filter(Boolean).join(" · ").slice(0,140)||"New flat",
             description: [
               value("society"),
+              value("bhk")&&"Flat type: "+value("bhk")+" BHK",
               value("unit"),
               value("area") && value("area") + " sq ft",
               value("description"),
             ]
               .filter(Boolean)
               .join("\n"),
-            status: value("status"),
+            status: "PLANNING",
           });
-          if (inspect || value("startInspection")) {
-            window.location.assign("/survey-demo.html?project=" + encodeURIComponent(p.id));
-            return;
-          }
-          destination = "/contractor/projects/" + encodeURIComponent(p.id);
-          break;
+          const search=new URLSearchParams({project:p.id,society:value("society"),bhk:value("bhk")});
+          window.location.assign("/survey-demo.html?"+search.toString());
+          return;
         }
         case "New work order":
           await apiPost("/api/work-orders", {
@@ -149,27 +147,9 @@ export function SiteAction({
               </Link>
             ))}
           {kind==="New work order" && <label>Work date (IST)<input name="planned" type="date" required={!!plannedDay} defaultValue={plannedDay}/></label>}
-          {kind.startsWith("New") && (
-            <>
-              <label>
-                {kind === "New project" ? "Project name" : "Work item"}
-                <input defaultValue={workTitle} name="title" required maxLength={140} />
-              </label>
-              <label>
-                {kind === "New project"
-                  ? "Scope (optional)"
-                  : "Work instructions"}
-                <textarea
-                  name="description"
-                  required={kind === "New work order"}
-                />
-              </label>
-            </>
-          )}
           {kind === "New project" && (
             <>
               <SocietyField />
-              {!inspect && <label><input type="checkbox" name="startInspection" defaultChecked /> Open flat inspection after creating</label>}
               <label>
                 Tower, flat &amp; floor
                 <input
@@ -184,15 +164,22 @@ export function SiteAction({
               </label>
             </>
           )}
-          {kind === "New project" && (
-            <label>
-              Starting status
-              <select name="status">
-                <option value="PLANNING">Planning</option>
-                <option value="ACTIVE">Active</option>
-                <option value="ON_HOLD">On hold</option>
-              </select>
-            </label>
+          {kind.startsWith("New") && (
+            <>
+              <label>
+                {kind === "New project" ? "Project name (optional)" : "Work item"}
+                <input defaultValue={workTitle} name="title" required={kind!=="New project"} maxLength={140} />
+              </label>
+              <label>
+                {kind === "New project"
+                  ? "Scope (optional)"
+                  : "Work instructions"}
+                <textarea
+                  name="description"
+                  required={kind === "New work order"}
+                />
+              </label>
+            </>
           )}
           {person &&
             (people.length ? (
@@ -234,7 +221,7 @@ export function SiteAction({
             </button>
             {!missing && (
               <button disabled={busy} className="cs-btn">
-                {busy ? "Saving…" : plannedDay ? "Schedule work" : inspect ? "Create & inspect flat" : "Confirm"}
+                {busy ? "Saving…" : plannedDay ? "Schedule work" : kind==="New project" ? "Create & inspect flat" : "Confirm"}
               </button>
             )}
           </div>

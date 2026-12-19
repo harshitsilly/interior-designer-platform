@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSessionUser, jsonError, jsonOk } from "@/app/api/_utils";
-import { sharedKey, reserveAI } from "@/lib/shared-ai";
+import { sharedKey, reserveAI, reservePaidAI } from "@/lib/shared-ai";
 export const maxDuration = 60;
 const catalog: Record<string, number[]> = {
   sink: [800, 600, 860],
@@ -113,22 +113,22 @@ export async function POST(req: NextRequest) {
   try {
     const reason = await reserveAI(s.user.id, isBill ? "bill" : "layout");
     if (reason) return jsonError(reason, 429);
-    const response = await fetch(
+    const call = (model:string,timeout:number,paid=false) => fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
         method: "POST",
         redirect: "error",
         cache: "no-store",
-        signal: AbortSignal.timeout(48000),
+        signal: AbortSignal.timeout(timeout),
         headers: {
           Authorization: "Bearer " + key,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          model: "openrouter/free",
+          model,
           provider: {
             allow_fallbacks: true,
-            max_price: { prompt: 0, completion: 0, image: 0 },
+            max_price: paid ? { prompt: 0.10, completion: 0.40 } : { prompt: 0, completion: 0, image: 0 },
           },
           temperature: 0.1,
           max_tokens: 1600,
@@ -142,27 +142,33 @@ export async function POST(req: NextRequest) {
           ],
         }),
       },
-    );
+    ).catch(()=>new Response(null,{status:503}));
+    let response=await call("openrouter/free",17000);
+    if([404,429,502,503,504].includes(response.status)){
+      if(await reservePaidAI(s.user.id,isBill?"bill":"layout"))response=await call("google/gemini-2.5-flash-lite",32000,true);
+      else return jsonError("AI fallback budget reached. Try again later or use manual entry.",429);
+    }
+    if(response.status===402)return jsonError("AI credits need funding. Contact the platform administrator.",503);
     if (response.status === 401 || response.status === 403)
       return jsonError(
         "AI service credentials need attention. Contact the platform administrator.",
         403,
       );
     if (response.status === 429) {
-      // OpenRouter may throttle a provider or the shared account. Never switch to paid models.
+      // OpenRouter may throttle both shared and individual providers.
       const details = await response.json().catch(() => null);
       const message = String(details?.error?.message ?? "");
       const sharedQuota = /free-models-per-(day|min(?:ute)?)|daily (?:free|request) limit|requests per day/i.test(message);
       return jsonError(
         sharedQuota
-          ? "The shared free AI allowance is exhausted. Try again when it resets."
-          : "Free AI providers are busy. Try again shortly or use the offline tools.",
+          ? "The shared AI allowance is exhausted. Try again when it resets."
+          : "AI providers are busy. Try again shortly or use the offline tools.",
         429,
       );
     }
     if (!response.ok)
       return jsonError(
-        "Free AI is temporarily unavailable. Try again or use the offline tools.",
+        "AI is temporarily unavailable. Try again or use the offline tools.",
         503,
       );
     const raw = (await response.json()).choices?.[0]?.message?.content;

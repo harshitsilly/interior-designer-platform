@@ -45,3 +45,14 @@ export async function reserveAI(owner: string, kind: "bill" | "layout") {
     return null;
   });
 }
+
+/** Keep the initial paid trial bounded across all workspaces and routes. */
+export async function reservePaidAI(owner:string,kind:"bill"|"layout") {
+ return prisma.$transaction(async tx=>{
+   await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(481529376)`;
+   const [r]=await tx.$queryRaw<{daily:number;monthly:number}[]>`SELECT count(*) FILTER (WHERE attempted_at>now()-interval '24 hours')::int daily,count(*)::int monthly FROM interior_ops.ai_attempts WHERE paid_fallback AND attempted_at>now()-interval '30 days'`;
+   if(r.daily>=25||r.monthly>=300)return false;
+   await tx.$executeRaw`INSERT INTO interior_ops.ai_attempts(owner_id,kind,paid_fallback) VALUES(${owner},${kind},true)`;
+   return true;
+ });
+}

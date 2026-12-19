@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { furnitureTypes, appearance, outlineSchema, validOutline, fitsOutline } from "@/lib/inspection";
+import { furnitureTypes, appearance, surfacesSchema, outlineSchema, validOutline, fitsOutline } from "@/lib/inspection";
 import { prisma } from "@/lib/prisma";
 import { apiErrorResponse,jsonError,jsonOk,requireSessionUser } from "@/app/api/_utils";
 
@@ -9,7 +9,7 @@ const item=z.object({
   x:z.number().int().min(0).max(10000),
   y:z.number().int().min(0).max(10000),
   w:z.number().int().min(200).max(4000),
-  d:z.number().int().min(200).max(4000),
+  d:z.number().int().min(10).max(4000),
   h:z.number().int().min(10).max(2900),
   ...appearance,
 }).strict();
@@ -17,11 +17,13 @@ const layout=z.object({
   width:z.number().int().min(1000).max(10000),
   depth:z.number().int().min(1000).max(10000),
   verified:z.boolean(),
+  height:z.number().int().min(2100).max(4000).optional(),
   next:z.number().int().positive().max(1000000),
   items:z.array(item).max(180),
   fixtures:z.boolean().optional(),
+  surfaces:surfacesSchema.optional(),
   outline:outlineSchema.optional(),
-}).strict().refine(plan=>validOutline(plan.outline,plan.width,plan.depth)&&new Set(plan.items.map(entry=>entry.id)).size===plan.items.length&&plan.items.every(entry=>entry.id<plan.next&&fitsOutline(plan.outline,entry)));
+}).strict().refine(plan=>validOutline(plan.outline,plan.width,plan.depth)&&new Set(plan.items.map(entry=>entry.id)).size===plan.items.length&&plan.items.every(entry=>entry.id<plan.next&&(entry.mountHeight===undefined||entry.mountHeight+entry.h<=(plan.height??2700))&&fitsOutline(plan.outline,entry)));
 const change=z.object({layout,version:z.number().int().min(0).max(1000000000)}).strict();
 type Context={params:Promise<{projectId:string}>};
 type Saved={layout:z.infer<typeof layout>;version:number};

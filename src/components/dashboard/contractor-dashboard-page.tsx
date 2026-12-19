@@ -494,12 +494,11 @@ export async function ContractorDashboardPage({
     return (
       <div className="cs-page">
         {strip}
-        <SiteCalendar key={one.id} id={one.id}/>
         <div className="cs-grid">
           <article>
             {art(one)}
-            <h2>Site readiness</h2>
-            <a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspect flat · AI Studio →</a>
+            <h2>Design &amp; site readiness</h2>
+            <div className="cs-row"><a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspect &amp; client brief →</a><Link href={link(one,"floor-plan")} target="_blank" rel="noopener">Open room designer →</Link></div>
             <p style={{whiteSpace:"pre-line"}}>{one.description}</p>
             <p>
               {one.progressUpdates[0]
@@ -536,6 +535,7 @@ export async function ContractorDashboardPage({
             )}
           </article>
         </div>
+        <SiteCalendar key={one.id} id={one.id}/>
       </div>
     );
   const pending = waiting.reduce((sum, x) => sum + Number(x.q.amount), 0);

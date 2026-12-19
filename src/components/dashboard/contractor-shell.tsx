@@ -35,17 +35,17 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
   const toggle=(key:string)=>setExpanded(old=>old.includes(key)?[]:[key]);
   const projectLink=(slug:string,global:string)=>base?base+(slug?"/"+slug:""):root+global;
   const groups=[
-    {key:"projects",label:"Projects",icon:FolderOpen,items:[
-      {label:"All projects",href:root+"/projects"},
+    {key:"projects",label:"Flats & projects",icon:FolderOpen,items:[
+      {label:"All flats",href:root+"/projects"},
       ...(base?[{label:"Project overview",href:base}]:[]),
-      {label:"Site work",href:projectLink("work-orders","/work-orders")},
-      {label:"Worker updates",href:projectLink("progress-updates","/progress-updates")},
+      {label:"Site work & schedule",href:projectLink("work-orders","/work-orders")},
+      ...(base?[{label:"Worker updates",href:base+"/progress-updates"}]:[]),
       {label:"Site diary & bills",href:projectLink("diary","/diaries")},
       {label:"Client requests",href:root+"/improvement-requests"},
     ]},
     {key:"design",label:"Design studio",icon:DraftingCompass,items:[
-      {label:base?"Furnish rooms":"All designs",href:projectLink("floor-plan","/studio")},
-      {label:"Inspect a flat",href:"/survey-demo.html"+(selected?"?project="+encodeURIComponent(selected):"")},
+      {label:base?"Furniture & materials":"All designs",href:projectLink("floor-plan","/studio")},
+      ...(base?[{label:"Inspect & client brief",href:"/survey-demo.html?project="+encodeURIComponent(selected)}]:[{label:"Material catalogue",href:"/floor-plan.html?materials=1"}]),
     ]},
     {key:"finance",label:"Finance",icon:Wallet,items:[
       {label:"Estimates",href:projectLink("estimates","/estimates")},
@@ -77,14 +77,13 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
       router.push(root+"/"+(match?(global[section]||section||"projects"):segment||"projects"));
     }
   }
-  const actions=[
-    [projectLink("diary","/diaries"),"Scan bill or add diary entry",Camera],
-    [root+"/money"+(selected?"?projectId="+encodeURIComponent(selected):""),"Expense or client receipt",Wallet],
-    [root+"/projects?create=1","New project",FolderOpen],
+  const actions=active==="finance"?[
+    [root+"/money"+(selected?"?projectId="+encodeURIComponent(selected):""),"Expense or receipt",Wallet],
     [projectLink("estimates","/estimates")+"?create=1","New estimate",FileText],
+  ] as const:active==="team"?[[root+"/team"+(selected?"?projectId="+encodeURIComponent(selected):""),"Invite team member",UserPlus]] as const:active==="projects"&&selected?[
+    [projectLink("diary","/diaries"),"Scan bill or add diary entry",Camera],
     [projectLink("work-orders","/work-orders")+"?create=1","New work order",ClipboardList],
-    [root+"/team"+(selected?"?projectId="+encodeURIComponent(selected):""),"Invite team member",UserPlus],
-  ] as const;
+  ] as const:[[root+"/projects?create=1","New flat",FolderOpen]] as const;
   const close=()=>menu.current?.close();
   function navLink(item:Item){
     return <Link key={item.href} target={item.href.endsWith("/floor-plan")?"_blank":undefined} rel="noopener" className="cs-sub-link" href={item.href} onClick={close} aria-current={isCurrent(item)?"page":undefined}>{item.label}<NavigationStatus/></Link>
@@ -109,14 +108,14 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
       <header className="cs-head">
         <span className="cs-breadcrumb">{currentLabel}</span>
         <label className="cs-project-picker"><span>Project</span><select aria-label="Switch project" value={selected} onChange={e=>switchProject(e.target.value)}><option value="">All projects</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        <button onClick={()=>add.current?.showModal()}><Plus size={17}/> Create</button>
+        {!(segment==="projects"&&!selected||segment==="studio")&&(actions.length===1?<Link className="cs-btn" href={actions[0][0]}><Plus size={17}/> {actions[0][1]}</Link>:<button onClick={()=>add.current?.showModal()}><Plus size={17}/> {active==="finance"?"Add finance entry":"Add site entry"}</button>)}
       </header>
       <div className="cs-content">{["progress-updates","invoices","improvement-requests","labor-assignments"].includes(segment)||/\/(manage|register)$/.test(path)?<div className="cs-legacy">{children}</div>:children}</div>
     </div>
     <nav className="cs-bottom" aria-label="Quick access">
       <Link href={root} aria-current={active==="home"?"page":undefined}><House size={19}/> Today</Link>
       <Link href={root+"/projects"} aria-current={active==="projects"?"page":undefined}><FolderOpen size={19}/> Projects</Link>
-      <button onClick={()=>add.current?.showModal()}><Plus/> Create</button>
+      {actions.length===1?<Link href={actions[0][0]}><Plus/> Add</Link>:<button onClick={()=>add.current?.showModal()}><Plus/> Add</button>}
       <Link href={root+"/money"+(selected?"?projectId="+encodeURIComponent(selected):"")} aria-current={active==="finance"?"page":undefined}><Wallet size={19}/> Finance</Link>
       <button onClick={()=>menu.current?.showModal()} aria-haspopup="dialog"><Menu size={19}/> More</button>
     </nav>

@@ -145,7 +145,7 @@ export default async function Money({
     <div className="ledger">
       {q.projectId ? <ProjectNavigation project={project} view="money" /> : <Link href={base}>Open {project.name} →</Link>}
       <h1>Expenses &amp; profit</h1>
-      <form className="switch" action={path}>
+      {!q.projectId&&<form className="switch" action={path}>
         <select
           aria-label="Project"
           name="projectId"
@@ -159,7 +159,7 @@ export default async function Money({
           ))}
         </select>
         <button>View</button>
-      </form>
+      </form>}
       {q.result && Object.hasOwn(messages, q.result) && (
         <p role="status">{messages[q.result]}</p>
       )}

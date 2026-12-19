@@ -15,14 +15,30 @@ function checklist(){
 checklist();
 $("refine").onclick=()=>{if(!busy)$("editor-open")?.click()};
 $("revise").onclick=()=>{$("brief").focus();$("brief").scrollIntoView({block:"center"})};
-function setBusy(v){busy=v;for(const id of ["plan","auto-plan","analyse","without-audio","ocr-plan","save","sample","sample2","irish","project"])$(id).disabled=v||(id==="save"&&!project); }
+function setBusy(v){busy=v;for(const id of ["plan","auto-plan","video","audio","camera","record","audio-clips","analyse","without-audio","ocr-plan","save","sample","sample2","irish","project"])$(id).disabled=v||(id==="save"&&!project); }
 async function openProject(){
  draft=null;version=0;pending=false;selected="";loadCache();
  if(project){try{const r=await fetch(api(),{cache:"no-store"});const j=await r.json();if(!r.ok)throw Error(j.error||"Project unavailable.");if(!pending){draft=j.data.draft;version=j.data.version;cache();}else if(version!==j.data.version){report("save-status","A newer saved version exists. Reload before saving.");}report("project-status","Project selected · inspection drafts are private.");}catch(e){report("project-status",e.message);}}
  else report("project-status","Choose a project to save the inspection.");
- try{const handoff=JSON.parse(sessionStorage.getItem("interior-inspection-return")||"null");if(handoff?.key===cacheKey()&&draft){const room=draft.rooms.find(r=>r.id===handoff.id);if(room&&handoff.layout){room.width=handoff.layout.width;room.depth=handoff.layout.depth;room.items=handoff.layout.items;room.outline=handoff.layout.outline;room.basis="estimated";pending=true;selected=room.id;cache();}sessionStorage.removeItem("interior-inspection-return");}}catch{}
+ try{const handoff=JSON.parse(sessionStorage.getItem("interior-inspection-return")||"null");if(handoff?.key===cacheKey()&&draft){const room=draft.rooms.find(r=>r.id===handoff.id);if(room&&handoff.layout){room.width=handoff.layout.width;room.depth=handoff.layout.depth;room.height=handoff.layout.height||room.height;room.items=handoff.layout.items;room.outline=handoff.layout.outline;room.surfaces=handoff.layout.surfaces;room.basis="estimated";pending=true;selected=room.id;cache();}sessionStorage.removeItem("interior-inspection-return");}}catch{}
  try{const focus=JSON.parse(sessionStorage.getItem("interior-inspection-focus"));if(focus?.key===cacheKey()){selected=focus.id;sessionStorage.removeItem("interior-inspection-focus");}}catch{}
- render();
+ render();void lookupFlatPlans();
+}
+async function lookupFlatPlans(){
+ const box=$("flat-library"),list=$("flat-library-matches");list.replaceChildren();box.hidden=true;
+ if(!project||draft)return;
+ const id=project,current=availableProjects.find(p=>p.id===id),parts=String(current?.description||"").split("\n"),society=id===params.get("project")&&params.get("society")||parts[0]||"",bhk=id===params.get("project")&&params.get("bhk")||/^Flat type: (.+) BHK$/.exec(parts[1]||"")?.[1]||"";
+ if(!society||!bhk)return;
+ box.hidden=false;report("flat-library-info",society+" · "+bhk+" BHK. Looking for available layouts…");
+ $("builder-search").href="https://www.google.com/search?q="+encodeURIComponent(society+" "+bhk+" BHK official builder floor plan brochure");
+ const add=(label,action)=>{const b=document.createElement("button");b.type="button";b.className="soft";b.textContent=label;b.onclick=()=>{if(!busy)action();};list.append(b);};
+ if(/\birish pearls?\b/i.test(society)&&bhk==="3")add("Irish Pearls · Towers A–B · 1,590 sq ft",()=>{if(confirm("Use the 1,590 sq ft reference only if this is the correct flat variant?"))irishReference();});
+ try{
+ const r=await fetch("/api/floor-plan-catalogue?"+new URLSearchParams({society,bhk}));if(!r.ok)throw Error();const {data}=await r.json();
+ if(project!==id||draft)return;
+ for(const entry of data.items||[])add("Reuse "+entry.label,()=>{if(!confirm("Confirm the tower and unit variant match this saved geometry?"))return;draft=structuredClone(entry.draft);selected=draft.rooms[0].id;pending=true;render();cache();status("Matched layout ready. Attach recordings and refine with AI.");});
+ report("flat-library-info",society+" · "+bhk+" BHK · "+(list.children.length?list.children.length+" available layout(s). Confirm the variant before applying.":"No matching floor plan yet. Upload a drawing to build one."));
+ }catch{if(project===id)report("flat-library-info",society+" · "+bhk+" BHK · Upload the plan or choose an available reference.");}
 }
 async function init(){
  setBusy(true);
@@ -31,12 +47,12 @@ async function init(){
 }
 $("project").onchange=()=>{if(busy)return;if(pending&&!confirm("Switch project? Your unsaved draft stays in this tab.")){$("project").value=project;return;}if(activeStream||activeRecorder?.state==="recording"){$("project").value=project;status("Stop recording before switching.");return}
  if((planBlob||videoBlob||audioBlob)&&!confirm("Clear attached media and switch projects?")){$("project").value=project;return}
- cache();uploadSequence++;preparing=false;planBlob=videoBlob=audioBlob=null;$("consent").checked=false;$("brief").value="";
+ cache();uploadSequence++;preparing=false;planBlob=videoBlob=audioBlob=null;audioClips=[];$("audio-clips").replaceChildren();$("audio-clips").hidden=true;$("consent").checked=false;$("brief").value="";
  for(const key of ["plan","video","audio"]){const el=$(key+"-preview");if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.hidden=true;el.removeAttribute("src");$(key).value="";report(key+"-status","")}
  $("audio-download").hidden=true;checklist();project=$("project").value;history.replaceState(null,"",location.pathname+(project?"?project="+encodeURIComponent(project):""));void openProject();};
 function preview(id,file){checklist();const el=$(id);if(el.dataset.url)URL.revokeObjectURL(el.dataset.url);el.src=URL.createObjectURL(file);el.dataset.url=el.src;el.hidden=false;}
 async function jpeg(img,max=1400){const width=img.videoWidth||img.naturalWidth||img.width,height=img.videoHeight||img.naturalHeight||img.height;if(!width||!height)throw Error("Could not decode image.");let scale=Math.min(1,max/Math.max(width,height));const c=document.createElement("canvas");c.width=Math.round(width*scale);c.height=Math.round(height*scale);c.getContext("2d").drawImage(img,0,0,c.width,c.height);return new Promise((resolve,reject)=>c.toBlob(b=>b?resolve(b):reject(Error("Image conversion failed.")),"image/jpeg",.78));}
-let uploadSequence=0,preparing=false;
+let uploadSequence=0,preparing=false;let audioClips=[];
 async function readImage(input){
  try{return await createImageBitmap(input)}catch{
  const img=new Image(),url=URL.createObjectURL(input);
@@ -111,7 +127,9 @@ $("plan").onchange=async e=>{
  }catch(err){if(seq===uploadSequence)report("plan-status",err.message==="size"?"Image is too large. Try a smaller copy.":"Cannot open this image. Choose a readable JPG, PNG or WebP.")}
  finally{if(seq===uploadSequence){preparing=false;autoPlan()}e.target.value=""}
 };
-function setMedia(kind,file){if(kind==="video"){videoBlob=file;preview("video-preview",file);report("video-status","Video ready · AI uses up to four representative frames.");}else{audioBlob=file;preview("audio-preview",file);$("audio-download").href=$("audio-preview").src;$("audio-download").hidden=false;report("audio-status","Audio ready · AI analyses the first 60 seconds.");}}
+function setMedia(kind,file){if(kind==="video"){videoBlob=file;preview("video-preview",file);report("video-status","Video ready · AI uses up to four representative frames.");}else{if(audioClips.length>=10){report("audio-status","Ten conversations are already in this tab. Review or download them before adding more.");return;}audioClips.push(file);const picker=$("audio-clips");picker.append(new Option("Conversation "+audioClips.length,String(audioClips.length-1)));picker.value=String(audioClips.length-1);picker.hidden=false;chooseAudio(audioClips.length-1);}}
+function chooseAudio(i){audioBlob=audioClips[i];if(!audioBlob)return;preview("audio-preview",audioBlob);$("audio-download").href=$("audio-preview").src;$("audio-download").hidden=false;report("audio-status","Conversation "+(i+1)+" of "+audioClips.length+" selected · AI analyses up to 60 seconds. Generate a revision to include the next conversation.");}
+$("audio-clips").onchange=()=>chooseAudio(Number($("audio-clips").value));
 $("video").onchange=e=>{const f=e.target.files[0];if(f)setMedia("video",f);};
 $("audio").onchange=e=>{const f=e.target.files[0];if(f&&f.size<=25000000)setMedia("audio",f);else if(f)report("audio-status","Use a shorter clip under 25 MB.");};
 async function record(kind){
@@ -171,8 +189,8 @@ async function analyse(skipAudio,ocrOnly=false){
  if(busy||activeRecorder?.state==="recording"){status("Stop recording before analysis.");return;}
  if(!$("consent").checked){status("Confirm consent before sending media.");return;}
  if(draft&&!confirm("Generate a new AI revision? This will replace the current editable draft (save or download it first if you want to retain it)."))return;
- setBusy(true);status("Preparing media and sampling walkthrough frames…");
- try{const f=new FormData();f.set("consent","yes");let b=$("brief").value.trim();if(draft)b=(b+"\nPrevious brief: "+draft.brief+"\nPrevious rooms: "+draft.rooms.map(r=>r.name+" "+r.width+"×"+r.depth+" at "+r.x+","+r.y).join("; ")).slice(0,5000);f.set("brief",b);
+ setBusy(true);$("status").classList.add("working");status("Preparing media and sampling walkthrough frames…");
+ try{const f=new FormData();f.set("consent","yes");let b=$("brief").value.trim();if(audioBlob&&!skipAudio)b+= "\nSelected client conversation "+($("audio-clips").selectedIndex+1)+". Integrate it with the existing brief when revising.";if(draft)b=(b+"\nPrevious brief: "+draft.brief+"\nPrevious rooms: "+draft.rooms.map(r=>r.name+" "+r.width+"×"+r.depth+" at "+r.x+","+r.y).join("; ")).slice(0,5000);f.set("brief",b);
  if(planBlob)f.set("plan",planBlob,"plan.jpg");
  const frames=ocrOnly?[]:await getFrames();frames.forEach((frame,i)=>f.append("frame",frame,"frame-"+i+".jpg"));
  if(audioBlob&&!skipAudio){status("Preparing first 60 seconds of conversation…");f.set("audio",await audioWav(),"conversation.wav");}
@@ -189,7 +207,7 @@ async function analyse(skipAudio,ocrOnly=false){
   draft=trace;message=reason+" Opened a local wall trace. Check room sizes and names.";
  }else draft=j.data;
  selected=draft.rooms[0].id;pending=true;cache();render();status(message);$("result").scrollIntoView({block:"start"});
- }catch(e){status(e.message+" Your capture is still available in this tab.");}finally{setBusy(false);}
+ }catch(e){status(e.message+" Your capture is still available in this tab.");}finally{$("status").classList.remove("working");setBusy(false);}
 }
 $("analyse").onclick=()=>void analyse(false);$("without-audio").onclick=()=>void analyse(true);$("ocr-plan").onclick=()=>void analyse(true,true);
 $("interpreted").oninput=()=>{if(draft){draft.brief=$("interpreted").value;pending=true;cache();}};
@@ -201,11 +219,11 @@ function paint(){
  if(!draft)return;const c=$("canvas"),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;const dpr=Math.min(2,devicePixelRatio||1);c.width=w*dpr;c.height=h*dpr;const g=c.getContext("2d");g.scale(dpr,dpr);
  const rooms=draft.rooms,W=Math.max(...rooms.map(r=>r.x+r.width)),D=Math.max(...rooms.map(r=>r.y+r.depth)),colors={living:"#d1dfcf",bedroom:"#e1cfb7",kitchen:"#c9d9df",bath:"#cbd9cd",balcony:"#d6e8de",dressing:"#e2d8bd",other:"#e1e5d9"};
  g.clearRect(0,0,w,h);
- if(mode==="2d"){const s=Math.min((w-40)/W,(h-40)/D),ox=(w-W*s)/2,oy=(h-D*s)/2;planTransform={s,ox,oy};for(const r of rooms){const x=ox+r.x*s,y=oy+r.y*s,a=r.width*s,b=r.depth*s,points=outline(r);g.beginPath();points.forEach((v,i)=>i?g.lineTo(x+v.x*s,y+v.y*s):g.moveTo(x+v.x*s,y+v.y*s));g.closePath();g.fillStyle=colors[r.kind]||"#ddd";g.fill();g.strokeStyle=r.id===selected?"#136345":"#587162";g.lineWidth=r.id===selected?3:1.4;g.stroke();for(const i of r.items){g.fillStyle=i.color||"#a98c65";g.fillRect(x+i.x*s,y+i.y*s,i.w*s,i.d*s);g.strokeStyle="#ffffffbb";g.lineWidth=1;g.strokeRect(x+i.x*s,y+i.y*s,i.w*s,i.d*s);}g.fillStyle="#142e24";g.textAlign="center";g.font="600 12px system-ui";g.fillText(r.name,x+a/2,y+b/2,Math.max(20,a-5));if(r.id===selected){for(const v of points){g.beginPath();g.arc(x+v.x*s,y+v.y*s,4.5,0,Math.PI*2);g.fillStyle="#fff";g.fill();g.strokeStyle="#136345";g.stroke();}}}}
+ if(mode==="2d"){const s=Math.min((w-40)/W,(h-40)/D),ox=(w-W*s)/2,oy=(h-D*s)/2;planTransform={s,ox,oy};for(const r of rooms){const x=ox+r.x*s,y=oy+r.y*s,a=r.width*s,b=r.depth*s,points=outline(r);g.beginPath();points.forEach((v,i)=>i?g.lineTo(x+v.x*s,y+v.y*s):g.moveTo(x+v.x*s,y+v.y*s));g.closePath();g.fillStyle=/^#[0-9a-fA-F]{6}$/.test(r.surfaces?.floor?.color||"")?r.surfaces.floor.color:colors[r.kind]||"#ddd";g.fill();g.strokeStyle=r.id===selected?"#136345":"#587162";g.lineWidth=r.id===selected?3:1.4;g.stroke();for(const i of r.items){g.fillStyle=i.color||"#a98c65";g.fillRect(x+i.x*s,y+i.y*s,i.w*s,i.d*s);g.strokeStyle="#ffffffbb";g.lineWidth=1;g.strokeRect(x+i.x*s,y+i.y*s,i.w*s,i.d*s);}g.fillStyle="#142e24";g.textAlign="center";g.font="600 12px system-ui";g.fillText(r.name,x+a/2,y+b/2,Math.max(20,a-5));if(r.id===selected){for(const v of points){g.beginPath();g.arc(x+v.x*s,y+v.y*s,4.5,0,Math.PI*2);g.fillStyle="#fff";g.fill();g.strokeStyle="#136345";g.stroke();}}}}
 
  else{const rad=rotation*Math.PI/180,cos=Math.cos(rad),sin=Math.sin(rad),projectRaw=(x,y,z=0)=>{const X=(x-W/2)*cos-(y-D/2)*sin,Y=(x-W/2)*sin+(y-D/2)*cos;return[X-Y,(X+Y)*.48-z*.72];};const all=rooms.flatMap(r=>[[r.x,r.y,0],[r.x+r.width,r.y,0],[r.x,r.y+r.depth,0],[r.x+r.width,r.y+r.depth,r.height]].map(a=>projectRaw(...a)));const minX=Math.min(...all.map(p=>p[0])),maxX=Math.max(...all.map(p=>p[0])),minY=Math.min(...all.map(p=>p[1])),maxY=Math.max(...all.map(p=>p[1]));const s=Math.min((w-36)/(maxX-minX||1),(h-36)/(maxY-minY||1)),ox=w/2-(minX+maxX)*s/2,oy=h/2-(minY+maxY)*s/2;const proj=(x,y,z)=>{const [a,b]=projectRaw(x,y,z);return[ox+a*s,oy+b*s]};const poly=(pts,color,stroke="#708475")=>{g.beginPath();pts.map(p=>proj(...p)).forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fillStyle=color;g.fill();g.strokeStyle=stroke;g.lineWidth=.9;g.stroke();};
  const sorted=[...rooms].sort((a,b)=>projectRaw(a.x+a.width/2,a.y+a.depth/2)[1]-projectRaw(b.x+b.width/2,b.y+b.depth/2)[1]);
- for(const r of sorted){const x=r.x,y=r.y,a=r.width,b=r.depth,z=Math.min(r.height,r.kind==="balcony"?300:650),points=outline(r);poly(points.map(v=>[x+v.x,y+v.y,0]),colors[r.kind]||"#ddd",r.id===selected?"#136345":"#708475");for(let n=0;n<points.length;n++){const v=points[n],u=points[(n+1)%points.length];poly([[x+v.x,y+v.y,0],[x+u.x,y+u.y,0],[x+u.x,y+u.y,z],[x+v.x,y+v.y,z]],"#d3e0d3");}for(const i of r.items){const X=x+i.x,Y=y+i.y,A=i.w,B=i.d,Z=i.h,col=i.color||"#c9a877";poly([[X,Y+B,0],[X+A,Y+B,0],[X+A,Y+B,Z],[X,Y+B,Z]],"#a99170");poly([[X+A,Y,0],[X+A,Y+B,0],[X+A,Y+B,Z],[X+A,Y,Z]],"#b19b7c");poly([[X,Y,Z],[X+A,Y,Z],[X+A,Y+B,Z],[X,Y+B,Z]],col);}const [tx,ty]=proj(x+a/2,y+b/2,0);g.fillStyle="#142e24";g.textAlign="center";g.font="600 11px system-ui";g.fillText(r.name,tx,ty,110);}
+ for(const r of sorted){const x=r.x,y=r.y,a=r.width,b=r.depth,z=Math.min(r.height,r.kind==="balcony"?300:650),points=outline(r);poly(points.map(v=>[x+v.x,y+v.y,0]),(/^#[0-9a-fA-F]{6}$/.test(r.surfaces?.floor?.color||"")?r.surfaces.floor.color:colors[r.kind]||"#ddd"),r.id===selected?"#136345":"#708475");for(let n=0;n<points.length;n++){const v=points[n],u=points[(n+1)%points.length];poly([[x+v.x,y+v.y,0],[x+u.x,y+u.y,0],[x+u.x,y+u.y,z],[x+v.x,y+v.y,z]],(/^#[0-9a-fA-F]{6}$/.test(r.surfaces?.wall?.color||"")?r.surfaces.wall.color:"#d3e0d3"));}for(const i of r.items){const X=x+i.x,Y=y+i.y,A=i.w,B=i.d,Z=i.h,col=i.color||"#c9a877";poly([[X,Y+B,0],[X+A,Y+B,0],[X+A,Y+B,Z],[X,Y+B,Z]],"#a99170");poly([[X+A,Y,0],[X+A,Y+B,0],[X+A,Y+B,Z],[X+A,Y,Z]],"#b19b7c");poly([[X,Y,Z],[X+A,Y,Z],[X+A,Y+B,Z],[X,Y+B,Z]],col);}const [tx,ty]=proj(x+a/2,y+b/2,0);g.fillStyle="#142e24";g.textAlign="center";g.font="600 11px system-ui";g.fillText(r.name,tx,ty,110);}
  }
 }
 function render(){
@@ -226,7 +244,7 @@ function render(){
  $("notch").onclick=()=>{const w=r.width,d=r.depth,p=[{x:0,y:0},{x:w,y:0},{x:w,y:Math.round(d*.65)},{x:Math.round(w*.65),y:Math.round(d*.65)},{x:Math.round(w*.65),y:d},{x:0,y:d}];if(r.items.some(i=>!fits(p,i))){report("room-status","Move furniture out of the recessed area first.");return;}r.outline=p;r.basis="estimated";pending=true;cache();render();};
  $("rectangle").onclick=()=>{delete r.outline;r.basis="estimated";pending=true;cache();render();};
  $("editor-open").disabled=false;
- $("editor-open").onclick=()=>{cache();sessionStorage.setItem("interior-survey-draft",JSON.stringify({width:r.width,depth:r.depth,verified:false,fixtures:false,outline:r.outline,items:r.items,next:Math.max(0,...r.items.map(i=>i.id))+1}));sessionStorage.setItem("interior-inspection-handoff",JSON.stringify({key:cacheKey(),project,id:r.id}));location.href="/floor-plan.html?survey=1&inspection=1";};
+ $("editor-open").onclick=()=>{cache();sessionStorage.setItem("interior-survey-draft",JSON.stringify({width:r.width,depth:r.depth,height:r.height,verified:false,fixtures:false,outline:r.outline,surfaces:r.surfaces,items:r.items,next:Math.max(0,...r.items.map(i=>i.id))+1}));sessionStorage.setItem("interior-inspection-handoff",JSON.stringify({key:cacheKey(),project,id:r.id}));location.href="/floor-plan.html?survey=1&inspection=1";};
  $("save").disabled=!project||busy;paint();
 }
 $("two").onclick=()=>{mode="2d";$("two").classList.add("selected");$("three").classList.remove("selected");paint();};

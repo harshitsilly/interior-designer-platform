@@ -1,0 +1,2 @@
+ALTER TABLE interior_ops.ai_attempts ADD COLUMN IF NOT EXISTS paid_fallback boolean NOT NULL DEFAULT false;
+CREATE INDEX IF NOT EXISTS ai_attempts_paid_time ON interior_ops.ai_attempts(attempted_at) WHERE paid_fallback;
