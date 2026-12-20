@@ -284,18 +284,26 @@ export async function ContractorDashboardPage({
         task("Site update due", p.name, link(p, "progress-updates"), p.id),
       ),
   ];
-  const art = (p: Site) => (
-    <div
-      aria-hidden="true"
-      className="cs-art"
-      style={{ backgroundImage: "url(/room-" + (all.indexOf(p) % 2) + ".svg)" }}
-    />
-  );
+  const identity = (p: Site) => {
+    const initial = p.name.trim().split(/\s+/u).filter(w=>w && !/^[·|—-]+$/.test(w)).slice(0,2).map(w=>Array.from(w)[0]).join("").toUpperCase();
+    const index = Array.from(p.id).reduce((n,c)=>(31*n+c.charCodeAt(0))>>>0,0);
+    const palette=["#dcece0","#f8e4cd","#dbe9f4","#e8e2f4","#f3deda","#e6ebce"];
+    const detail = p.description?.match(/^Flat type: (.+?) BHK$/m);
+    const area = p.description?.match(/^([0-9]+) sq ft$/m);
+    const facts = [detail?.[1] && (detail[1]==="Other"?"Other / villa":detail[1]+" BHK"),area?.[0]].filter(Boolean);
+    const update=p.progressUpdates[0];
+    return <div className="cs-identity">
+      <span aria-hidden="true" style={{background:palette[index%palette.length]}}>{initial||"⌂"}</span>
+      <div><strong>{facts.join(" · ") || (update ? "Last update · "+date(update.createdAt) : "No site updates yet")}</strong>
+        {facts.length>0 && <small>{update ? "Last update · "+date(update.createdAt) : "No site updates yet"}</small>}
+      </div>
+    </div>;
+  };
   const cards = (list: Site[]) => (
     <div className="cs-cards">
       {list.map((p) => (
         <Link className="cs-card" key={p.id} href={base(p.id)}>
-          {art(p)}
+          {identity(p)}
           <div>
             <header>
               <h3>{p.name}</h3>
@@ -496,7 +504,6 @@ export async function ContractorDashboardPage({
         {strip}
         <div className="cs-grid">
           <article>
-            {art(one)}
             <h2>Design &amp; site readiness</h2>
             <div className="cs-row"><a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspect &amp; client brief →</a><Link href={link(one,"floor-plan")} target="_blank" rel="noopener">Open room designer →</Link></div>
             <p style={{whiteSpace:"pre-line"}}>{one.description}</p>

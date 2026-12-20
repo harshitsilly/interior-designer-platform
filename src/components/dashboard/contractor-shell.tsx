@@ -2,7 +2,7 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { House, FolderOpen, ClipboardList, FileText, Users, Wallet, UserPlus, Plus, Menu, LogOut, Building2, X, DraftingCompass, Settings, Camera, ChevronDown } from "lucide-react";
 import "./contractor.css";
 
@@ -65,6 +65,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
       || (pathname===root+"/work-orders" && path===root+"/work-orders/manage")
       || (pathname===root+"/attendance" && path===root+"/attendance/register");
   }
+  const [switching, startSwitch] = useTransition();
   function switchProject(id:string) {
     const b=root+"/projects/"+encodeURIComponent(id);
     const view=match?section: segment==="studio"?"floor-plan":segment==="diaries"?"diary":segment==="attendance"?"team":segment==="invoices"?"payments":segment;
@@ -107,15 +108,15 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
     <div className="cs-body">
       <header className="cs-head">
         <span className="cs-breadcrumb">{currentLabel}</span>
-        <label className="cs-project-picker"><span>Project</span><select aria-label="Switch project" value={selected} onChange={e=>switchProject(e.target.value)}><option value="">All projects</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        {!(segment==="projects"&&!selected||segment==="studio")&&(actions.length===1?<Link className="cs-btn" href={actions[0][0]}><Plus size={17}/> {actions[0][1]}</Link>:<button onClick={()=>add.current?.showModal()}><Plus size={17}/> {active==="finance"?"Add finance entry":"Add site entry"}</button>)}
+        <label className="cs-project-picker"><span>Project</span><select id="project-picker" aria-label="Switch project" disabled={switching} value={selected} onChange={e=>{const id=e.target.value;startSwitch(()=>switchProject(id))}}><option value="">All projects</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        {!(segment==="projects"&&!selected||segment==="studio"||segment==="money")&&(actions.length===1?<Link className="cs-btn" href={actions[0][0]}><Plus size={17}/> {actions[0][1]}</Link>:<button onClick={()=>add.current?.showModal()}><Plus size={17}/> {active==="finance"?"Add finance entry":"Add site entry"}</button>)}
       </header>
-      <div className="cs-content">{["progress-updates","invoices","improvement-requests","labor-assignments"].includes(segment)||/\/(manage|register)$/.test(path)?<div className="cs-legacy">{children}</div>:children}</div>
+      <div className="cs-content" inert={switching} aria-busy={switching}>{["progress-updates","invoices","improvement-requests","labor-assignments"].includes(segment)||/\/(manage|register)$/.test(path)?<div className="cs-legacy">{children}</div>:children}</div>
     </div>
     <nav className="cs-bottom" aria-label="Quick access">
       <Link href={root} aria-current={active==="home"?"page":undefined}><House size={19}/> Today</Link>
       <Link href={root+"/projects"} aria-current={active==="projects"?"page":undefined}><FolderOpen size={19}/> Projects</Link>
-      {actions.length===1?<Link href={actions[0][0]}><Plus/> Add</Link>:<button onClick={()=>add.current?.showModal()}><Plus/> Add</button>}
+      {segment==="money" ? (selected ? <a href="#add-entry"><Plus/> Add</a> : <button onClick={()=>{const el=document.getElementById("project-picker") as HTMLSelectElement | null;el?.focus();try{el?.showPicker?.()}catch{}}}><FolderOpen/> Project</button>) : actions.length===1?<Link href={actions[0][0]}><Plus/> Add</Link>:<button onClick={()=>add.current?.showModal()}><Plus/> Add</button>}
       <Link href={root+"/money"+(selected?"?projectId="+encodeURIComponent(selected):"")} aria-current={active==="finance"?"page":undefined}><Wallet size={19}/> Finance</Link>
       <button onClick={()=>menu.current?.showModal()} aria-haspopup="dialog"><Menu size={19}/> More</button>
     </nav>

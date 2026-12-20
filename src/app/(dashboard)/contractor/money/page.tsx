@@ -8,7 +8,7 @@ import { requireDashboardSession } from "@/lib/dashboard-auth";
 import { indiaDay } from "@/lib/daily";
 import { successor } from "@/lib/quote-server";
 import "./money.css";
-import { ProjectNavigation } from "@/components/dashboard/project-navigation";
+
 
 const categories = [
   "Materials",
@@ -103,9 +103,34 @@ export default async function Money({
         </Link>
       </div>
     );
-  const project = q.projectId
-    ? sites.find((p) => p.id === q.projectId)
-    : sites[0];
+  if (!q.projectId) {
+    const sums = await prisma.$queryRaw<{project_id:string; cost:string; received:string}[]>`
+      SELECT project_id,
+        COALESCE(SUM(amount) FILTER (WHERE category <> 'Client receipt'), 0)::text AS cost,
+        COALESCE(SUM(amount) FILTER (WHERE category = 'Client receipt'), 0)::text AS received
+      FROM interior_ops.ledger
+      WHERE owner_id=${user.id} AND voided_at IS NULL GROUP BY project_id`;
+    const amounts = new Map(sums.map(row => [row.project_id,row]));
+    const list = sites.map(site => {
+      const row=amounts.get(site.id);
+      return {...site,cost:paise(row?.cost || "0"),received:paise(row?.received || "0")};
+    });
+    return <section className="ledger cs-ledger-home">
+      <h1>Expenses &amp; profit</h1>
+      <div className="cs-totals">
+        <div>Expenses<strong>{cash(list.reduce((total,p)=>total+p.cost,0))}</strong></div>
+        <div>Client receipts<strong>{cash(list.reduce((total,p)=>total+p.received,0))}</strong></div>
+      </div>
+      <p>Choose a project to add an entry or review its profit.</p>
+      <div className="cs-ledger-list">{list.map(p=><Link key={p.id} href={url(p.id)}>
+        <strong>{p.name}</strong>
+        <span>Expenses <b>{cash(p.cost)}</b></span>
+        <span>Received <b>{cash(p.received)}</b></span>
+        <span aria-hidden="true">→</span>
+      </Link>)}</div>
+    </section>;
+  }
+  const project = sites.find(p=>p.id===q.projectId);
   if (!project) notFound();
   const id = project.id;
   const [quotes, rows] = await Promise.all([
@@ -143,23 +168,8 @@ export default async function Money({
   const base = "/contractor/projects/" + encodeURIComponent(id);
   return (
     <div className="ledger">
-      {q.projectId ? <ProjectNavigation project={project} view="money" /> : <Link href={base}>Open {project.name} →</Link>}
-      <h1>Expenses &amp; profit</h1>
-      {!q.projectId&&<form className="switch" action={path}>
-        <select
-          aria-label="Project"
-          name="projectId"
-          defaultValue={id}
-          key={id}
-        >
-          {sites.map((s) => (
-            <option value={s.id} key={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </select>
-        <button>View</button>
-      </form>}
+      <Link href={path}>← All projects</Link>
+      <h1>{project.name}</h1>
       {q.result && Object.hasOwn(messages, q.result) && (
         <p role="status">{messages[q.result]}</p>
       )}
@@ -198,8 +208,9 @@ export default async function Money({
         status.
       </p>
       <div className="books">
-        <article>
+        <article id="add-entry" style={{scrollMarginTop:16}}>
           <h2>{bill ? "Review diary bill" : "Add entry"}</h2>
+          <p>Project · <strong>{project.name}</strong></p>
           <form key={randomUUID()} action={save.bind(null, id)}>
             <input type="hidden" name="id" value={randomUUID()} />
             <input type="hidden" name="bill" value={bill} />

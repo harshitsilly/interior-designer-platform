@@ -120,7 +120,7 @@ export function SiteAction({
       <button className="cs-btn" onClick={() => dialog.current?.showModal()}>
         {label}
       </button>
-      <dialog className="cs-modal" ref={attach}>
+      <dialog className={kind==="New project"?"cs-modal cs-flat":"cs-modal"} aria-label={label} ref={attach}>
         <form
           onSubmit={(ev) => {
             ev.preventDefault();
@@ -150,6 +150,7 @@ export function SiteAction({
           {kind === "New project" && (
             <>
               <SocietyField />
+              <div className="cs-flat-pair">
               <label>
                 Tower, flat &amp; floor
                 <input
@@ -162,18 +163,22 @@ export function SiteAction({
                 Area (sq ft)
                 <input type="number" min="1" name="area" inputMode="numeric" />
               </label>
+              </div>
+              <details>
+                <summary>Project name &amp; scope (optional)</summary>
+                <label>Project name<input name="title" maxLength={140} placeholder="Use the flat details" /></label>
+                <label>Scope<textarea name="description" rows={2} /></label>
+              </details>
             </>
           )}
-          {kind.startsWith("New") && (
+          {kind === "New work order" && (
             <>
               <label>
-                {kind === "New project" ? "Project name (optional)" : "Work item"}
-                <input defaultValue={workTitle} name="title" required={kind!=="New project"} maxLength={140} />
+                Work item
+                <input defaultValue={workTitle} name="title" required maxLength={140} />
               </label>
               <label>
-                {kind === "New project"
-                  ? "Scope (optional)"
-                  : "Work instructions"}
+                Work instructions
                 <textarea
                   name="description"
                   required={kind === "New work order"}
@@ -211,7 +216,7 @@ export function SiteAction({
             </p>
           )}
           {error && <p role="alert">{error}</p>}
-          <div className="cs-row">
+          <div className="cs-row cs-submit">
             <button
               type="button"
               className="cs-btn"

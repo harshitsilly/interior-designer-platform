@@ -42,7 +42,7 @@ export function SocietyField() {
     };
   }, [value, focused]);
   return (
-    <div style={{ display: "grid", gap: 6 }}>
+    <div style={{ display: "grid", gap: 6 }} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setFocused(false)}}>
       <label>
         Society &amp; locality
         <input
@@ -57,7 +57,8 @@ export function SocietyField() {
           }}
           onFocus={() => setFocused(true)}
           onKeyDown={(e) => {
-            if (e.key === "Escape") {
+            if (focused && e.key === "Escape") {
+              e.preventDefault();
               e.stopPropagation();
               setFocused(false);
             }
@@ -70,7 +71,7 @@ export function SocietyField() {
           aria-label="Society suggestions"
           role="group"
           style={{
-            maxHeight: 190,
+            maxHeight: "min(180px,25dvh)",
             overflowY: "auto",
             display: "grid",
             gap: 4,
@@ -83,6 +84,7 @@ export function SocietyField() {
             <button
               type="button"
               key={s.city + s.locality + s.name}
+              onMouseDown={e=>e.preventDefault()}
               onClick={() => {
                 setValue([s.name, s.locality, s.city].join(", "));
                 setFocused(false);
@@ -106,8 +108,8 @@ export function SocietyField() {
           ))}
         </div>
       )}
-      <label>Flat configuration<select name="bhk" value={bhk} onChange={e=>setBhk(e.target.value)}><option value="">Choose BHK (optional)</option>{["1","2","3","4","5","Other"].map(n=><option key={n} value={n}>{n==="Other"?"Other / villa":n+" BHK"}</option>)}</select></label>
-      <small>{/irish pearl/i.test(value)&&bhk==="3"?"Irish Pearls 3 BHK · 1,590 sq ft reference available. Confirm the tower/variant in the next step.":"We will check matching saved layouts in the next step. You can upload any builder drawing if none matches."}</small>
+      <label>Flat configuration<select name="bhk" value={bhk} onFocus={()=>setFocused(false)} onChange={e=>setBhk(e.target.value)}><option value="">Choose BHK (optional)</option>{["1","2","3","4","5","Other"].map(n=><option key={n} value={n}>{n==="Other"?"Other / villa":n+" BHK"}</option>)}</select></label>
+      <small>{/irish pearl/i.test(value)&&bhk==="3"?"Irish Pearls 3 BHK · 1,590 sq ft reference available. Confirm the tower/variant in the next step.":"Next, choose a saved layout or upload your plan."}</small>
       {value.trim()&&bhk&&<a href={"https://www.google.com/search?q="+encodeURIComponent(value+" "+bhk+" BHK official builder floor plan brochure")} target="_blank" rel="noopener noreferrer">Find builder floor plan online ↗</a>}
     </div>
   );
