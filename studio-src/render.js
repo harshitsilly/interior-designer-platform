@@ -7,9 +7,6 @@ function createView(host,onPick) {
  const cam=new T.PerspectiveCamera(40,1,12,80000),scene=new T.Scene();
  const ray=new T.Raycaster(),walls=[],textures=new Map(),mats=new Map(),geos=new Map();
  let shot=null,ceiling,r,W,D,H,az=.48,el=.61,zoom=1,full=false,walk=false,lights=true,day=true,closed=false,focus=null;
- // Show the surface's actual tint while the grain image is decoding.
- const blank=document.createElement('canvas');blank.width=blank.height=1;
- const pixel=blank.getContext('2d');pixel.fillStyle='#fff';pixel.fillRect(0,0,1,1);
  const draw=()=>{if(!closed&&r)gl.render(scene,cam)};
  function material(ref,w,h){
   if(typeof ref==='string')ref={color:ref};
@@ -20,8 +17,18 @@ function createView(host,onPick) {
   if(url){
     if(!textures.has(url)){
       if(textures.size>=64){const key=textures.keys().next().value;textures.get(key).dispose();textures.delete(key)}
-      const tex=new T.TextureLoader().load(url,()=>{if(closed)return;mats.forEach(m=>{if(m.map?.source===tex.source)m.map.needsUpdate=true});draw()});
-      tex.image=blank;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
+      const tex=new T.TextureLoader().load(url,()=>{
+        if(closed)return;
+        // Allocate a GPU texture only once its real dimensions are known.
+        for(const m of mats.values()){
+          const pending=m.userData.pendingMap;
+          if(pending?.source!==tex.source)continue;
+          m.map=pending;m.map.needsUpdate=true;m.needsUpdate=true;
+          delete m.userData.pendingMap
+        }
+        draw()
+      });
+      tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
       textures.set(url,tex);
     }
     map=textures.get(url).clone();
@@ -31,7 +38,8 @@ function createView(host,onPick) {
     // The loader shares its image source across all material instances.
     map.needsUpdate=true;
   }
-  const m=new T.MeshStandardMaterial({color:ref.photo?'#ffffff':ref.color||'#d3c4ab',map,roughness:ref.finish==='gloss'?.21:.79,metalness:.02});
+  const m=new T.MeshStandardMaterial({color:ref.photo?'#ffffff':ref.color||'#d3c4ab',map:map?.image?map:null,roughness:ref.finish==='gloss'?.21:.79,metalness:.02});
+  if(map&&!map.image)m.userData.pendingMap=map;
   if(ref.finish==='glass'){m.transparent=true;m.opacity=.52;m.depthWrite=false}
   if(ref.glow)m.emissive.set(ref.color).multiplyScalar(1.5);
   mats.set(key,m);return m;
