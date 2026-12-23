@@ -1,9 +1,16 @@
 import { z } from "zod";
 export const furnitureTypes=["sink","drawers","base","dishwasher","pantry","island","wall","hob","fridge","queen","single","wardrobe","dressing","nightstand","sofa","armchair","coffee","tv","dining","desk","vanity","shower","wc","washer","television","lamp","rangeHood","chair","diningSet","microwave","oven","microTall","ovenTower","wfh","mirrorDresser","mandir","shoes","crockery","custom","wallTv","mirror","glassWall","vanityMirror","panelLight","surfaceLight","ledStrip","coveLight","pendantLight"] as const;
 export const finishSchema=z.enum(["laminate","wood","matte","gloss","glass","fabric"]);
-export const materialRefSchema=z.object({label:z.string().trim().min(1).max(80),kind:z.enum(["Paint","Laminate","Flooring","Fabric","Countertop"]),color:z.string().regex(/^#[0-9a-fA-F]{6}$/),finish:finishSchema,brand:z.string().max(80).optional(),code:z.string().max(80).optional()}).strict();
+export const materialRefSchema=z.object({label:z.string().trim().min(1).max(80),kind:z.enum(["Paint","Laminate","Flooring","Fabric","Countertop"]),color:z.string().regex(/^#[0-9a-fA-F]{6}$/),finish:finishSchema,brand:z.string().max(80).optional(),code:z.string().max(80).optional(),
+ grain:z.enum(["vertical","horizontal"]).optional(),
+ texture:z.enum(["warm","dark"]).optional(),
+ rate:z.number().min(0).max(100000).optional(),
+ photo:z.string().max(48000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).optional()
+}).strict();
 export const surfacesSchema=z.object({wall:materialRefSchema.optional(),floor:materialRefSchema.optional()}).strict();
-export const appearance={materialRef:materialRefSchema.optional(),mountHeight:z.number().int().min(0).max(3990).optional(),color:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),finish:finishSchema.optional(),doors:z.number().int().min(0).max(6).optional(),facing:z.number().int().min(0).max(3).optional(),doorStyle:z.enum(["hinged","sliding"]).optional()};
+export const appearance={
+ parts:z.object({front:materialRefSchema.optional(),side:materialRefSchema.optional(),loft:materialRefSchema.optional(),top:materialRefSchema.optional()}).strict().optional(),
+ materialRef:materialRefSchema.optional(),mountHeight:z.number().int().min(0).max(3990).optional(),color:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),finish:finishSchema.optional(),doors:z.number().int().min(0).max(6).optional(),facing:z.number().int().min(0).max(3).optional(),doorStyle:z.enum(["hinged","sliding"]).optional()};
 export const itemSchema=z.object({id:z.number().int().positive().max(1000000),type:z.enum(furnitureTypes),x:z.number().int().min(0).max(20000),y:z.number().int().min(0).max(20000),w:z.number().int().min(200).max(4000),d:z.number().int().min(10).max(4000),h:z.number().int().min(10).max(2900),...appearance}).strict();
 export const outlineSchema=z.array(z.object({x:z.number().int().min(0).max(10000),y:z.number().int().min(0).max(10000)}).strict()).min(3).max(30);
 type Point={x:number;y:number};

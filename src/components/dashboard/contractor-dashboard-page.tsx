@@ -348,6 +348,7 @@ export async function ContractorDashboardPage({
             auto={create}
           />
         </header>
+        {one && <SiteCalendar key={one.id} id={one.id}/>}
         {!orders.length && <p>No work orders yet.</p>}
         {orders.map(({ p, w, team }) => (
           <article key={w.id}>
@@ -502,10 +503,29 @@ export async function ContractorDashboardPage({
     return (
       <div className="cs-page">
         {strip}
-        <div className="cs-grid">
+        <nav className="cs-hub" aria-label="Project workspace">
+          <section>
+            <h2>Design &amp; quote</h2>
+            <a href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspection <small>Plan, photos &amp; brief</small></a>
+            <Link href={link(one,"floor-plan")} target="_blank" rel="noopener">Design Studio ↗ <small>2D, 3D &amp; materials</small></Link>
+            <Link href={link(one,"estimates")}>Estimate <small>{waiting.length ? waiting.length+" awaiting approval" : "Prepare a quote"}</small></Link>
+          </section>
+          <section>
+            <h2>On site</h2>
+            <Link href={link(one,"work-orders")}>Work &amp; calendar <small>{open.length} open · {free.length} unassigned</small></Link>
+            <Link href={link(one,"team")}>Team <small>{here.size} checked in</small></Link>
+            <Link href={link(one,"progress-updates")}>Worker updates <small>Daily progress</small></Link>
+          </section>
+          <section>
+            <h2>Records &amp; money</h2>
+            <Link href={link(one,"diary")}>Site diary <small>Notes, photos &amp; bills</small></Link>
+            <Link href={"/contractor/money?projectId="+encodeURIComponent(one.id)}>Expenses &amp; profit <small>Record costs</small></Link>
+            <Link href={link(one,"payments")}>Payments <small>{one.invoices.length} outstanding invoices</small></Link>
+          </section>
+        </nav>
+        <div className="cs-grid" style={{gridTemplateColumns:"1fr"}}>
           <article>
-            <h2>Design &amp; site readiness</h2>
-            <div className="cs-row"><a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspect &amp; client brief →</a><Link href={link(one,"floor-plan")} target="_blank" rel="noopener">Open room designer →</Link></div>
+            <h2>Site details</h2>
             <p style={{whiteSpace:"pre-line"}}>{one.description}</p>
             <p>
               {one.progressUpdates[0]
@@ -519,30 +539,9 @@ export async function ContractorDashboardPage({
               </>
             )}
           </article>
-          <article>
-            <h2>At a glance</h2>
-            {task(
-              "Estimates",
-              waiting.length + " awaiting approval",
-              link(one, "estimates"),
-              "q",
-            )}
-            {task(
-              "Work orders",
-              open.length + " open · " + free.length + " unassigned",
-              link(one, "work-orders"),
-              "w",
-            )}
-            {task("Team", here.size + " checked in", link(one, "team"), "a")}
-            {task(
-              "Payments",
-              one.invoices.length + " open invoices",
-              link(one, "payments"),
-              "i",
-            )}
-          </article>
+
         </div>
-        <SiteCalendar key={one.id} id={one.id}/>
+
       </div>
     );
   const pending = waiting.reduce((sum, x) => sum + Number(x.q.amount), 0);

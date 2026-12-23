@@ -3,7 +3,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { signOut } from "next-auth/react";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import { House, FolderOpen, ClipboardList, FileText, Users, Wallet, UserPlus, Plus, Menu, LogOut, Building2, X, DraftingCompass, Settings, Camera, ChevronDown } from "lucide-react";
+import { House, FolderOpen, Users, Wallet, Menu, LogOut, Building2, X, DraftingCompass, Settings, ChevronDown } from "lucide-react";
 import "./contractor.css";
 
 type Project = {id:string; name:string};
@@ -16,7 +16,7 @@ function NavigationStatus() {
 
 export function ContractorShell({children, projects=[]}:{children:ReactNode;projects?:Project[]}) {
   const path=usePathname(), router=useRouter(), q=useSearchParams();
-  const menu=useRef<HTMLDialogElement>(null), add=useRef<HTMLDialogElement>(null);
+  const menu=useRef<HTMLDialogElement>(null);
   const match=path.match(/^\/contractor\/projects\/([^/]+)(?:\/([^/]+))?/);
   const segment=path.split("/")[2]||"";
   const scope=match?.[1] || (["money","team"].includes(segment)?q.get("projectId")||"":"");
@@ -35,17 +35,17 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
   const toggle=(key:string)=>setExpanded(old=>old.includes(key)?[]:[key]);
   const projectLink=(slug:string,global:string)=>base?base+(slug?"/"+slug:""):root+global;
   const groups=[
-    {key:"projects",label:"Flats & projects",icon:FolderOpen,items:[
-      {label:"All flats",href:root+"/projects"},
+    {key:"projects",label:"Projects",icon:FolderOpen,items:[
+      {label:"All projects",href:root+"/projects"},
       ...(base?[{label:"Project overview",href:base}]:[]),
       {label:"Site work & schedule",href:projectLink("work-orders","/work-orders")},
       ...(base?[{label:"Worker updates",href:base+"/progress-updates"}]:[]),
       {label:"Site diary & bills",href:projectLink("diary","/diaries")},
       {label:"Client requests",href:root+"/improvement-requests"},
     ]},
-    {key:"design",label:"Design studio",icon:DraftingCompass,items:[
+    {key:"design",label:"Design Studio",icon:DraftingCompass,items:[
       {label:base?"Furniture & materials":"All designs",href:projectLink("floor-plan","/studio")},
-      ...(base?[{label:"Inspect & client brief",href:"/survey-demo.html?project="+encodeURIComponent(selected)}]:[{label:"Material catalogue",href:"/floor-plan.html?materials=1"}]),
+      ...(base?[{label:"Inspect & client brief",href:"/survey-demo.html?project="+encodeURIComponent(selected)}]:[]),
     ]},
     {key:"finance",label:"Finance",icon:Wallet,items:[
       {label:"Estimates",href:projectLink("estimates","/estimates")},
@@ -78,13 +78,6 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
       router.push(root+"/"+(match?(global[section]||section||"projects"):segment||"projects"));
     }
   }
-  const actions=active==="finance"?[
-    [root+"/money"+(selected?"?projectId="+encodeURIComponent(selected):""),"Expense or receipt",Wallet],
-    [projectLink("estimates","/estimates")+"?create=1","New estimate",FileText],
-  ] as const:active==="team"?[[root+"/team"+(selected?"?projectId="+encodeURIComponent(selected):""),"Invite team member",UserPlus]] as const:active==="projects"&&selected?[
-    [projectLink("diary","/diaries"),"Scan bill or add diary entry",Camera],
-    [projectLink("work-orders","/work-orders")+"?create=1","New work order",ClipboardList],
-  ] as const:[[root+"/projects?create=1","New flat",FolderOpen]] as const;
   const close=()=>menu.current?.close();
   function navLink(item:Item){
     return <Link key={item.href} target={item.href.endsWith("/floor-plan")?"_blank":undefined} rel="noopener" className="cs-sub-link" href={item.href} onClick={close} aria-current={isCurrent(item)?"page":undefined}>{item.label}<NavigationStatus/></Link>
@@ -107,22 +100,21 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
     <aside className="cs-rail">{nav}</aside>
     <div className="cs-body">
       <header className="cs-head">
-        <span className="cs-breadcrumb">{currentLabel}</span>
+        <button className="cs-mobile-menu" aria-label="All sections" onClick={()=>menu.current?.showModal()}><Menu size={18}/></button><span className="cs-breadcrumb">{currentLabel}</span>
         <label className="cs-project-picker"><span>Project</span><select id="project-picker" aria-label="Switch project" disabled={switching} value={selected} onChange={e=>{const id=e.target.value;startSwitch(()=>switchProject(id))}}><option value="">All projects</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-        {!(segment==="projects"&&!selected||segment==="studio"||segment==="money")&&(actions.length===1?<Link className="cs-btn" href={actions[0][0]}><Plus size={17}/> {actions[0][1]}</Link>:<button onClick={()=>add.current?.showModal()}><Plus size={17}/> {active==="finance"?"Add finance entry":"Add site entry"}</button>)}
       </header>
+      {(active==="finance"||active==="team"||(active==="projects"&&path!==base))&&<nav className="cs-section-links" aria-label={currentLabel}>{groups.find(g=>g.key===active)?.items.map(navLink)}</nav>}
       <div className="cs-content" inert={switching} aria-busy={switching}>{["progress-updates","invoices","improvement-requests","labor-assignments"].includes(segment)||/\/(manage|register)$/.test(path)?<div className="cs-legacy">{children}</div>:children}</div>
     </div>
     <nav className="cs-bottom" aria-label="Quick access">
       <Link href={root} aria-current={active==="home"?"page":undefined}><House size={19}/> Today</Link>
-      <Link href={root+"/projects"} aria-current={active==="projects"?"page":undefined}><FolderOpen size={19}/> Projects</Link>
-      {segment==="money" ? (selected ? <a href="#add-entry"><Plus/> Add</a> : <button onClick={()=>{const el=document.getElementById("project-picker") as HTMLSelectElement | null;el?.focus();try{el?.showPicker?.()}catch{}}}><FolderOpen/> Project</button>) : actions.length===1?<Link href={actions[0][0]}><Plus/> Add</Link>:<button onClick={()=>add.current?.showModal()}><Plus/> Add</button>}
+      <Link href={base||root+"/projects"} aria-current={active==="projects"?"page":undefined}><FolderOpen size={19}/> Projects</Link>
+      <Link href={projectLink("floor-plan","/studio")} aria-current={active==="design"?"page":undefined}><DraftingCompass size={19}/> Studio</Link>
       <Link href={root+"/money"+(selected?"?projectId="+encodeURIComponent(selected):"")} aria-current={active==="finance"?"page":undefined}><Wallet size={19}/> Finance</Link>
-      <button onClick={()=>menu.current?.showModal()} aria-haspopup="dialog"><Menu size={19}/> More</button>
+      <Link href={root+"/team"+(selected?"?projectId="+encodeURIComponent(selected):"")} aria-current={active==="team"?"page":undefined}><Users size={19}/> Team</Link>
     </nav>
     <dialog className="cs-menu" ref={menu} aria-label="All sections">
       <button className="float-right" aria-label="Close menu" onClick={close}><X/></button>{nav}
     </dialog>
-    <dialog className="cs-modal" ref={add} aria-label="Create"><button className="float-right" aria-label="Close" onClick={()=>add.current?.close()}><X/></button><h2>Create</h2>{actions.map(([href,label,Icon])=><Link key={href} href={href} onClick={()=>add.current?.close()}><Icon size={18}/>{label}</Link>)}</dialog>
   </main>
 }

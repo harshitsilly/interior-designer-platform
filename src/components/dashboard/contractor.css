@@ -497,3 +497,23 @@
 .cs-flat form {padding:14px 14px 0}
 .cs-flat-pair {gap:8px}
 }
+.cs .cs-head .cs-mobile-menu,.cs-section-links{display:none}
+.cs-hub{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cs-hub section{background:white;border:1px solid #d6dfd8;border-radius:16px;overflow:hidden}
+.cs-hub h2{background:#e8efe8;color:#1a473c;font-size:16px;font-weight:700;padding:15px 18px;margin:0}
+.cs-hub a{display:grid;padding:15px 18px;gap:3px;font-weight:650;border-top:1px solid #edf0ec}
+.cs-hub a small{font-weight:400}
+.cs-hub a:hover,.cs-hub a:focus-visible{border-color:#216557;background:#eff7f2}
+.cs-hub small{font-size:13px;color:#536a61}
+@media(max-width:900px){
+.cs .cs-head .cs-mobile-menu{display:flex;padding:10px;min-height:42px}
+.cs .cs-head .cs-project-picker{flex:1;width:auto}
+.cs-section-links{display:flex;overflow:auto;gap:6px;background:white;padding:2px 12px 9px}
+.cs-section-links .cs-sub-link{flex:none;min-height:42px;display:flex;align-items:center;border-radius:10px;padding:8px 11px;color:#25463c;font-size:13px}
+.cs-section-links a[aria-current]{background:#def0e6;color:#143f33}
+.cs-hub{grid-template-columns:1fr;gap:14px}
+.cs-hub h2{padding:10px 14px}
+.cs-hub a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;min-height:48px;font-size:14px}
+.cs-hub small{text-align:right;font-size:12px}
+.cs-bottom a[aria-current]{border-radius:12px;background:#e4efe8}
+}

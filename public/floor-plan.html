@@ -169,7 +169,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
   </div>
 </main>
 <dialog id="modal"></dialog>
-<script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
+<script src="/studio.js"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
 "use strict";
 const byId = id => document.getElementById(id);
 const catalogue = {
@@ -517,23 +517,46 @@ byId("make-quote").onclick=()=>{
  let name=r.name,n=1;while(rooms.some(v=>v.toLowerCase()===name.toLowerCase()))name=r.name+" "+(++n);
  rooms.push(name);
  for(const t of r.items){
- const spec=[t.w+" × "+t.d+" × "+t.h+" mm",t.finish,t.color,t.doors?t.doors+" doors":""].filter(Boolean).join(" · ");
+ const spec=[t.w+" × "+t.d+" × "+t.h+" mm",t.finish,t.color,t.doors?t.doors+" doors":"",window.InteriorStudio?.itemSpec(t)].filter(Boolean).join(" · ");
  const label=catalogue[t.type].name;
  const match=lines.find(l=>l.room===name&&l.name===label&&l.spec===spec);
- if(match)match.qty++;else lines.push({id:"placed-"+lines.length,room:name,name:label,spec,unit:t.type==="diningSet"?"set":"piece",qty:1,rate:prices[t.type]||10000});
+ if(match)match.qty++;else lines.push({id:"placed-"+lines.length,room:name,name:label,spec:spec.length<=500?spec:spec.slice(0,470)+"… See full design snapshot",unit:t.type==="diningSet"?"set":"piece",qty:1,rate:prices[t.type]||10000});
  }}
- openModal("Furniture estimate",'<p id="summary"></p><p>Illustrative rates only. Edit supplier prices, labour and taxes in the draft before sharing. Includes a snapshot of this layout.</p><button class="primary" id="draft">Create private draft</button><p id="failure" role="alert"></p>');
- byId("summary").textContent=rooms.length+" spaces · "+lines.reduce((n,l)=>n+l.qty,0)+" pieces / sets · ₹"+lines.reduce((n,l)=>n+l.qty*l.rate,0).toLocaleString("en-IN");
+ openModal("Design estimate",'<p id="summary"></p><p>Illustrative rates only. Edit supplier prices, labour and taxes in the draft before sharing. Includes a snapshot of this layout.</p><button class="primary" id="draft">Create private draft</button><p id="failure" role="alert"></p>');
  const btn=byId("draft");
- const reason=!pid?"Open a saved project first.":!lines.length?"Place furniture first.":lines.length>500||design.some(r=>r.items.length>40)?"Limit of 40 items per room and 500 lines per estimate.":design.some(r=>r.items.some(t=>problems(t,{...r,fixtures:false}).length))?"Resolve overlaps and out-of-bounds furniture first.":"";
- if(reason){btn.disabled=true;byId("failure").textContent=reason}
+ const materialLines=[];
+ // A separate quote avoids adding material cost twice to all-inclusive furniture rates.
+ for(const [i,room] of design.entries()){
+  for(const row of window.InteriorStudio?.quantities([room],Object.fromEntries(Object.entries(catalogue).map(([k,v])=>[k,v.name])))||[]){
+   if(row.part.endsWith("footprint only"))continue;
+   const {ref,area,part}=row;
+   materialLines.push({id:"finish-"+materialLines.length,room:rooms[i],name:part,spec:[ref.brand,ref.label,ref.code,ref.grain,ref.rate==null?"Rate needed":""].filter(Boolean).join(" · "),unit:"sq ft",qty:Math.max(.01,Number(area.toFixed(2))),rate:ref.rate??0});
+  }
+ }
+ const selector=document.createElement("select");selector.setAttribute("aria-label","Estimate scope");
+ selector.add(new Option("Furniture only","furniture"));
+ if(materialLines.length)selector.add(new Option("Finishes only · separate quote","materials"));
+ const detail=byId("summary").nextElementSibling;
+ byId("summary").before(selector);
+ let selectedLines=lines,kind="Furniture";
+ function refresh(){
+ const finishes=selector.value==="materials";
+ selectedLines=finishes?materialLines:lines;
+ kind=finishes?"Finishes":"Furniture";
+ detail.textContent=finishes?"Approximate surfaces only. Excludes furniture, footprint-only items, wastage, labour and taxes. Fill in missing rates and check sizes before sharing.":"Illustrative furniture rates only. Edit supplier prices, labour and taxes before sharing. Finish costs are available as a separate quote.";
+ const total=selectedLines.reduce((n,l)=>n+Math.round(l.qty*l.rate*100),0)/100;
+ byId("summary").textContent=rooms.length+" spaces · "+(finishes?selectedLines.length+" surfaces · "+selectedLines.filter(l=>l.rate===0).length+" zero rates":lines.reduce((n,l)=>n+l.qty,0)+" pieces / sets")+" · ₹"+total.toLocaleString("en-IN");
+ const reason=!pid?"Open a saved project first.":!selectedLines.length?"Place furniture first.":selectedLines.length>500||design.some(r=>r.items.length>40)?"Limit of 40 items per room and 500 lines per estimate.":design.some(r=>r.items.some(t=>problems(t,{...r,fixtures:false}).length))?"Resolve overlaps and out-of-bounds furniture first.":"";
+ btn.disabled=!!reason;byId("failure").textContent=reason;
+ }
+ selector.onchange=refresh;refresh();
  btn.onclick=async()=>{
- btn.disabled=true;
+ btn.disabled=true;selector.disabled=true;
  try{
- const response=await fetch("/api/estimates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({projectId:pid,title:"Furniture · "+new Date().toLocaleDateString("en-IN"),bedrooms:0,furnished:{rooms,lines,design,terms:"Indicative furniture rates. Confirm finishes, site measurements, labour and taxes before ordering.",change:""}})});
+ const response=await fetch("/api/estimates",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({projectId:pid,title:kind+" · "+new Date().toLocaleDateString("en-IN"),bedrooms:0,furnished:{rooms,lines:selectedLines,design,terms:detail.textContent,change:""}})});
  const j=await response.json();if(!response.ok)throw Error(j.error||"Check your layout and try again.");
  const link=document.createElement("a");link.href="/contractor/estimates?quote="+encodeURIComponent(j.data.id);link.target="_blank";link.rel="noopener";link.textContent="Open draft & edit rates ↗";btn.replaceWith(link);
- }catch(err){byId("failure").textContent=err.message;btn.disabled=false}
+ }catch(err){byId("failure").textContent=err.message;btn.disabled=false;selector.disabled=false}
  };
 };
 
@@ -585,6 +608,8 @@ function renderInspector() {
     fields.map(([key,label,min,max])=>'<label>'+label+' (mm)<input name="'+key+'" type="number" min="'+min+'" max="'+max+'" step="1" value="'+(key==="mountHeight"?mountHeightOf(item):item[key])+'" required></label>').join("")+
     '</div><section class="appearance"><h3>Appearance</h3><div class="fields"><label>Colour<input type="color" name="color" value="'+colorOf(item)+'"></label><label>Finish<select name="finish">'+["laminate","wood","matte","gloss","glass","fabric"].map(f=>'<option value="'+f+'" '+(finishOf(item)===f?"selected":"")+'>'+f+'</option>').join("")+'</select></label>'+(isCabinet(item)?'<label>Door / panel count<select name="doors">'+[0,1,2,3,4,5,6].map(n=>'<option value="'+n+'" '+(n===countDoors(item)?"selected":"")+'>'+n+'</option>').join("")+'</select></label><label>Door style<select name="doorStyle"><option value="hinged" '+(item.doorStyle!=="sliding"?"selected":"")+'>Hinged</option><option value="sliding" '+(item.doorStyle==="sliding"?"selected":"")+'>Sliding</option></select></label>':"")+'</div></section><div class="row"><button class="primary">Apply changes</button></div></form><div class="row"><button id="rotate" type="button">Rotate 90°</button><button id="remove" type="button">Remove</button></div>'+
     (issues.length?'<p class="alert">'+issues.join(" · ")+'</p>':'<p class="alert ok">Fits the current floor plan</p>');
+  const applied=window.InteriorStudio?.itemSpec(item);
+  if(applied){const p=document.createElement("p");p.textContent=applied;p.style.overflowWrap="anywhere";byId("item-form").before(p);}
   byId("item-form").oninput=e=>{e.currentTarget.dataset.modified="yes";};
   byId("item-form").onsubmit = event => {
     event.preventDefault();
@@ -606,7 +631,7 @@ function size(viewport) {
   return {scale:fit*zoom,w:state.width*fit*zoom,d:state.depth*fit*zoom};
 }
 function boxStyle(item,scale) {
-  return "left:"+item.x*scale+"px;top:"+item.y*scale+"px;width:"+item.w*scale+"px;height:"+item.d*scale+"px;--w:"+item.w*scale+"px;--d:"+item.d*scale+"px;--fill:"+colorOf(item);
+  return "left:"+item.x*scale+"px;top:"+item.y*scale+"px;width:"+item.w*scale+"px;height:"+item.d*scale+"px;--w:"+item.w*scale+"px;--d:"+item.d*scale+"px;--fill:"+safeMaterialColor(item.parts?.front?.color,colorOf(item));
 }
 function renderPlan() {
   const viewport=byId("viewport"), {scale,w,d}=size(viewport), opening=entry();
@@ -1120,6 +1145,7 @@ async function loadProject(){
     serverStatus="Project unavailable · sign in as the project contractor";
   }finally{
     workspace.inert=!serverLoaded;
+    if(serverLoaded)openRequestedStudio();
     render();
   }
 }
@@ -1218,7 +1244,7 @@ byId("apply-material").onclick=()=>{
  byId("material-status").textContent=ref.label+" applied. Save the design to keep the finish.";
 };
 for(const source of materialSources){const a=document.createElement("a");a.href=source.url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=source.brand+" ↗";byId("material-sources").append(a);}
-setMaterialTypes();if(params.get("materials")==="1")switchLibrary(true);
+setMaterialTypes();
 
 arrangePanels();
 drawCatalogue();
@@ -1231,6 +1257,47 @@ new ResizeObserver(()=>{
   lastWidth=current;lastHeight=height;
   if(mode==="plan")renderPlan();else renderThree();
 }).observe(byId("viewport"));
+</script>
+<script>
+const legacyStudio = Object.fromEntries(["materials-tab","tour","three-mode"].map(id=>[id,byId(id).onclick]));
+let studioRequested=false;
+function openRequestedStudio(){
+ if(studioRequested||!["materials","walk","3d"].some(param=>params.get(param)==="1"))return;
+ studioRequested=true;
+ byId(params.get("walk")==="1"?"tour":params.get("materials")==="1"?"materials-tab":"three-mode").click()
+}
+function openInteractiveStudio(action){
+ const fallback=()=>{
+   byId("plan-status").textContent="3D acceleration unavailable. Using basic preview.";
+   legacyStudio[action]();
+ };
+ if(!window.InteriorStudio)return fallback();
+ if(flatBusy||saving||workspace.inert)return;
+ const form=byId("item-form");
+ if(form?.dataset.modified==="yes"){
+   if(!form.reportValidity())return;
+   form.requestSubmit();
+   if(byId("item-form")?.dataset.modified==="yes")return;
+ }
+ const list=allRooms();
+ const restore=(i,id)=>{
+   if(flat&&activeRoom?.id!==list[i].id)changeRoom(list[i].id);
+   mode="plan";choose(id||null);
+ };
+ InteriorStudio.open({
+   rooms:list,room:activeRoom?.id,id:selected,names:Object.fromEntries(Object.entries(catalogue).map(([key,value])=>[key,value.name])),
+   name:params.get("name")||byId("project-label").textContent||"Floor plan",
+   status:"Save from 2D plan",tour:action==="tour",fallback,
+   changed(room,id){
+     if(flat&&activeRoom?.id!==room.id)changeRoom(room.id);
+     commit({...state,items:structuredClone(room.items),surfaces:structuredClone(room.surfaces)},Number(id)||null);
+     return !storageAvailable?"Draft in memory · save now":flatId||projectId?"Applied · save from 2D plan":"Applied to local draft";
+   },
+   exit:restore,quote(i,id){restore(i,id);byId("make-quote").click()}
+ });
+}
+for(const id of Object.keys(legacyStudio))byId(id).onclick=()=>openInteractiveStudio(id);
+if(!projectId)openRequestedStudio();
 </script>
 </body>
 </html>

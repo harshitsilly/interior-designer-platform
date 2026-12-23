@@ -1,0 +1,36 @@
+<div class="app">
+<header><button id="exit">‹ 2D plan</button><strong>Design Studio</strong><small id="project"></small><span class="push" id="status" role="status"></span><button id="cost">Materials list</button><button id="tour">▶ Walkthrough</button></header>
+<main>
+<section class="stage">
+ <div class="tools"><select id="room" aria-label="Room"></select><button id="day" class="push">Daylight</button><button id="lights">Lights</button><button id="full">Full walls</button><button id="undo">Undo</button></div>
+ <div id="view"></div>
+ <div class="controls"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button><span>Drag to orbit · Select furniture to edit</span><button id="fold">Hide panel</button></div>
+ <div id="label" hidden></div>
+ <div class="player" id="player" hidden><button id="play">Pause</button><button id="prev" aria-label="Previous room">‹</button><input id="scrub" type="range" aria-label="Tour progress" min="0" step=".01"><button id="next" aria-label="Next room">›</button><button id="fullscreen">Full screen</button><button id="stop">Exit tour</button></div>
+</section>
+<aside>
+<h2>Materials</h2>
+<div class="row"><select id="item" aria-label="Furniture or room surface"></select><select id="part" aria-label="Part"></select></div>
+<div id="summary"></div>
+<div class="row"><select id="type" aria-label="Material category"></select><button id="favs" aria-pressed="false">☆ Favourites</button></div>
+<label for="find">Find a finish</label><input type="search" id="find" placeholder="Name, supplier or shade code">
+<div id="swatches"></div>
+<div id="grain" class="row"><button id="vertical">↕ Vertical</button><button id="horizontal">↔ Horizontal</button></div>
+<div class="row"><button id="star">☆ Favourite</button><button id="import">＋ Sample photo</button></div>
+<input id="upload" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<details id="details"><summary>Supplier, product code &amp; price</summary>
+<label for="name">Finish name</label><input id="name" maxlength="80">
+<label for="brand">Brand or dealer</label><input id="brand" maxlength="80" list="vendors"><datalist id="vendors"></datalist>
+<div class="row"><label>Product code<input id="code" maxlength="80"></label><label>₹ / sq ft<input type="number" id="rate" min="0" max="100000" step=".01"></label></div>
+<label for="finish">Surface finish</label><select id="finish"></select>
+<label for="color">Colour tint</label><input type="color" id="color">
+</details>
+<details><summary>Manufacturer catalogues</summary><div id="suppliers"></div></details>
+<p class="hint">Stock textures are illustrative. Match a physical sample before ordering. Upload only images you can share with the project.</p>
+<div id="savebar"><button class="primary" id="apply">Apply finish</button><p role="status" id="feedback" class="hint"></p></div>
+</aside>
+</main>
+<dialog id="bill"><div class="subrow"><h2>Material purchase list</h2><button class="push" id="closeBill">Close</button></div>
+<p>Approximate areas in square feet. Furniture footprints are for reference and excluded from pricing. Check cutting sizes, wastage, sheet sizes, labour and taxes separately.</p><div id="lines"></div>
+<h3 id="total"></h3><div class="subrow"><button id="csv">Export CSV</button><button class="primary" id="quote">Review furniture estimate</button></div></dialog>
+</div>
