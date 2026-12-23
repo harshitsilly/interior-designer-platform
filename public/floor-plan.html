@@ -150,7 +150,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
     </aside>
     <section class="editor" aria-label="Design area">
       <div class="tools" aria-label="Plan controls">
-        <button id="tour">▶ Play tour</button><button id="openings" hidden>Doors & windows</button><button id="make-quote">Estimate</button><button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button><label id="wall-control"><input type="checkbox" id="wall-snap" checked> Snap to walls</label>
+        <button id="tour">▶ Walkthrough</button><button id="openings" hidden>Doors & windows</button><button id="make-quote">Estimate</button><button id="plan-mode" class="active" aria-pressed="true">2D floor plan</button><button id="three-mode" aria-pressed="false">3D view</button><label id="wall-control"><input type="checkbox" id="wall-snap" checked> Snap to walls</label>
         <span class="spacer"></span><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom" class="zoom-label">100%</output><button id="zoom-in" aria-label="Zoom in">+</button><button id="fit">Fit</button>
       </div>
       <div class="tools" id="lights" hidden><strong>Lighting</strong><button id="day">Daylight</button><button id="ceiling">Ceiling</button><button id="lamps">Lamps</button><select id="wall-view" aria-label="3D wall height"><option value="rear">Auto cutaway</option><option value="cutaway">Low walls</option><option value="all">All walls full height</option></select><select id="tone" aria-label="Light colour"><option value="warm">Warm</option><option value="cool">Cool</option></select><input type="range" id="level" aria-label="Light intensity" min="0" max="100" step="5"><output id="percent"></output></div>
@@ -169,7 +169,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
   </div>
 </main>
 <dialog id="modal"></dialog>
-<script src="/studio.js"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
+<script src="/studio.js?tour=2"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
 "use strict";
 const byId = id => document.getElementById(id);
 const catalogue = {
@@ -1280,6 +1280,10 @@ function openInteractiveStudio(action){
    if(byId("item-form")?.dataset.modified==="yes")return;
  }
  const list=allRooms();
+ if(action==="tour"&&projectId&&!flat&&!state.items.length&&!state.outline&&!state.surfaces&&!revision&&!pending){
+  byId("plan-status").textContent="Add the flat layout or place furniture before starting a walkthrough.";
+  return;
+ }
  const restore=(i,id)=>{
    if(flat&&activeRoom?.id!==list[i].id)changeRoom(list[i].id);
    mode="plan";choose(id||null);
@@ -1297,7 +1301,14 @@ function openInteractiveStudio(action){
  });
 }
 for(const id of Object.keys(legacyStudio))byId(id).onclick=()=>openInteractiveStudio(id);
-if(!projectId)openRequestedStudio();
+if(!projectId && !surveyDraft && params.get("example")==="walk"){
+ // Read-only presentation, completely separate from the planner's saved drafts.
+ const unavailable=()=>{byId("plan-status").textContent="This walkthrough requires WebGL. Open it in a browser with hardware acceleration."};
+ if(window.InteriorStudio?.example){
+  InteriorStudio.open({name:"Sample flat",rooms:InteriorStudio.example(),tour:true,
+   presentationOnly:true,exit(){location.href="/contractor/studio"},fallback:unavailable})
+ }else unavailable()
+}else if(!projectId)openRequestedStudio();
 </script>
 </body>
 </html>

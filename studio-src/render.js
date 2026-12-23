@@ -6,7 +6,10 @@ function createView(host,onPick) {
  const canvas=gl.domElement;host.append(canvas);
  const cam=new T.PerspectiveCamera(40,1,12,80000),scene=new T.Scene();
  const ray=new T.Raycaster(),walls=[],textures=new Map(),mats=new Map(),geos=new Map();
- let ceiling,r,W,D,H,az=.48,el=.61,zoom=1,full=false,walk=false,lights=true,day=true,closed=false,focus=null;
+ let shot=null,ceiling,r,W,D,H,az=.48,el=.61,zoom=1,full=false,walk=false,lights=true,day=true,closed=false,focus=null;
+ // Show the surface's actual tint while the grain image is decoding.
+ const blank=document.createElement('canvas');blank.width=blank.height=1;
+ const pixel=blank.getContext('2d');pixel.fillStyle='#fff';pixel.fillRect(0,0,1,1);
  const draw=()=>{if(!closed&&r)gl.render(scene,cam)};
  function material(ref,w,h){
   if(typeof ref==='string')ref={color:ref};
@@ -17,8 +20,8 @@ function createView(host,onPick) {
   if(url){
     if(!textures.has(url)){
       if(textures.size>=64){const key=textures.keys().next().value;textures.get(key).dispose();textures.delete(key)}
-      const tex=new T.TextureLoader().load(url,()=>{if(closed)return;mats.forEach(m=>{if(m.map)m.map.needsUpdate=true});draw()});
-      tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
+      const tex=new T.TextureLoader().load(url,()=>{if(closed)return;mats.forEach(m=>{if(m.map?.source===tex.source)m.map.needsUpdate=true});draw()});
+      tex.image=blank;tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.MirroredRepeatWrapping;
       textures.set(url,tex);
     }
     map=textures.get(url).clone();
@@ -136,7 +139,8 @@ function createView(host,onPick) {
    ceiling?.material.dispose();scene.clear();walls.length=0;geos.clear();mats.forEach(m=>{m.map?.dispose();m.dispose()});mats.clear();
    if(closed){textures.forEach(x=>x.dispose());textures.clear()}
  }
- function build(room,config){
+ function build(room,config,presenting=false){
+  if(presenting&&r===room)return;
   release();gl.shadowMap.needsUpdate=true;r=room;W=r.width;D=r.depth;H=r.height||2700;lights=config.lights;day=config.day;full=config.full;
   const pts=r.outline||[{x:0,y:0},{x:W,y:0},{x:W,y:D},{x:0,y:D}];
   const floorShape=new T.Shape(pts.map(p=>new T.Vector2(p.x,-p.y)));
@@ -176,7 +180,7 @@ function createView(host,onPick) {
   }
   for(const t of r.items)furniture(t);
   host.style.background=day?'radial-gradient(ellipse at center,#fcfaf5,#e4e6de)':'radial-gradient(#474845,#202625)';
-  resize()
+  if(!presenting)resize()
  }
  function pose(){
    if(!r)return;
@@ -188,16 +192,40 @@ function createView(host,onPick) {
    cam.position.set(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).multiplyScalar(dist).add(center);
    cam.lookAt(center);walls.forEach(a=>a.group.visible=full||a.x*Math.sin(az)+a.z*Math.cos(az)<-.01);draw()
  }
- function resize(){if(!r||!host.clientWidth||!host.clientHeight)return;
-   if(canvas.width!==Math.floor(host.clientWidth*gl.getPixelRatio())||canvas.height!==Math.floor(host.clientHeight*gl.getPixelRatio()))gl.setSize(host.clientWidth,host.clientHeight,false);cam.aspect=host.clientWidth/host.clientHeight;cam.updateProjectionMatrix();if(!walk)pose();else {cam.fov=cam.aspect<1?88:67;cam.updateProjectionMatrix();draw()}
+ function dimensions(){
+   if(!r||!host.clientWidth||!host.clientHeight)return;
+   const width=host.clientWidth,height=host.clientHeight;
+   if(canvas.width!==Math.floor(width*gl.getPixelRatio())||canvas.height!==Math.floor(height*gl.getPixelRatio()))gl.setSize(width,height,false);
+   cam.aspect=width/height;cam.updateProjectionMatrix()
  }
- function tour(t){
-   walk=true;ceiling.visible=true;walls.forEach(a=>a.group.visible=true);cam.fov=cam.aspect<1?88:67;cam.updateProjectionMatrix();
+ function resize(){
+   if(!r)return;
+   dimensions();
+   if(walk&&shot)tour(shot.t,shot.wide);else pose()
+ }
+ function tour(t,wide){
+   walk=true;shot={t,wide};
    const p=t*t*(3-2*t),c=focus;
-   cam.position.lerpVectors(c.from,c.to,p);
-   cam.lookAt(c.look.x+(p-.5)*W*.23,c.look.y,c.look.z);draw()
+   if(wide||!c.from){
+    // An orbit is also safe in tight rooms where a camera cannot walk.
+    ceiling.visible=false;
+    const yaw=.72-.56*p,tilt=.67-.12*p;
+    cam.fov=40;cam.updateProjectionMatrix();
+    const center=new T.Vector3(W/2,H*.43,D/2);
+    const radius=Math.hypot(W,D,H)*.52;
+    const distance=radius/Math.sin(Math.atan(Math.tan(Math.PI/9)*Math.min(1,cam.aspect)))*(.99-.09*p);
+    cam.position.set(Math.sin(yaw)*Math.cos(tilt),Math.sin(tilt),Math.cos(yaw)*Math.cos(tilt)).multiplyScalar(distance).add(center);
+    cam.lookAt(center);
+    walls.forEach(a=>a.group.visible=a.x*Math.sin(yaw)+a.z*Math.cos(yaw)<-.01)
+   }else{
+    ceiling.visible=true;walls.forEach(a=>a.group.visible=true);cam.fov=cam.aspect<1?90:67;cam.updateProjectionMatrix();
+    cam.position.lerpVectors(c.from,c.to,p);
+    cam.lookAt(c.look.x+(p-.5)*W*.23,c.look.y,c.look.z);
+   }
+   draw()
  }
  function route(){
+  start=null;dimensions();
   // Search clear walkable space and stay within the same interior segment.
   const poly=r.outline;
   function free(x,z){
@@ -212,9 +240,9 @@ function createView(host,onPick) {
   const look=new T.Vector3(r.items.length?avg.x:W/2,H*.4,r.items.length?avg.z:D*.4);
   const score=v=>v.z*.85-Math.abs(v.x-W*.68)*.6;
   open.sort((a,b)=>score(b)-score(a));
-  const from=open[0]||new T.Vector3(W/2,H*.83,D*.8);
+  const from=open[0];if(!from){focus={from:null};return false}
   const to=open.filter(v=>v.distanceTo(from)<W*.35&&Array.from({length:16},(_,i)=>from.clone().lerp(v,i/15)).every(p=>free(p.x,p.z))).sort((a,b)=>b.distanceTo(from)-a.distanceTo(from))[0]||from;
-  focus={from,to,look};
+  focus={from,to,look};return true;
  }
  let start;
  canvas.onpointerdown=e=>{if(walk)return;start=[e.clientX,e.clientY,az,el];canvas.setPointerCapture(e.pointerId)};
@@ -228,5 +256,5 @@ function createView(host,onPick) {
   }start=null
  };
  const obs=new ResizeObserver(resize);obs.observe(host);
- return {build,route,tour,orbit(){walk=false;cam.fov=40;resize()},reset(){az=.48;el=.61;zoom=1;pose()},zoom(n){zoom=Math.max(.48,Math.min(2,zoom*n));pose()},dispose(){closed=true;obs.disconnect();release();gl.dispose();gl.forceContextLoss();canvas.remove()}}
+ return {build,route,tour,orbit(){walk=false;shot=null;cam.fov=40;resize()},reset(){az=.48;el=.61;zoom=1;pose()},zoom(n){zoom=Math.max(.48,Math.min(2,zoom*n));pose()},dispose(){closed=true;obs.disconnect();release();gl.dispose();gl.forceContextLoss();canvas.remove()}}
 }

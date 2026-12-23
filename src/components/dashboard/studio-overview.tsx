@@ -36,13 +36,14 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
           <p>
             {diary
               ? "Choose the project for your bill, photo or note."
-              : "Choose a flat to inspect, furnish or select materials."}
+              : "Choose a flat to inspect, design or present."}
           </p>
         </div>
         {diary ? <Link className="cs-btn" href="/contractor/projects?create=1">
           <Plus size={18} /> New project
         </Link> : <SiteAction kind="New project" inspect />}
       </header>
+      {!diary && <a className="cs-tour-example" href="/floor-plan.html?example=walk" target="_blank" rel="noopener">▶ Preview a furnished walkthrough <small>Sample · 3 rooms ↗</small></a>}
       <details id="ai" className="cs-ai">
         <summary>{key ? quota ? "AI · "+quota.remaining+" of "+quota.limit+" shared requests left today" : "AI · Free + budgeted backup" : "AI setup pending"}</summary>
         <p>Free requests use the shared OpenRouter allowance. Paid fallback is limited to 25 attempts per day and 300 per rolling 30 days across the platform. Only send material you have permission to share. Providers may retain inputs.</p>
@@ -98,7 +99,8 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                       {saved ? "Edit floor plan" : rooms ? "Furnish rooms ↗" : "Open planner ↗"}
                     </Link>
                   )}
-                  {!diary&&<Link href={base+"/floor-plan?materials=1"} target="_blank" rel="noopener">Materials ↗</Link>}
+                  {!diary && (!!saved || rooms>0) && <Link className="cs-tour-link" href={base+"/floor-plan?walk=1"} target="_blank" rel="noopener" aria-label={"Play walkthrough of "+name}>▶ Play walkthrough</Link>}
+                  {!diary && <Link href={base+"/floor-plan?materials=1"} target="_blank" rel="noopener">Materials ↗</Link>}
                 </div>
               </div>
             </article>

@@ -517,3 +517,8 @@
 .cs-hub small{text-align:right;font-size:12px}
 .cs-bottom a[aria-current]{border-radius:12px;background:#e4efe8}
 }
+
+.cs .cs-tour-link,.cs .cs-tour-example{display:inline-flex;align-items:center;gap:10px;min-height:44px;color:#114b3d;border:1px solid #a3bcb1;background:#eef6f0;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:650;flex-wrap:wrap}
+.cs .cs-tour-example{justify-content:space-between}
+.cs .cs-tour-example small{font-size:13px;font-weight:450}
+.cs .cs-tour-link:hover,.cs .cs-tour-example:hover{background:#deede4}

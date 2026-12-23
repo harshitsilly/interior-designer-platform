@@ -45,7 +45,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
     ]},
     {key:"design",label:"Design Studio",icon:DraftingCompass,items:[
       {label:base?"Furniture & materials":"All designs",href:projectLink("floor-plan","/studio")},
-      ...(base?[{label:"Inspect & client brief",href:"/survey-demo.html?project="+encodeURIComponent(selected)}]:[]),
+      ...(base?[{label:"Play walkthrough",href:base+"/floor-plan?walk=1"},{label:"Inspect & client brief",href:"/survey-demo.html?project="+encodeURIComponent(selected)}]:[]),
     ]},
     {key:"finance",label:"Finance",icon:Wallet,items:[
       {label:"Estimates",href:projectLink("estimates","/estimates")},
@@ -80,7 +80,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
   }
   const close=()=>menu.current?.close();
   function navLink(item:Item){
-    return <Link key={item.href} target={item.href.endsWith("/floor-plan")?"_blank":undefined} rel="noopener" className="cs-sub-link" href={item.href} onClick={close} aria-current={isCurrent(item)?"page":undefined}>{item.label}<NavigationStatus/></Link>
+    return <Link key={item.href} target={item.href.split("?")[0].endsWith("/floor-plan")?"_blank":undefined} rel="noopener" className="cs-sub-link" href={item.href} onClick={close} aria-current={isCurrent(item)?"page":undefined}>{item.label}<NavigationStatus/></Link>
   }
   const nav=(
     <>

@@ -60,8 +60,8 @@ function openStudio(cfg){
  let index=Math.max(0,rooms.findIndex(r=>r.id===cfg.room)),r=rooms[index],t,ref,filtered=false,favs=[],view,dirty=false;
  try{favs=JSON.parse(localStorage.getItem('studio-favourites-v1')||'[]')}catch{}
  const prevOverflow=document.body.style.overflow;
- function destroy(){cancelAnimationFrame(anim);document.removeEventListener('keydown',keyboard,true);view?.dispose();root.remove();document.body.style.overflow=prevOverflow}
- let anim=0;
+ function destroy(){player?.dispose();document.removeEventListener('keydown',keyboard,true);view?.dispose();root.remove();document.body.style.overflow=prevOverflow}
+ let player;
  try{view=createView($('view'),id=>{if(!r.items.some(v=>v.id===id&&canFinish(v))){set('feedback','Select furniture, walls or floor to apply a finish.');return}if(dirty&&!confirm('Discard the unapplied finish?'))return;$('item').value=id;target();app.classList.remove('fold');set('fold','Hide panel');shadow.querySelector('aside').scrollTop=0})}
  catch(e){root.remove();cfg.fallback?.(e);return}
  document.body.style.overflow='hidden';
@@ -168,37 +168,22 @@ function openStudio(cfg){
  }
  $('cost').onclick=bill;$('closeBill').onclick=()=>$('bill').close();
  $('quote').hidden=!cfg.quote;$('quote').onclick=()=>{$('bill').close();destroy();cfg.quote(index,t?.id)};
- const duration=9;let playing=false,last=0,time=0,current=-1;
- function seek(s){
-   time=Math.max(0,Math.min(rooms.length*duration,s));$('scrub').value=time;
-   const i=Math.min(rooms.length-1,Math.floor(time/duration));
-   if(i!==current){current=i;view.build(rooms[i],settings);view.route();set('label',rooms[i].name+' · '+(i+1)+' / '+rooms.length)}
-   view.tour(time/duration-i)
+ player=createTour({app,root,$,rooms,settings,view,close(){
+    if(cfg.presentationOnly){destroy();cfg.exit?.();return}
+    update();view.orbit()
+ }});
+ $('tour').onclick=()=>player.start();
+ function keyboard(e){
+  if($('bill').open){e.stopPropagation();return}
+  if(app.classList.contains('walk'))player.key(e);
+  e.stopPropagation()
  }
- function tick(now){
-   if(!playing)return;
-   if(!last)last=now;else if(now-last>=32){seek(time+Math.min(500,now-last)/1000);last=now;}
-   if(time>=rooms.length*duration){pause();set('play','Replay')}else anim=requestAnimationFrame(tick)
- }
- function pause(){playing=false;cancelAnimationFrame(anim);set('play','Play')}
- function play(){if(time>=rooms.length*duration)seek(0);playing=true;set('play','Pause');last=0;anim=requestAnimationFrame(tick)}
- function start(){
-  app.classList.add('walk');$('label').hidden=$('player').hidden=false;current=-1;
-  $('scrub').max=duration*rooms.length;seek(index*duration);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)play();else pause()
- }
- function stop(){pause();if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});app.classList.remove('walk');$('label').hidden=$('player').hidden=true;update();view.orbit()}
- $('tour').onclick=start;$('stop').onclick=stop;$('play').onclick=()=>playing?pause():play();
- $('prev').onclick=()=>seek(Math.max(0,current-1)*duration);$('next').onclick=()=>seek((current+1)%rooms.length*duration);
- $('scrub').oninput=()=>seek(+$('scrub').value);
- $('fullscreen').hidden=!root.requestFullscreen;
- $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await root.requestFullscreen()}catch{set('fullscreen','Unavailable')}};
- function keyboard(e){if($('bill').open){e.stopPropagation();return}if(e.key==='Escape'&&app.classList.contains('walk')){e.preventDefault();stop()}if(e.code==='Space'&&app.classList.contains('walk')&&e.composedPath()[0].tagName!=='BUTTON'){e.preventDefault();$('play').click()}e.stopPropagation()}
  document.addEventListener('keydown',keyboard,true);
  $('exit').hidden=!cfg.exit;$('exit').onclick=()=>{if(!dirty||confirm('Discard the unapplied finish?')){destroy();cfg.exit(index,t?.id)}};
  set('project',cfg.name);set('status',cfg.status||'');
  opts('room',rooms.map((room,i)=>[i,room.name]),index);opts('finish',['matte','wood','gloss','laminate','fabric','glass'].map(x=>[x,x]));
  opts('vendors',materialSources.map(s=>[s.brand,s.brand]));
  for(const source of materialSources){const a=document.createElement('a');a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=source.brand+' ↗';$('suppliers').append(a,document.createElement('br'))}
- loadRoom(index,cfg.id);if(cfg.tour)start()
+ loadRoom(index,cfg.id);if(cfg.tour)player.start()
 }
 window.InteriorStudio={open:openStudio,itemSpec,quantities};
