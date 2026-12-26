@@ -142,7 +142,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
 <header><a href="/contractor/studio" target="_top" class="brand" style="color:white;text-decoration:none">‹ Studio</a><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
 <main>
   <div class="project"><div><div id="project-label" class="eyebrow">Sample project · Sector 150</div><h1 id="plan-title">Kitchen floor plan</h1><p>Place and size furniture and fittings, then check the same room in 3D.</p></div><span id="save-state" class="status" role="status">Sample layout</span></div>
-  <div id="room-bar" hidden><label for="room-picker">Current room</label><select id="room-picker"></select><button id="room-prev" aria-label="Previous room">←</button><button id="room-next" aria-label="Next room">→</button><span id="room-count"></span><button id="save-flat" class="primary" hidden>Save all rooms</button><a id="back-flat">Flat overview</a></div>
+  <div id="room-bar" hidden><label for="room-picker">Current room</label><select id="room-picker"></select><button id="room-prev" aria-label="Previous room">←</button><button id="room-next" aria-label="Next room">→</button><span id="room-count"></span><select id="balcony-mode" aria-label="Balcony enclosure" hidden><option value="open">Open balcony</option><option value="upvc">uPVC glazing</option></select><button id="save-flat" class="primary" hidden>Save all rooms</button><a id="back-flat">Flat overview</a></div>
   <div class="workspace">
     <aside class="panel left" aria-label="Furniture &amp; fittings catalogue">
       <div class="library-switch" role="group" aria-label="Design catalogue"><button id="furniture-tab" class="active" type="button" aria-pressed="true">Furniture</button><button id="materials-tab" type="button" aria-pressed="false">Materials</button><button type="button" id="properties-tab" aria-pressed="false">Properties</button><button id="fold-panel" type="button" aria-label="Collapse controls" aria-expanded="true">⌄</button></div><section id="material-panel" hidden><h2>Material catalogue</h2><p class="sub">Preview finishes in the current room. Swatches are illustrative; confirm actual shade and product code with the supplier.</p><label for="material-target">Apply to</label><select id="material-target"><option value="wall">Room walls</option><option value="floor">Room flooring</option><option value="item">Selected furniture</option></select><label for="material-kind">Material type</label><select id="material-kind"><option>Paint</option><option>Laminate</option><option>Flooring</option><option>Fabric</option><option>Countertop</option></select><input id="material-search" type="search" placeholder="Search swatches" aria-label="Search material swatches"><div id="material-swatches" class="swatch-grid"></div><label>Custom shade<input id="material-color" type="color" value="#f3eee2"></label><label for="material-name">Finish name</label><input id="material-name" maxlength="80" placeholder="Finish name"><label for="material-brand">Supplier / brand</label><select id="material-brand"><option value="">Unspecified</option></select><input id="material-other-brand" maxlength="80" placeholder="Other supplier (optional)" aria-label="Other supplier name"><label for="material-code">Product / shade code (optional)</label><input id="material-code" maxlength="80" placeholder="Vendor reference"><label for="material-finish">Surface finish</label><select id="material-finish"><option>matte</option><option>wood</option><option>laminate</option><option>gloss</option><option>glass</option><option>fabric</option></select><button id="apply-material" class="primary">Apply material</button><p id="material-status" role="status"></p><p id="material-applied" class="sub"></p><details class="side-section"><summary>Official brand catalogues</summary><div id="material-sources"></div></details></section><section id="furniture-panel"><h2>Furniture catalogue</h2><button class="primary" id="customise">Custom / photo to furniture</button><p class="sub">Drag onto the plan or click to add.</p><label for="category">Filter furniture</label><select id="category"><option value="all">All items</option><option value="kitchen">Kitchen</option><option value="bedroom">Bedroom</option><option value="living">Living &amp; dining</option><option value="bath">Bath &amp; utility</option><option value="lighting">Lighting</option></select><input type="search" id="find-item" aria-label="Search all furniture" placeholder="Search all items…" style="width:100%;margin-top:8px;padding:9px;border:1px solid #b3c5b5;border-radius:7px"><div class="catalog" id="catalog"></div></section>
@@ -169,7 +169,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
   </div>
 </main>
 <dialog id="modal"></dialog>
-<script src="/studio.js?tour=2"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
+<script src="/studio.js?tour=3"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
 "use strict";
 const byId = id => document.getElementById(id);
 const catalogue = {
@@ -506,7 +506,7 @@ byId("customise").onclick=()=>{
 };
 byId("tour").onclick=()=>{
  openModal("Flat walkthrough",'<iframe id="walk" allowfullscreen title="Flat walkthrough" style="width:100%;height:65vh;border:none"></iframe>');
- const frame=byId("walk");frame.onload=()=>frame.contentWindow.postMessage({tour:allRooms()},location.origin);frame.src="/walk.html?auto=1";byId("modal").addEventListener("close",()=>frame.remove(),{once:true});
+ const frame=byId("walk");frame.onload=()=>frame.contentWindow.postMessage({tour:allRooms()},location.origin);frame.src="/walk.html?auto=1&tour=3";byId("modal").addEventListener("close",()=>frame.remove(),{once:true});
 };
 byId("make-quote").onclick=()=>{
  const pid=flatId||projectId;
@@ -560,7 +560,14 @@ byId("make-quote").onclick=()=>{
  };
 };
 
+byId('balcony-mode').onchange=e=>{
+ if(!flatBusy&&activeRoom&&window.InteriorStudio?.isBalcony(activeRoom)){
+  commit({...state,surfaces:{...state.surfaces,balcony:e.target.value}})
+ }
+};
 function render() {
+  byId('balcony-mode').hidden=!(activeRoom&&window.InteriorStudio?.isBalcony(activeRoom));
+  byId('balcony-mode').value=state.surfaces?.balcony||'open';
   byId("openings").hidden=!activeRoom;warnings();
   if (!itemById(selected)) selected=null;
   byId("objects").innerHTML = state.items.map(item=>
@@ -921,13 +928,18 @@ function renderThree() {
   const scene=byId("scene");
   illuminate(modelScale,w,d);
   const panels=Array.from(scene.querySelectorAll(".room-edge"));
+  const exterior=activeRoom&&window.InteriorStudio?.isBalcony(activeRoom)?InteriorStudio.envelope(activeRoom,allRooms()):null;
+  if(exterior)panels.forEach((panel,i)=>{
+    const open=exterior[i].parts.find(p=>p.kind==='rail'||p.kind==='upvc');
+    if(open)panel.style.background=open.kind==='rail'?'linear-gradient(#273f3b 0 5%,#b0d5dd75 5% 90%,#acaa98 90%)':'repeating-linear-gradient(90deg,#dfe7e8 0 3px,#a1cad377 3px 46px)'
+  });
   const transform=()=>{
     const rad=angle*Math.PI/180;
     panels.forEach((panel,i)=>{
       const {dx,dy}=edges[i];
       const rear=winding*(dx*Math.cos(rad)-dy*Math.sin(rad))>0.03*Math.hypot(dx,dy);
       const full=wallView==="all"||(wallView==="rear"&&rear);
-      const height=full?wall:wall*(wallView==="cutaway" ? .22 : .035);
+      const height=exterior?.[i].parts.some(p=>p.kind==="rail")?Math.min(wall,1114*modelScale):full?wall:wall*(wallView==="cutaway" ? .22 : .035);
       if(panel.style.height!==height+"px"){
         panel.style.height=height+"px";
         panel.style.overflow="hidden";
@@ -1078,13 +1090,13 @@ function useFlat(data,id,pid){
  for(const [key,step] of [["room-prev",-1],["room-next",1]]){byId(key).disabled=rooms.length===1;byId(key).onclick=()=>changeRoom(rooms[(rooms.indexOf(activeRoom)+step+rooms.length)%rooms.length].id);}
  byId("save-flat").onclick=async()=>{
   if(flatBusy||!flatId)return;
-  const workspace=document.querySelector(".workspace");flatBusy=true;workspace.inert=true;picker.disabled=true;flatStatus();
+  const workspace=document.querySelector(".workspace");flatBusy=true;workspace.inert=true;picker.disabled=true;byId('balcony-mode').disabled=true;flatStatus();
   let error="";
   try{
    const r=await fetch("/api/projects/"+encodeURIComponent(flatId)+"/inspection",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({draft:flat.draft,version:flat.version})});
    if(!r.ok)throw Error(r.status===409?"Newer project version exists. Your edits remain in this tab.":"Save failed. Check furniture boundaries in each room.");
    flat.version=(await r.json()).data.version;flat.pending=false;storeFlat();
-  }catch(e){error=e.message;}finally{flatBusy=false;workspace.inert=false;picker.disabled=false;flatStatus();if(error)byId("save-state").textContent=error;}
+  }catch(e){error=e.message;}finally{flatBusy=false;workspace.inert=false;picker.disabled=false;byId('balcony-mode').disabled=false;flatStatus();if(error)byId("save-state").textContent=error;}
  };
  changeRoom(id);
 }

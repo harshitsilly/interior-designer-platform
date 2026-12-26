@@ -7,7 +7,7 @@ export const materialRefSchema=z.object({label:z.string().trim().min(1).max(80),
  rate:z.number().min(0).max(100000).optional(),
  photo:z.string().max(48000).regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/).optional()
 }).strict();
-export const surfacesSchema=z.object({wall:materialRefSchema.optional(),floor:materialRefSchema.optional()}).strict();
+export const surfacesSchema=z.object({balcony:z.enum(["open","upvc"]).optional(),wall:materialRefSchema.optional(),floor:materialRefSchema.optional()}).strict();
 export const appearance={
  parts:z.object({front:materialRefSchema.optional(),side:materialRefSchema.optional(),loft:materialRefSchema.optional(),top:materialRefSchema.optional()}).strict().optional(),
  materialRef:materialRefSchema.optional(),mountHeight:z.number().int().min(0).max(3990).optional(),color:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),finish:finishSchema.optional(),doors:z.number().int().min(0).max(6).optional(),facing:z.number().int().min(0).max(3).optional(),doorStyle:z.enum(["hinged","sliding"]).optional()};

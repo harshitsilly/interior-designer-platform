@@ -89,3 +89,6 @@ dialog::backdrop{background:#081c16a8}table{border-collapse:collapse;width:100%;
 @media(max-width:515px){#scrub{flex-basis:calc(100% - 110px)}#clock{min-width:99px;text-align:center}}
 @media(min-width:516px) and (max-width:680px){.transport{flex-wrap:nowrap}#scrub{order:0;flex:1 1 50px}#clock{order:0}}
 @media(max-height:430px){.presentation{padding-top:8px;padding-bottom:8px}.chapter{padding:5px 12px}.chapter select{font-size:16px;min-height:25px}.transport,.capture{padding:6px 9px}}
+
+.presentation #short-tour{pointer-events:auto;justify-self:start;font-size:13px;min-height:38px}
+.presentation #short-tour[aria-pressed=true]{background:#ffdfa6;color:#102e27}

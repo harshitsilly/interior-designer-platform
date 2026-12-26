@@ -2,7 +2,7 @@
 <header><button id="exit">‹ 2D plan</button><strong>Design Studio</strong><small id="project"></small><span class="push" id="status" role="status"></span><button id="cost">Materials list</button><button id="tour">▶ Walkthrough</button></header>
 <main>
 <section class="stage">
- <div class="tools"><select id="room" aria-label="Room"></select><button id="day" class="push">Daylight</button><button id="lights">Lights</button><button id="full">Full walls</button><button id="undo">Undo</button></div>
+ <div class="tools"><select id="room" aria-label="Room"></select><select id="enclosure" hidden aria-label="Balcony enclosure"><option value="open">Open balcony</option><option value="upvc">uPVC glazing</option></select><button id="day" class="push">Daylight</button><button id="lights">Lights</button><button id="full">Full walls</button><button id="undo">Undo</button></div>
  <div id="view"></div>
  <div class="controls"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button><span>Drag to orbit · Select furniture to edit</span><button id="fold">Hide panel</button></div>
  <div class="presentation" id="player" hidden>
@@ -14,6 +14,7 @@
    </div>
   </div>
   <div class="film-bottom">
+   <button id="short-tour" type="button" aria-pressed="false" hidden>Skip empty rooms</button>
    <div class="capture" id="capture" hidden><span role="status" aria-live="polite" id="notice"></span><a id="download" hidden>Download video</a><button id="cancel" hidden>Cancel</button></div>
    <div class="transport">
     <button id="play" aria-label="Pause walkthrough">Pause</button>

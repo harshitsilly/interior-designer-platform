@@ -17,6 +17,17 @@ function panel(X,Y,Z,w,h,angle,color,flat=false){
  world.append(el);return el;
 }
 let current=-1,raf=0;
+let shell;
+try{shell=parent.InteriorStudio}catch{}
+if(shell&&!document.getElementById('export-help')){
+ const help=document.createElement('span');
+ help.id='export-help';
+ help.textContent='Basic tour · Enable WebGL for video export';
+ help.style.cssText='display:block;font-size:11px;color:#f3daa2;text-align:center';
+ document.querySelector('header').after(help);
+ $('view').style.height='calc(100dvh - 125px)'
+}
+let outside=null;
 function renderRoom(index){
  if(index===current)return;
  current=index;
@@ -24,12 +35,39 @@ function renderRoom(index){
  const j=index,r=rooms[j],path=new Path2D(),p=r.outline||[{x:0,y:0},{x:r.width,y:0},{x:r.width,y:r.depth},{x:0,y:r.depth}];
  const mask='polygon('+p.map(v=>v.x/r.width*100+'% '+v.y/r.depth*100+'%').join()+')';
  panel(r.x,r.y,0,r.width,r.depth,0,surfaceBackground(r.surfaces?.floor,'repeating-linear-gradient(90deg,#dfc8a8 0 25px,#c3ac8f 25px 26px)'),true).style.clipPath=mask;
- panel(r.x,r.y,r.height,r.width,r.depth,0,'#f4f1e8',true).style.clipPath=mask;
+ const boundary=shell?.envelope(r,rooms),balcony=shell?.isBalcony(r);
+ outside=balcony?shell.outlook(boundary):null;
+ $('view').style.background='center / auto 100% repeat-x url("/studio-garden.jpg"), linear-gradient(#b4d4ea,#f4e8d4 50%,#87a075)';
+ if(!balcony||r.surfaces?.balcony==='upvc')panel(r.x,r.y,r.height,r.width,r.depth,0,'#f4f1e8',true).style.clipPath=mask;
  p.forEach((v,k)=>{
  const u=p[(k+1)%p.length],dx=u.x-v.x,dy=u.y-v.y,len=Math.hypot(dx,dy),X=r.x+v.x,Y=r.y+v.y;
  path.lineTo(X,Y);
  const strip=(start,end,base,top,color)=>{if(end>start)panel(X+start*dx/len,Y+start*dy/len,top,end-start,top-base,Math.atan2(dy,dx),color)};
  const wall=r.surfaces?.wall?surfaceBackground(r.surfaces.wall,'#f4f1e8'):'linear-gradient(0deg,#47352522,transparent 15%,transparent 92%,#0001),radial-gradient(ellipse at 45% 14%,#fffa,#fff0 65%),linear-gradient(#cfcbc4,#fcf8f0 30%,#e3ded3 96%,#aea393 96%)';
+ if(boundary){
+  const metal='#424947';
+  for(const {lo,hi,kind} of boundary[k].parts){
+   if(kind==='wall'){strip(lo,hi,0,r.height,wall);strip(lo,hi,0,76,'#ccb99d');continue}
+   const rail=kind==='rail'||kind==='upvc',glazing=kind==='upvc';
+   if(rail){
+    strip(lo,hi,0,148,'#c1b4a1');strip(lo,hi,148,1080,'#b4d4db44');strip(lo,hi,1080,1120,metal);
+    const posts=Math.ceil((hi-lo)/1140);
+    for(let i=0;i<=posts;i++){
+     const x=lo+(hi-lo)*i/posts;strip(x-16,x+16,148,1080,metal)
+    }
+    if(!glazing)continue
+   }
+   const sill=kind==='window'?850:0,top=glazing?r.height:Math.min(2260,r.height),frame=glazing?'#f6f5f1':metal;
+   if(sill)strip(lo,hi,0,sill,wall);
+   if(top<r.height)strip(lo,hi,top,r.height,wall);
+   if(kind!=='door'){
+    strip(lo,hi,sill,top,'linear-gradient(115deg,#ffffff3a,#a5ddef22)');
+    strip(lo,hi,top-35,top,frame);strip(lo,hi,sill,sill+32,frame);
+    for(const x of [lo,(lo+hi)/2,hi])strip(x-21,x+21,sill,top,frame)
+   }
+  }
+  return
+ }
  let prev=0;
  for(const o of (r.openings||[]).filter(t=>t.edge===k).sort((a,b)=>a.offset-b.offset)){
  const end=o.offset+o.width;if(end>len||o.offset<prev)continue;
@@ -150,11 +188,12 @@ function jump(i){
  elapsed=0;progress.value=i/rooms.length;
  const target=r.items.find(t=>["sofa","queen","wardrobe","ovenTower","diningSet"].includes(t.type));
  const cx=r.x+(target?target.x+target.w/2:r.width/2),cy=r.y+(target?target.y+target.d/2:r.depth/2);
- heading=Math.atan2(cx-x,y-cy);a=heading;paint();
+ heading=outside?Math.atan2(r.x+outside.cx+outside.nx*870-x,y-r.y-outside.cy-outside.ny*870):Math.atan2(cx-x,y-cy);a=heading;paint();
 }
 function paint(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;draw()})}
 function draw(){
  const lens=Math.min(560,Math.max(225,innerWidth*.61));$('view').style.perspective=lens+"px";
+ $('view').style.backgroundPosition=(50-a*28)+'% 50%,center';
  world.style.transform='translateZ('+lens+'px) rotateX(-14deg) rotateY('+a+'rad) translate3d('+(-x*scale)+'px,'+1450*scale+'px,'+(-y*scale)+'px)';
  g.clearRect(0,0,320,320);g.save();g.translate(10,10);g.scale(factor,factor);g.lineWidth=3/factor;
  paths.forEach((p,i)=>{g.fillStyle=i===picker.selectedIndex?'#accdb7':'#f2e7d4';g.fill(p);g.stroke(p)});

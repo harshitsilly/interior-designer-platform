@@ -1,6 +1,8 @@
 // A single timeline drives the live camera and the optional, local-only video.
 function createTour({app,root,$,rooms,settings,view,close}){
- const duration=9,total=rooms.length*duration,opening=2;
+ const duration=9,opening=2,allRooms=rooms;
+ let total=rooms.length*duration,short=false;
+ const included=room=>room.items.length>0||isBalcony(room);
  const canvas=$('view').querySelector('canvas');
  let time=0,current=-1,anim=0,last=null,playing=false,canWalk=true,recording=null,url=null,visible=false;
  const formats=['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/webm','video/mp4'];
@@ -10,14 +12,32 @@ function createTour({app,root,$,rooms,settings,view,close}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const change=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value};
  const number=i=>String(i+1).padStart(2,'0')+' / '+String(rooms.length).padStart(2,'0');
- $('chapter').replaceChildren(...rooms.map((r,i)=>new Option(r.name,String(i))));
- $('scrub').max=total;
+ function setChapters(){
+  const highlights=allRooms.filter(included);
+  const toggle=$('short-tour');
+  toggle.hidden=!highlights.length||highlights.length===allRooms.length;
+  if(toggle.hidden)short=false;
+  rooms=short?highlights:allRooms;
+  total=rooms.length*duration;
+  toggle.setAttribute('aria-pressed',String(short));
+  change('short-tour',short?'Show all rooms':'Skip empty rooms');
+  $('chapter').replaceChildren(...rooms.map((r,i)=>new Option(r.name,String(i))));
+  $('scrub').max=total
+ }
+ $('short-tour').onclick=()=>{
+  if(recording)return;
+  short=!short;releaseURL();$('capture').hidden=true;
+  const selected=rooms[current],local=time%duration;
+  setChapters();current=-1;
+  const index=rooms.indexOf(selected);
+  seek(index<0?0:index*duration+local)
+ };
  $('record').hidden=!format&&!avc;
  $('fullscreen').hidden=!root.requestFullscreen||!document.fullscreenEnabled;
  function controls(){
   const label=playing?'Pause':time>=total?'Replay':'Play';
   change('play',label);$('play').setAttribute('aria-label',label+' walkthrough');
-  for(const id of ['play','prev','next','scrub','chapter','record','fullscreen'])$(id).disabled=!!recording;
+  for(const id of ['short-tour','play','prev','next','scrub','chapter','record','fullscreen'])$(id).disabled=!!recording;
   $('prev').hidden=$('next').hidden=rooms.length===1;
  }
  function paint(t){
@@ -55,7 +75,7 @@ function createTour({app,root,$,rooms,settings,view,close}){
  function seek(t){if(recording)return;paint(t);last=null;if(time>=total)pause();else controls()}
  function start(){
   visible=true;app.classList.add('walk');$('player').hidden=false;
-  current=-1;paint(0);controls();
+  setChapters();current=-1;paint(0);controls();
   if(!reduced.matches)play();
  }
  function dispose(){
@@ -102,7 +122,9 @@ function createTour({app,root,$,rooms,settings,view,close}){
   g.fillStyle=settings.day?'#eeeee8':'#272e2b';g.fillRect((w-cw)/2,(h-ch)/2,cw,ch);
   g.drawImage(canvas,(w-cw)/2,(h-ch)/2,cw,ch);
   if(fade<1){g.fillStyle='rgba(18,28,25,'+(1-fade)+')';g.fillRect(0,0,w,h)}
-  const title=rooms[current].name+'    /    '+number(current);
+  const room=rooms[current];
+  const style=isBalcony(room)?(room.surfaces?.balcony==='upvc'?' · uPVC':' · Open'):'';
+  const title=room.name+style+'    /    '+number(current);
   g.font='600 22px sans-serif';g.textBaseline='middle';
   const tw=Math.min(g.measureText(title).width,w-100);
   g.fillStyle='rgba(16,46,39,.9)';g.fillRect(24,24,tw+36,54);
@@ -173,6 +195,8 @@ function createTour({app,root,$,rooms,settings,view,close}){
    out.width=ratio>=1?1280:720;
    out.height=ratio>=1?720:1280;
    recording=job={out,context};controls();
+   await view.prepare();
+   if(job!==recording)return;
    if(avc){
     const config={codec:'avc1.42001f',width:out.width,height:out.height,framerate:24,bitrate:3500000,
        latencyMode:'quality',avc:{format:'avc'}};

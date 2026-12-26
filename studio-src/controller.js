@@ -27,6 +27,7 @@ function quantities(rooms,names){
    let a=0,len=0;
    p.forEach((v,i)=>{const u=p[(i+1)%p.length];a+=v.x*u.y-u.x*v.y;len+=Math.hypot(u.x-v.x,u.y-v.y)});
    add(r,"Floor",Math.abs(a)/2,r.surfaces?.floor);
+   if(isBalcony(r))len=envelope(r,rooms).flatMap(e=>e.parts).reduce((n,p)=>n+(!['rail','upvc'].includes(p.kind)?p.hi-p.lo:0),0);
    add(r,"Walls",len*(r.height||2700)-(r.openings||[]).reduce((s,o)=>s+o.width*(o.kind==='window'?1370:2100),0),r.surfaces?.wall);
    for(const t of r.items){
      if(!canFinish(t))continue;
@@ -56,7 +57,7 @@ function openStudio(cfg){
  const set=(id,t)=>$(id).textContent=t;
  const opts=(id,entries,val)=>{const el=$(id);el.replaceChildren(...entries.map(([k,v])=>new Option(v,k)));if(entries.some(([k])=>String(k)===String(val)))el.value=val};
  const pressed=(id,v)=>$(id).setAttribute('aria-pressed',String(v));
- const rooms=structuredClone(cfg.rooms),names=cfg.names||{},history=[],settings={lights:true,day:true,full:false};
+ const rooms=structuredClone(cfg.rooms),names=cfg.names||{},history=[],settings={lights:true,day:true,full:false,rooms};
  let index=Math.max(0,rooms.findIndex(r=>r.id===cfg.room)),r=rooms[index],t,ref,filtered=false,favs=[],view,dirty=false;
  try{favs=JSON.parse(localStorage.getItem('studio-favourites-v1')||'[]')}catch{}
  const prevOverflow=document.body.style.overflow;
@@ -65,7 +66,16 @@ function openStudio(cfg){
  try{view=createView($('view'),id=>{if(!r.items.some(v=>v.id===id&&canFinish(v))){set('feedback','Select furniture, walls or floor to apply a finish.');return}if(dirty&&!confirm('Discard the unapplied finish?'))return;$('item').value=id;target();app.classList.remove('fold');set('fold','Hide panel');shadow.querySelector('aside').scrollTop=0})}
  catch(e){root.remove();cfg.fallback?.(e);return}
  document.body.style.overflow='hidden';
- function update(){view.build(r,settings);for(const k of Object.keys(settings))pressed(k,settings[k]);$('undo').disabled=!history.length}
+ function update(){
+   $('enclosure').hidden=!isBalcony(r);
+   $('enclosure').value=r.surfaces?.balcony||'open';
+   view.build(r,settings);for(const k of ['lights','day','full'])pressed(k,settings[k]);$('undo').disabled=!history.length}
+ $('enclosure').onchange=()=>{
+   const id=$('item').value;
+   history.push([index,structuredClone(r),id]);if(history.length>25)history.shift();
+   r.surfaces={...r.surfaces,balcony:$('enclosure').value};
+   update();publish(index,id)
+ };
  function namesFor(t){return names[t.type]||t.type.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,s=>s.toUpperCase())}
  function loadRoom(i,id){
    index=i;r=rooms[index];$('room').value=index;
@@ -146,7 +156,7 @@ function openStudio(cfg){
     $('details').open=true
    }catch{set('feedback','Use a smaller JPG, PNG or WebP, under 12 MB.')}finally{$('upload').value=''}
  };
- for(const k of Object.keys(settings))$(k).onclick=()=>{settings[k]=!settings[k];update()};
+ for(const k of ['lights','day','full'])$(k).onclick=()=>{settings[k]=!settings[k];update()};
  $('plus').onclick=()=>view.zoom(.84);$('minus').onclick=()=>view.zoom(1.18);$('reset').onclick=()=>view.reset();
  $('fold').onclick=()=>set('fold',app.classList.toggle('fold')?'Show panel':'Hide panel');
  function bill(){
@@ -186,4 +196,4 @@ function openStudio(cfg){
  for(const source of materialSources){const a=document.createElement('a');a.href=source.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent=source.brand+' ↗';$('suppliers').append(a,document.createElement('br'))}
  loadRoom(index,cfg.id);if(cfg.tour)player.start()
 }
-window.InteriorStudio={open:openStudio,itemSpec,quantities};
+window.InteriorStudio={open:openStudio,itemSpec,quantities,isBalcony,envelope,outlook,skyline};

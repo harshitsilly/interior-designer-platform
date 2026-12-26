@@ -15,7 +15,40 @@ function checklist(){
 checklist();
 $("refine").onclick=()=>{if(!busy)$("editor-open")?.click()};
 $("revise").onclick=()=>{$("brief").focus();$("brief").scrollIntoView({block:"center"})};
-function setBusy(v){busy=v;for(const id of ["plan","auto-plan","video","audio","camera","record","audio-clips","analyse","without-audio","ocr-plan","save","sample","sample2","irish","project"])$(id).disabled=v||(id==="save"&&!project); }
+// Present the active inspection without a navigation, including unsaved
+// drafts. Uploaded media stays in this tab. The player gets room data only.
+const tourButton=$("flat-tour");
+function basicTour(rooms){
+ const modal=document.createElement("dialog"),close=document.createElement("button"),frame=document.createElement("iframe");
+ modal.style.cssText="border:0;padding:8px;background:#102f28;width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;box-sizing:border-box";
+ close.textContent="Exit walkthrough";close.className="soft";close.onclick=()=>modal.close();
+ frame.style.cssText="display:block;width:100%;height:calc(100% - 54px);border:0;margin-top:6px";
+ frame.title="Flat walkthrough";
+ frame.onload=()=>frame.contentWindow?.postMessage({tour:rooms},location.origin);
+ frame.src="/walk.html?auto=1&tour=3";
+ const exit=e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data==="close-tour")modal.close()};
+ modal.onclose=()=>{window.removeEventListener("message",exit);modal.remove();tourButton.focus()};
+ window.addEventListener("message",exit);
+ modal.append(close,frame);document.body.append(modal);modal.showModal()
+}
+if(tourButton)tourButton.onclick=async()=>{
+ if(busy||!draft?.rooms.length||tourButton.disabled)return;
+ if(activeRecorder?.state==="recording"){status("Finish recording before starting the walkthrough.");return}
+ const source=draft;
+ tourButton.disabled=true;tourButton.textContent="Opening walkthrough…";
+ try{
+  if(!window.InteriorStudio)await new Promise((resolve,reject)=>{
+   const script=document.createElement("script");
+   script.onload=resolve;script.onerror=reject;
+   script.src="/studio.js?tour=3";document.head.append(script)
+  });
+  if(draft!==source||busy)return;
+  const rooms=source.rooms;
+  InteriorStudio.open({rooms,name:"Inspection",presentationOnly:true,tour:true,exit:()=>tourButton.focus(),fallback:()=>basicTour(rooms)})
+ }catch{status("Could not open the walkthrough. Check your connection and try again.")}
+ finally{tourButton.disabled=busy;tourButton.textContent="Walkthrough & video"}
+};
+function setBusy(v){busy=v;if(tourButton)tourButton.disabled=v;for(const id of ["plan","auto-plan","video","audio","camera","record","audio-clips","analyse","without-audio","ocr-plan","save","sample","sample2","irish","project"])$(id).disabled=v||(id==="save"&&!project); }
 async function openProject(){
  draft=null;version=0;pending=false;selected="";loadCache();
  if(project){try{const r=await fetch(api(),{cache:"no-store"});const j=await r.json();if(!r.ok)throw Error(j.error||"Project unavailable.");if(!pending){draft=j.data.draft;version=j.data.version;cache();}else if(version!==j.data.version){report("save-status","A newer saved version exists. Reload before saving.");}report("project-status","Project selected · inspection drafts are private.");}catch(e){report("project-status",e.message);}}

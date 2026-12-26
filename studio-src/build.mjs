@@ -14,7 +14,7 @@ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'interior-'));
 try{
  const data="const styleText="+JSON.stringify(read('studio.css'))+",ui="+JSON.stringify(read('ui.html'))+",texturesById="+read('grains.json').trim()+";\n";
  fs.writeFileSync(path.join(tmp,'three.js'),three);
- fs.writeFileSync(path.join(tmp,'entry.js'),"import * as T from './three.js';\n"+data+read('../public/material-catalogue.js')+read('render.js')+read('movie.js')+read('tour.js')+read('controller.js')+"\nwindow.InteriorStudio.example=()=>{\n"+read('sample.js')+"\nreturn rooms;};" );
+ fs.writeFileSync(path.join(tmp,'entry.js'),"import * as T from './three.js';\n"+data+read('../public/material-catalogue.js')+read('outdoors.js')+read('render.js')+read('movie.js')+read('tour.js')+read('controller.js')+"\nwindow.InteriorStudio.example=()=>{\n"+read('sample.js')+"\nreturn rooms;};" );
  const args=['entry.js','--bundle','--minify','--outfile=studio.js'];
  if(process.env.ESBUILD)execFileSync(process.env.ESBUILD,args,{cwd:tmp});
  else execFileSync('npx',['--yes','esbuild@0.28.2',...args],{cwd:tmp});
