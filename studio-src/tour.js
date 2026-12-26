@@ -32,12 +32,19 @@ function createTour({app,root,$,rooms,settings,view,close}){
   const index=rooms.indexOf(selected);
   seek(index<0?0:index*duration+local)
  };
+ $('film-decor').onclick=()=>{
+  if(recording)return;
+  settings.decor=!settings.decor;
+  releaseURL();$('capture').hidden=true;current=-1;seek(time)
+ };
  $('record').hidden=!format&&!avc;
  $('fullscreen').hidden=!root.requestFullscreen||!document.fullscreenEnabled;
  function controls(){
   const label=playing?'Pause':time>=total?'Replay':'Play';
   change('play',label);$('play').setAttribute('aria-label',label+' walkthrough');
-  for(const id of ['short-tour','play','prev','next','scrub','chapter','record','fullscreen'])$(id).disabled=!!recording;
+  $('film-decor').setAttribute('aria-pressed',String(settings.decor));
+  change('film-decor',settings.decor?'Décor on':'Décor off');
+  for(const id of ['film-decor','short-tour','play','prev','next','scrub','chapter','record','fullscreen'])$(id).disabled=!!recording;
   $('prev').hidden=$('next').hidden=rooms.length===1;
  }
  function paint(t){

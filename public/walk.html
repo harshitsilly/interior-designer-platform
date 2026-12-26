@@ -89,16 +89,16 @@ function renderRoom(index){
  if(t.type==="sofa"||t.type==="armchair"){
  panel(X,Y,1,w,d,0,"#443a3155",true).style.boxShadow="0 9px 26px #36231266";
  }
- if(["wfh","mirrorDresser"].includes(t.type)){
- const top=t.type==="wfh"?h:h*.43;
+ if(t.type==="wfh"){
+ const top=h;
  box(X,Y,w,d,top*.94,top*.06,c);box(X,Y,w*.05,d,0,top,c);box(X+w*.68,Y,w*.32,d,0,top,c);
- if(t.type==="mirrorDresser")box(X+w*.05,Y,w*.9,d*.1,top,h-top,"#c3dbe1");
+
  }else if(['diningSet','dining','desk','coffee'].includes(t.type)){
  const set=t.type==='diningSet',turn=set&&t.facing%2;
  const part=(u,v,b,l,z,H)=>turn?box(X+v*w,Y+u*d,l*w,b*d,z,H,c):box(X+u*w,Y+v*d,b*w,l*d,z,H,c);
  const q=set?.26:0;part(0,q,1,1-2*q,h*.76,h*.09);
  for(const i of [.05,.89])for(const j of [q+.03,.91-q])part(i,j,.06,.06,0,h*.76);
- if(set)for(const i of [.1,.6])for(const j of [0,.76]){part(i,j,.3,.24,0,h*.5);part(i,j? .96:0,.3,.04,h*.5,h*.5)}
+ if(set)for(const i of [.04,.37,.70])for(const j of [0,.76]){part(i,j,.25,.24,.49*h,h*.1);part(i,j? .96:0,.25,.04,h*.49,h*.59);for(const k of [i+.02,i+.20])part(k,j+.04,.03,.16,0,h*.49)}
  }else{
  const part=(u,v,b,l,z,H,col=c)=>{
  const [px,py,pw,pd]=[[u,v,b,l],[v,1-u-b,l,b],[1-u-b,1-v-l,b,l],[1-v-l,u,l,b]][t.facing||0];
@@ -110,13 +110,31 @@ function renderRoom(index){
  if(t.type!=="oven")part(.04,.94,.92,.06,.56,.19,"#252933");
  }else if(t.type==="sofa"||t.type==="armchair"){
  part(.04,.04,.92,.92,0,.1,"#493a30");part(0,0,1,1,.10,.33);
- for(let m=0;m<3;m++)part(.004+m/3,0,.326,.20,.43,.57);
  for(const u of [0,.88])part(u,.18,.12,.82,.43,.32);
  const n=t.type==="sofa"?3:1;
+ for(let m=0;m<n;m++)part(.004+m/n,0,.98/n,.20,.43,.57);
  for(let i=0;i<n;i++)part(.125+i*.75/n,.2,.74/n,.78,.43,.11);if(n===3){part(.14,.21,.15,.13,.54,.32,"#e6d4b9");part(.7,.21,.15,.13,.54,.32,"#c59766")}
  }else if(t.type==="queen"||t.type==="single"){
- part(0,0,1,1,0,.5,"#836149");part(0,0,1,.06,.5,.8,"#876955");part(.02,.06,.96,.94,.5,.34);
- for(const u of [.07,.52])part(u,.09,.41,.22,.84,.14,"#fff9ed");part(.02,.5,.96,.5,.84,.06,"#76928d");
+ part(0,0,1,1,0,.41,"#836149");part(0,0,1,.06,.41,.59);part(.02,.06,.96,.94,.41,.17,"#f4ebe0");
+ for(const u of [.07,.52])part(u,.09,.41,.22,.58,.17,"#fff9ed");part(.02,.64,.96,.32,.58,.05);
+ }else if(t.type==="wc"){
+ part(.14,.09,.72,.69,0,.42,"#e9e7df");part(.03,.03,.94,.22,.42,.58,"#faf8f4");part(.05,.26,.9,.71,.42,.1,"#fcf9f1");
+ }else if(t.type==="shower"){
+ part(0,0,1,1,0,.025,"#d9d4c9");part(.47,.04,.025,.025,.46,.52,"#353740");
+ part(.47,.04,.025,.26,.97,.012,"#353740");part(.34,.21,.28,.28,.94,.03,"#353740");
+ part(.01,.94,.98,.01,.02,.98,"#8bbac129");part(.95,0,.01,.94,.02,.98,"#8bbac129");
+ for(const u of [.01,.95])part(u,.94,.025,.025,.02,.98,"#353740");
+ }else if(t.type==="hob"){
+ part(0,0,1,1,0,.75,"#272626");
+ for(const u of [.12,.62])for(const v of [.1,.6])part(u,v,.24,.25,.75,.24,"#55514c");
+ }else if(t.type==="rangeHood"){
+ part(.32,0,.36,.48,0,1,"#a7a39b");part(0,0,1,1,0,.18,"#363631");
+ }else if(t.type==="pendantLight"){
+ part(.48,.48,.04,.04,.27,.73,"#4d463b");part(.07,.07,.86,.86,.03,.28,"#353326");part(.12,.12,.76,.76,0,.03,"#ffe4aa");
+ }else if(t.type==="drawers"||t.type==="sink"){
+ for(const z of [0,.32,.64]){part(0,0,1,1,z,.31);part(.32,.99,.36,.025,z+.22,.016,"#b09770")}
+ part(0,0,1,1,.95,.05,"#eaddcd");
+ if(t.type==="sink"){part(.14,.21,.72,.6,1,.01,"#8c9794");part(.48,.09,.035,.04,1,.32,"#98958d");part(.48,.1,.035,.29,1.32,.02,"#98958d")}
  }else if(["wardrobe","custom","shoes","crockery","mandir"].includes(t.type)){
  part(0,0,1,.94,0,1);
  const n=t.doors??2;
@@ -125,7 +143,9 @@ function renderRoom(index){
  part(0,0,1,1,0,.04,"#444");part(.46,.46,.08,.08,.04,.72,"#444");part(0,0,1,1,.76,.24);
  }else if(t.type==="wallTv"){part(0,0,1,1,0,1,"#20252c");part(.04,.7,.92,.3,.05,.9,"#344a5b");
  }else if(t.type==="mirror"){part(0,0,1,1,0,1,"#bed8de");
- }else if(t.type==="vanityMirror"){part(0,0,1,1,0,.43);part(0,0,1,1,.43,.05,"#e9e4dc");part(.07,0,.86,.08,.57,.43,"#c5dce3");
+ }else if(["vanityMirror","mirrorDresser"].includes(t.type)){
+ part(0,0,1,1,0,.43);part(0,0,1,1,.43,.05,"#e9e4dc");part(.07,0,.86,.08,.57,.43,"#c5dce3");
+ if(t.type==="vanityMirror")part(.21,.21,.58,.58,.48,.06,"#fcfaf5");
  }else if(t.type==="television"){
  part(.2,.1,.6,.8,0,.06);part(.46,.4,.08,.2,.06,.12);part(0,.45,1,.14,.18,.82);part(.026,.60,.948,.01,.22,.74,"#152833");
  }else if(t.type==="fridge"){part(0,0,1,.96,0,.67);part(0,0,1,.96,.68,.32);for(const z of [.42,.72])part(.09,.96,.035,.04,z,.2,"#435150")}else box(X,Y,w,d,z0,h,c);

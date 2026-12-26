@@ -169,7 +169,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
   </div>
 </main>
 <dialog id="modal"></dialog>
-<script src="/studio.js?tour=3"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
+<script src="/studio.js?tour=4"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
 "use strict";
 const byId = id => document.getElementById(id);
 const catalogue = {
@@ -506,7 +506,7 @@ byId("customise").onclick=()=>{
 };
 byId("tour").onclick=()=>{
  openModal("Flat walkthrough",'<iframe id="walk" allowfullscreen title="Flat walkthrough" style="width:100%;height:65vh;border:none"></iframe>');
- const frame=byId("walk");frame.onload=()=>frame.contentWindow.postMessage({tour:allRooms()},location.origin);frame.src="/walk.html?auto=1&tour=3";byId("modal").addEventListener("close",()=>frame.remove(),{once:true});
+ const frame=byId("walk");frame.onload=()=>frame.contentWindow.postMessage({tour:allRooms()},location.origin);frame.src="/walk.html?auto=1&tour=4";byId("modal").addEventListener("close",()=>frame.remove(),{once:true});
 };
 byId("make-quote").onclick=()=>{
  const pid=flatId||projectId;

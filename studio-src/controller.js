@@ -57,7 +57,7 @@ function openStudio(cfg){
  const set=(id,t)=>$(id).textContent=t;
  const opts=(id,entries,val)=>{const el=$(id);el.replaceChildren(...entries.map(([k,v])=>new Option(v,k)));if(entries.some(([k])=>String(k)===String(val)))el.value=val};
  const pressed=(id,v)=>$(id).setAttribute('aria-pressed',String(v));
- const rooms=structuredClone(cfg.rooms),names=cfg.names||{},history=[],settings={lights:true,day:true,full:false,rooms};
+ const rooms=structuredClone(cfg.rooms),names=cfg.names||{},history=[],settings={lights:true,day:true,full:false,decor:true,rooms};
  let index=Math.max(0,rooms.findIndex(r=>r.id===cfg.room)),r=rooms[index],t,ref,filtered=false,favs=[],view,dirty=false;
  try{favs=JSON.parse(localStorage.getItem('studio-favourites-v1')||'[]')}catch{}
  const prevOverflow=document.body.style.overflow;
@@ -69,7 +69,7 @@ function openStudio(cfg){
  function update(){
    $('enclosure').hidden=!isBalcony(r);
    $('enclosure').value=r.surfaces?.balcony||'open';
-   view.build(r,settings);for(const k of ['lights','day','full'])pressed(k,settings[k]);$('undo').disabled=!history.length}
+   view.build(r,settings);for(const k of ['lights','day','full','decor'])pressed(k,settings[k]);$('undo').disabled=!history.length}
  $('enclosure').onchange=()=>{
    const id=$('item').value;
    history.push([index,structuredClone(r),id]);if(history.length>25)history.shift();
@@ -156,7 +156,7 @@ function openStudio(cfg){
     $('details').open=true
    }catch{set('feedback','Use a smaller JPG, PNG or WebP, under 12 MB.')}finally{$('upload').value=''}
  };
- for(const k of ['lights','day','full'])$(k).onclick=()=>{settings[k]=!settings[k];update()};
+ for(const k of ['lights','day','full','decor'])$(k).onclick=()=>{settings[k]=!settings[k];update()};
  $('plus').onclick=()=>view.zoom(.84);$('minus').onclick=()=>view.zoom(1.18);$('reset').onclick=()=>view.reset();
  $('fold').onclick=()=>set('fold',app.classList.toggle('fold')?'Show panel':'Hide panel');
  function bill(){
