@@ -40,11 +40,11 @@ if(tourButton)tourButton.onclick=async()=>{
   if(!window.InteriorStudio)await new Promise((resolve,reject)=>{
    const script=document.createElement("script");
    script.onload=resolve;script.onerror=reject;
-   script.src="/studio.js?tour=4";document.head.append(script)
+   script.src="/studio.js?tour=5";document.head.append(script)
   });
   if(draft!==source||busy)return;
   const rooms=source.rooms;
-  InteriorStudio.open({rooms,name:"Inspection",presentationOnly:true,tour:true,exit:()=>tourButton.focus(),fallback:()=>basicTour(rooms)})
+  InteriorStudio.open({rooms,name:source.source==="reference"&&source.summary?.startsWith("Irish Pearls,")?"Irish Pearls":"Inspection",presentationOnly:true,tour:true,exit:()=>tourButton.focus(),fallback:()=>basicTour(rooms)})
  }catch{status("Could not open the walkthrough. Check your connection and try again.")}
  finally{tourButton.disabled=busy;tourButton.textContent="Walkthrough & video"}
 };

@@ -57,7 +57,7 @@ function openStudio(cfg){
  const set=(id,t)=>$(id).textContent=t;
  const opts=(id,entries,val)=>{const el=$(id);el.replaceChildren(...entries.map(([k,v])=>new Option(v,k)));if(entries.some(([k])=>String(k)===String(val)))el.value=val};
  const pressed=(id,v)=>$(id).setAttribute('aria-pressed',String(v));
- const rooms=structuredClone(cfg.rooms),names=cfg.names||{},history=[],settings={lights:true,day:true,full:false,decor:true,rooms};
+ const rooms=structuredClone(cfg.rooms),names=cfg.names||{},history=[],settings={name:cfg.name,lights:true,day:true,full:false,decor:true,rooms};
  let index=Math.max(0,rooms.findIndex(r=>r.id===cfg.room)),r=rooms[index],t,ref,filtered=false,favs=[],view,dirty=false;
  try{favs=JSON.parse(localStorage.getItem('studio-favourites-v1')||'[]')}catch{}
  const prevOverflow=document.body.style.overflow;
