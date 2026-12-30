@@ -1,0 +1,102 @@
+dialog.next-day {
+  margin: auto;
+  width: min(94vw, 550px);
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: #fafaf6;
+  color: #153b33;
+  border: 0;
+  border-radius: 20px;
+  padding: 0 18px 18px;
+  box-sizing: border-box;
+  font: 15px/1.45 system-ui;
+  overflow-wrap: anywhere;
+}
+.next-day::backdrop {
+  background: #0828218c;
+}
+.next-day .nd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  position: sticky;
+  top: 0;
+  background: #fafaf6;
+  z-index: 1;
+  border-bottom: 1px solid #dbe2dd;
+  padding: 12px 0;
+}
+.next-day h2 {
+  font: 26px Georgia;
+  margin: 2px 0;
+}
+.next-day p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+.next-day label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 12px 0;
+}
+.next-day :is(input, select, textarea) {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #b9cdc2;
+  border-radius: 9px;
+  padding: 10px;
+  background: white;
+  margin-top: 4px;
+  min-height: 44px;
+  display: block;
+  font-size: 16px;
+  font-weight: 400;
+  color: #153b33;
+}
+.next-day a,
+.next-day button:not(.cs-btn) {
+  text-decoration: underline;
+  cursor: pointer;
+  color: #20584e;
+  font-weight: 600;
+  min-height: 44px;
+}
+.next-day button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+.next-day :is(.nd-warn, .nd-ok),
+.next-day > form {
+  padding: 13px 14px;
+  border-radius: 13px;
+  margin: 12px 0;
+  background: #fff4d6;
+  color: #63450c;
+}
+.next-day .nd-ok {
+  background: #e4f3e7;
+  color: #0e4636;
+}
+.next-day > form {
+  background: #fff;
+  color: #153b33;
+  border: 1px solid #dbe2dd;
+}
+.next-day > form > .cs-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 46px;
+}
+.next-day .nd-manual {
+  border-top: 1px solid #dbe2dd;
+  margin-top: 16px;
+  padding-top: 12px;
+}
+.next-day .nd-manual > .cs-btn {
+  background: transparent;
+  color: #17483e;
+  text-decoration: underline;
+}

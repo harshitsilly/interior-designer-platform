@@ -1,3 +1,4 @@
+import {Tomorrow} from "./tomorrow";
 import {SiteCalendar} from "./site-calendar";
 import { workspaceWorkers } from "@/app/api/_utils";
 import Link from "next/link";
@@ -80,12 +81,13 @@ export async function ContractorDashboardPage({
         where: {
           status: { in: ["ASSIGNED", "IN_PROGRESS"] },
           AND: [
-            { OR: [{ startsOn: null }, { startsOn: { lte: now } }] },
+            { OR: [{ startsOn: null }, { startsOn: { lt: new Date(today.getTime()+2*86400000) } }] },
             { OR: [{ endsOn: null }, { endsOn: { gte: today } }] },
           ],
         },
         select: {
           laborUserId: true,
+          startsOn:true, endsOn:true,
           workOrderId: true,
           laborUser: { select: { name: true } },
         },
@@ -125,17 +127,19 @@ export async function ContractorDashboardPage({
   const live = all.filter((p) =>
     ["PLANNING", "ACTIVE", "ON_HOLD"].includes(p.status),
   );
+  const onSiteNow = (a:Site["laborAssignments"][number])=> !a.startsOn||a.startsOn<=now;
+  const tomorrow = indiaDay(new Date(today.getTime()+86400000));
   const orders = all.flatMap((p) =>
     p.workOrders.map((w) => ({
       p,
       w,
-      team: p.laborAssignments.filter((a) => a.workOrderId === w.id),
+      team: p.laborAssignments.filter((a) => a.workOrderId === w.id && (
+       w.description.startsWith("[Planned "+tomorrow+"]") ? (!a.endsOn||a.endsOn.getTime()>=today.getTime()+86400000) : onSiteNow(a))),
     })),
   );
   const open = orders.filter(({ w }) =>
     ["OPEN", "IN_PROGRESS"].includes(w.status),
   );
-  const tomorrow = indiaDay(new Date(today.getTime()+86400000));
   const scheduled = open.map(x=>({...x, planned:x.w.description.match(/^\[Planned (\d{4}-\d{2}-\d{2})\]/)?.[1] || ""})).filter(x=>x.planned).sort((a,b)=>a.planned.localeCompare(b.planned));
   const flags = open.filter((x) => x.w.progressUpdates.length);
   const free = open.filter(
@@ -178,7 +182,7 @@ export async function ContractorDashboardPage({
     ...here,
     ...all
       .filter((p) => p.status === "ACTIVE")
-      .flatMap((p) => p.laborAssignments.map((a) => a.laborUserId)),
+      .flatMap((p) => p.laborAssignments.filter(onSiteNow).map((a) => a.laborUserId)),
   ]);
   const people =
     view === "work-orders"
@@ -415,12 +419,12 @@ export async function ContractorDashboardPage({
         {all.map((p) => (
           <article key={p.id}>
             <h2>{p.name}</h2>
-            {!p.laborAssignments.length && !p.attendance.length && (
+            {!p.laborAssignments.some(onSiteNow) && !p.attendance.length && (
               <p>No current assignments.</p>
             )}
             {Array.from(
               new Map(
-                [...p.laborAssignments, ...p.attendance].map((a) => [
+                [...p.laborAssignments.filter(onSiteNow), ...p.attendance].map((a) => [
                   a.laborUserId,
                   a.laborUser.name,
                 ]),
@@ -587,7 +591,7 @@ export async function ContractorDashboardPage({
     <div className="cs-page cs-today">
       <header>
         <div><h1>Today</h1><p>{date(now)}</p></div>
-        <SiteAction kind="New work order" sites={sites} plannedDay={tomorrow}/>
+        <Tomorrow manual={<SiteAction kind="New work order" sites={sites} plannedDay={tomorrow} manual/>}/>
       </header>
       <div className="cs-grid cs-day">
         <article>
@@ -653,3 +657,4 @@ export async function ContractorDashboardPage({
     </div>
   );
 }
+

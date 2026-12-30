@@ -14,6 +14,7 @@ export function SiteAction({
   flagged = false,
   inspect = false,
   plannedDay = "",
+  manual = false,
   workTitle = "",
   auto = false,
 }: {
@@ -31,6 +32,7 @@ export function SiteAction({
   flagged?: boolean;
   inspect?: boolean;
   plannedDay?: string;
+  manual?: boolean;
   workTitle?: string;
   auto?: boolean;
 }) {
@@ -38,7 +40,7 @@ export function SiteAction({
     dialog = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
-  const label = workTitle ? 'Create work order' : plannedDay ? "Plan tomorrow" : kind==="New project" ? "New flat" : flagged ? "Undo flag" : kind;
+  const label = manual ? "Add work manually" : workTitle ? 'Create work order' : plannedDay ? "Plan tomorrow" : kind==="New project" ? "New flat" : flagged ? "Undo flag" : kind;
   const attach = (node: HTMLDialogElement | null) => {
     dialog.current = node;
     if (auto && node && !node.open && !node.dataset.opened) {
@@ -235,3 +237,4 @@ export function SiteAction({
     </>
   );
 }
+
