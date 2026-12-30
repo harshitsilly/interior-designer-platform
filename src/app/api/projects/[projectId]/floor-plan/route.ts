@@ -1,3 +1,4 @@
+import {canDesign} from "@/lib/plan-access";
 import { z } from "zod";
 import { furnitureTypes, appearance, surfacesSchema, outlineSchema, validOutline, fitsOutline } from "@/lib/inspection";
 import { prisma } from "@/lib/prisma";
@@ -32,6 +33,7 @@ export async function GET(_request:Request,{params}:Context){
   const session=await requireSessionUser();
   if(!session.ok)return session.response;
   if(session.user.role!=="CONTRACTOR")return jsonError("Forbidden",403);
+  if(!await canDesign(session.user.id))return jsonError("Professional or AI Studio access required.",403);
   try{
     const {projectId}=await params;
     const [plan]=await prisma.$queryRaw<Array<{layout:Saved["layout"]|null;version:number|null}>>`
@@ -48,6 +50,7 @@ export async function PUT(request:Request,{params}:Context){
   const session=await requireSessionUser();
   if(!session.ok)return session.response;
   if(session.user.role!=="CONTRACTOR")return jsonError("Forbidden",403);
+  if(!await canDesign(session.user.id))return jsonError("Professional or AI Studio access required.",403);
   try{
     const {projectId}=await params;
     const body=change.parse(await request.json());

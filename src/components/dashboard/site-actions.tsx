@@ -59,7 +59,7 @@ export function SiteAction({
       switch (kind) {
         case "New project": {
           const p = await apiPost<
-            { id: string },
+            { id: string;canDesign:boolean },
             { name: string; description: string; status: string }
           >("/api/projects", {
             name: value("title") || [value("society").split(",")[0],value("unit"),value("bhk")&&value("bhk")+" BHK"].filter(Boolean).join(" · ").slice(0,140)||"New flat",
@@ -75,7 +75,7 @@ export function SiteAction({
             status: "PLANNING",
           });
           const search=new URLSearchParams({project:p.id,society:value("society"),bhk:value("bhk")});
-          window.location.assign("/survey-demo.html?"+search.toString());
+          window.location.assign(p.canDesign?"/survey-demo.html?"+search.toString():"/contractor/projects/"+encodeURIComponent(p.id));
           return;
         }
         case "New work order":
@@ -228,7 +228,7 @@ export function SiteAction({
             </button>
             {!missing && (
               <button disabled={busy} className="cs-btn">
-                {busy ? "Saving…" : plannedDay ? "Schedule work" : kind==="New project" ? "Create & inspect flat" : "Confirm"}
+                {busy ? "Saving…" : plannedDay ? "Schedule work" : kind==="New project" ? (inspect?"Create & inspect flat":"Create project") : "Confirm"}
               </button>
             )}
           </div>

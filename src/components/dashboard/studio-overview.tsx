@@ -1,5 +1,8 @@
 import { SiteAction } from "./site-actions";
-import { sharedKey, freeAllowance } from "@/lib/shared-ai";
+import {getWorkspace} from "@/lib/workspace";
+import {enabled} from "@/lib/plans";
+import {monthUsage} from "@/lib/shared-ai";
+import {redirect} from "next/navigation";
 
 import Link from "next/link";
 import { Camera, DraftingCompass, Plus } from "lucide-react";
@@ -8,8 +11,9 @@ import { prisma } from "@/lib/prisma";
 
 export async function StudioOverview({ diary = false }: { diary?: boolean }) {
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
-  const key=await sharedKey();
-  const allowance=freeAllowance(key);
+  const tier=enabled(await getWorkspace(user.id));
+  if(!diary&&!tier?.design)redirect("/contractor/subscription?feature=design");
+  const allowance=tier?.design?monthUsage(user.id):null;
   const projects = await prisma.$queryRaw<
     Array<{
       id: string;
@@ -44,11 +48,10 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
         </Link> : <SiteAction kind="New project" inspect />}
       </header>
       {!diary && <a className="cs-tour-example" href="/floor-plan.html?example=walk" target="_blank" rel="noopener">▶ Preview a furnished walkthrough <small>Sample · 3 rooms ↗</small></a>}
-      <details id="ai" className="cs-ai">
-        <summary>{key ? quota ? "AI · "+quota.remaining+" of "+quota.limit+" shared requests left today" : "AI · Free + budgeted backup" : "AI setup pending"}</summary>
-        <p>Free requests use the shared OpenRouter allowance. Paid fallback is limited to 25 attempts per day and 300 per rolling 30 days across the platform. Only send material you have permission to share. Providers may retain inputs.</p>
-        {!diary&&<a href="/survey-demo.html">Try a sample inspection →</a>}
-      </details>
+      {quota&&tier&&<details id="ai" className="cs-ai">
+       <summary>{diary?quota.bill+" of "+tier.bill+" AI bill scans used":quota.layout+" of "+tier.layout+" AI design credits used"} this month</summary>
+       <p>Only share authorised material. AI providers may retain inputs. <Link href="/contractor/subscription">Review plan and usage</Link></p>
+      </details>}
       {!projects.length && (
         <article>
           <h2>No projects yet</h2>

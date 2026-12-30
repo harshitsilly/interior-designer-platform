@@ -1,3 +1,4 @@
+import {canDesign} from "@/lib/plan-access";
 import {prisma} from "@/lib/prisma";
 import {requireSessionUser,jsonError,jsonOk,apiErrorResponse} from "@/app/api/_utils";
 import {programme,firstPlan} from "@/lib/programme";
@@ -7,6 +8,7 @@ type Context={params:Promise<{projectId:string}>};
 async function handle(req:Request,ctx:Context){
  const s=await requireSessionUser();if(!s.ok)return s.response;
  if(s.user.role!=="CONTRACTOR")return jsonError("Forbidden",403);
+  if(!await canDesign(s.user.id))return jsonError("Professional or AI Studio access required.",403);
  const {projectId:id}=await ctx.params,owner=s.user.id;
  try{
  if(req.method==="GET"){

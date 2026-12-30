@@ -101,7 +101,7 @@ export function ContractorShell({children, projects=[]}:{children:ReactNode;proj
     <div className="cs-body">
       <header className="cs-head">
         <button className="cs-mobile-menu" aria-label="All sections" onClick={()=>menu.current?.showModal()}><Menu size={18}/></button><span className="cs-breadcrumb">{currentLabel}</span>
-        <label className="cs-project-picker"><span>Project</span><select id="project-picker" aria-label="Switch project" disabled={switching} value={selected} onChange={e=>{const id=e.target.value;startSwitch(()=>switchProject(id))}}><option value="">All projects</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        {segment!=="subscription"&&<label className="cs-project-picker"><span>Project</span><select id="project-picker" aria-label="Switch project" disabled={switching} value={selected} onChange={e=>{const id=e.target.value;startSwitch(()=>switchProject(id))}}><option value="">All projects</option>{projects.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>}
       </header>
       {(active==="finance"||active==="team"||(active==="projects"&&path!==base))&&<nav className="cs-section-links" aria-label={currentLabel}>{groups.find(g=>g.key===active)?.items.map(navLink)}</nav>}
       <div className="cs-content" inert={switching} aria-busy={switching}>{["progress-updates","invoices","improvement-requests","labor-assignments"].includes(segment)||/\/(manage|register)$/.test(path)?<div className="cs-legacy">{children}</div>:children}</div>

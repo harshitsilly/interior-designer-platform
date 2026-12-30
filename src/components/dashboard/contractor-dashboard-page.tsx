@@ -1,3 +1,4 @@
+import {canDesign} from "@/lib/plan-access";
 import {Tomorrow} from "./tomorrow";
 import {SiteCalendar} from "./site-calendar";
 import { workspaceWorkers } from "@/app/api/_utils";
@@ -46,6 +47,7 @@ export async function ContractorDashboardPage({
     return <QuotePage owner quote={quote} projectId={projectId} create={create} />;
   }
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
+  const design=await canDesign(user.id);
   const now = new Date(),
     day = indiaDay(now),
     today = new Date(day + "T00:00:00+05:30");
@@ -334,7 +336,7 @@ export async function ContractorDashboardPage({
       <div className="cs-page">
         <header>
           <h1>Projects</h1>
-          <SiteAction kind="New project" auto={create} />
+          <SiteAction kind="New project" inspect={design} auto={create} />
         </header>
         {cards(all)}
       </div>
@@ -352,7 +354,7 @@ export async function ContractorDashboardPage({
             auto={create}
           />
         </header>
-        {one && <SiteCalendar key={one.id} id={one.id}/>}
+        {one && design && <SiteCalendar key={one.id} id={one.id}/>}
         {!orders.length && <p>No work orders yet.</p>}
         {orders.map(({ p, w, team }) => (
           <article key={w.id}>
@@ -510,13 +512,13 @@ export async function ContractorDashboardPage({
         <nav className="cs-hub" aria-label="Project workspace">
           <section>
             <h2>Design &amp; quote</h2>
-            <a href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspection <small>Plan, photos &amp; brief</small></a>
-            <Link href={link(one,"floor-plan")} target="_blank" rel="noopener">Design Studio ↗ <small>2D, 3D &amp; materials</small></Link>
+            {design?<><a href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspection <small>Plan, photos &amp; brief</small></a>
+            <Link href={link(one,"floor-plan")} target="_blank" rel="noopener">Design Studio ↗ <small>2D, 3D &amp; materials</small></Link></>:<Link href="/contractor/subscription?feature=design">Design Studio <small>Explore Professional</small></Link>}
             <Link href={link(one,"estimates")}>Estimate <small>{waiting.length ? waiting.length+" awaiting approval" : "Prepare a quote"}</small></Link>
           </section>
           <section>
             <h2>On site</h2>
-            <Link href={link(one,"work-orders")}>Work &amp; calendar <small>{open.length} open · {free.length} unassigned</small></Link>
+            <Link href={link(one,"work-orders")}>{design?"Work & calendar":"Work orders"} <small>{open.length} open · {free.length} unassigned</small></Link>
             <Link href={link(one,"team")}>Team <small>{here.size} checked in</small></Link>
             <Link href={link(one,"progress-updates")}>Worker updates <small>Daily progress</small></Link>
           </section>
@@ -591,7 +593,7 @@ export async function ContractorDashboardPage({
     <div className="cs-page cs-today">
       <header>
         <div><h1>Today</h1><p>{date(now)}</p></div>
-        <Tomorrow manual={<SiteAction kind="New work order" sites={sites} plannedDay={tomorrow} manual/>}/>
+        {design?<Tomorrow manual={<SiteAction kind="New work order" sites={sites} plannedDay={tomorrow} manual/>}/>:<SiteAction kind="New work order" sites={sites} plannedDay={tomorrow} manual/>}
       </header>
       <div className="cs-grid cs-day">
         <article>

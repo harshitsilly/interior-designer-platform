@@ -13,7 +13,7 @@ import {
 import { sharedKey, usage, freeAllowance } from "@/lib/shared-ai";
 import { Submit } from "@/components/workspace-controls";
 const control = "rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm";
-const price = { starter: 999, pro: 2999, studio: 6999 };
+import { plans } from "@/lib/plans";
 export default async function Office({
   searchParams,
 }: {
@@ -213,7 +213,7 @@ export default async function Office({
               "Monthly plan value",
               "₹" +
                 paid
-                  .reduce((n, w) => n + price[w.plan], 0)
+                  .reduce((n, w) => n + plans[w.plan].price, 0)
                   .toLocaleString("en-IN"),
             ],
           ].map(([k, v]) => (

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { createHash } from "node:crypto";
-export const limits = { starter: 3, pro: 10, studio: 50 };
+import {limits} from "./plans";
+export {limits};
 export type Workspace = {
   id: string;
   business: string;

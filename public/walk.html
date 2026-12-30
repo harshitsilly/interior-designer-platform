@@ -19,7 +19,7 @@ function panel(X,Y,Z,w,h,angle,color,flat=false){
 let current=-1,raf=0;
 let shell;
 try{shell=parent.InteriorStudio}catch{}
-if(shell&&!document.getElementById('export-help')){
+if(document.documentElement.dataset.film==='yes'&&shell&&!document.getElementById('export-help')){
  const help=document.createElement('span');
  help.id='export-help';
  help.textContent='Basic tour · Enable WebGL for video export';

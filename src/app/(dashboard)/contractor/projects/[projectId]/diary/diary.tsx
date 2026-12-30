@@ -50,7 +50,7 @@ const field =
   "block w-full mt-1 rounded-lg border border-stone-300 bg-white p-3 text-base font-normal";
 const secondary =
   "flex items-center justify-center gap-2 rounded-lg border border-emerald-800/30 bg-white px-3 py-3 font-medium cursor-pointer";
-export default function Diary({ id }: { id: string }) {
+export default function Diary({ id, ai }: { id: string; ai:boolean }) {
   const url = "/api/projects/" + encodeURIComponent(id) + "/diary";
   const [entries, setEntries] = useState<Entry[]>([]);
   const [more, setMore] = useState(false);
@@ -117,12 +117,12 @@ export default function Diary({ id }: { id: string }) {
       !photo ||
       busy ||
       !confirm(
-        "Send this photo to OpenRouter and its free AI provider? They may retain or train on the image. Use only redacted bills you have permission to share.",
+        "Send this photo to OpenRouter and its AI provider? They may retain or train on the image. Use only redacted bills you have permission to share.",
       )
     )
       return;
     setBusy(true);
-    setMessage("Reading bill with free AI…");
+    setMessage("Reading bill with AI…");
     try {
       const f = new FormData();
       f.set("kind", "bill");
@@ -132,7 +132,7 @@ export default function Diary({ id }: { id: string }) {
       const { data, error } = await r.json();
       if (!r.ok) {
         if ([429, 502, 503, 504].includes(r.status)) {
-          await scan(error || "Free AI unavailable.");
+          await scan(error || "AI unavailable.");
           return;
         }
         setMessage(error || "AI unavailable. Try Read text.");
@@ -280,12 +280,12 @@ export default function Diary({ id }: { id: string }) {
                 style={{ backgroundImage: "url(" + preview + ")" }}
                 aria-label="Enlarge photo"
               />
-              {kind === "Bill" && (
+              {kind === "Bill" && ai && (
                 <div className="grid gap-2">
                   <button type="button" className={secondary} onClick={scanAI}>
-                    Scan bill with AI · Free
+                    Scan bill with AI
                   </button>
-                  <small>Uses shared AI requests from your workspace.</small>
+                  <small>A successful scan uses one monthly bill credit.</small>
                   <small>
                     For private documents, use Read text on this device.
                   </small>

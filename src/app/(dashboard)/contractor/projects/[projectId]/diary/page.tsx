@@ -1,3 +1,4 @@
+import {canDesign} from "@/lib/plan-access";
 import { notFound } from "next/navigation";
 import { requireDashboardSession } from "@/lib/dashboard-auth";
 import { prisma } from "@/lib/prisma";
@@ -18,7 +19,7 @@ export default async function Page({
   return (
     <>
       <ProjectNavigation project={project} view="diary" />
-      <Diary key={project.id} id={project.id} />
+      <Diary ai={await canDesign(user.id)} key={project.id} id={project.id} />
     </>
   );
 }

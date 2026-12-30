@@ -1,0 +1,489 @@
+.sp {
+  --green: #105949;
+  --ink: #183931;
+  --muted: #52675f;
+  --line: #dce4df;
+  container-type: inline-size;
+  max-width: 1120px;
+  margin: 0 auto;
+  color: var(--ink);
+  font:
+    14px/1.45 system-ui,
+    sans-serif;
+  padding-bottom: 40px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sp * {
+  box-sizing: border-box;
+}
+.sp :is(h1, h2, h3, p, ul) {
+  margin: 0;
+}
+.sp h1 {
+  font:
+    500 34px Georgia,
+    serif;
+  letter-spacing: -1px;
+}
+.sp h2 {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.6px;
+}
+.sp h3 {
+  font-size: 18px;
+  letter-spacing: -0.5px;
+  font-weight: 650;
+}
+.sp-title,
+.sp-heading,
+.sp-name,
+.sp-meter span,
+.sp-heading span,
+.sp-action,
+.sp-pending,
+.sp li,
+.sp-dialog form > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.sp-title,
+.sp-heading,
+.sp-name {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sp-title {
+  margin-bottom: 18px;
+}
+.sp-title span,
+.sp-heading span,
+.sp-note,
+.sp article p,
+.sp small {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.sp-summary {
+  background: #103d34;
+  color: white;
+  display: grid;
+  grid-template-columns: 1fr 2.4fr;
+  gap: 24px;
+  align-items: center;
+  padding: 25px 28px;
+  border-radius: 20px;
+}
+.sp-current > span {
+  font-size: 12px;
+  font-weight: 600;
+  color: #b9e5d5;
+}
+.sp-current h2 {
+  font:
+    500 28px/1.4 Georgia,
+    serif;
+}
+.sp-current p,
+.sp-summary small {
+  color: #cee2db;
+  font-size: 12px;
+}
+.sp-usage {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 22px;
+}
+.sp-usage > small {
+  grid-row: 2;
+  grid-column: 1/-1;
+  white-space: nowrap;
+}
+.sp-meter:only-of-type {
+  grid-column: 1/-1;
+}
+.sp-meter {
+  grid-row: 1;
+  min-width: 0;
+}
+.sp-meter span {
+  font-size: 13px;
+  color: #e7f4ef;
+}
+.sp-meter svg {
+  width: 16px;
+  height: 16px;
+}
+.sp-meter b {
+  display: block;
+  font-weight: 550;
+  font-size: 21px;
+  margin: 4px 0;
+}
+.sp-meter small {
+  font-size: 15px;
+}
+.sp progress {
+  display: block;
+  width: 100%;
+  background: #41665b;
+  height: 6px;
+  border: none;
+  border-radius: 6px;
+  overflow: hidden;
+  appearance: none;
+}
+.sp progress::-webkit-progress-bar {
+  background: transparent;
+}
+.sp progress::-webkit-progress-value {
+  background: #acdcb1;
+  border-radius: 6px;
+}
+.sp progress::-moz-progress-bar {
+  background: #acdcb1;
+}
+.sp-pending {
+  margin-top: 12px;
+  padding: 14px 18px;
+  gap: 12px;
+  background: #fff5df;
+  color: #704913;
+  border-radius: 13px;
+  font-size: 13px;
+}
+.sp-pending svg,
+.sp li svg {
+  flex-shrink: 0;
+}
+.sp-heading {
+  margin: 28px 0 14px;
+  scroll-margin-top: 80px;
+}
+.sp-heading a,
+.sp summary {
+  font-size: 13px;
+  color: var(--green);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sp-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.sp article {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 17px;
+  border: 1px solid var(--line);
+  padding: 20px;
+  box-shadow: 0 3px 9px #18393105;
+}
+.sp article[data-tier="pro"] {
+  border-color: #198268;
+  background: #f6fcf8;
+  box-shadow: inset 0 0 0 1px #198268;
+}
+.sp-name span {
+  color: #105949;
+  background: #d7f1e3;
+  font-size: 11px;
+  font-weight: 650;
+  border-radius: 40px;
+  padding: 4px 8px;
+}
+.sp-price {
+  margin: 10px 0 2px;
+  font-size: 30px;
+  font-weight: 650;
+  letter-spacing: -1px;
+}
+.sp-price small {
+  letter-spacing: 0;
+}
+.sp article p {
+  min-height: 44px;
+}
+.sp ul {
+  padding: 14px 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  font-size: 13px;
+}
+.sp li + li {
+  margin-top: 9px;
+}
+.sp li svg,
+.sp td svg {
+  color: #14836b;
+  stroke-width: 2.5;
+}
+.sp-quota {
+  margin-top: auto;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 0 16px;
+  color: var(--muted);
+}
+.sp .sp-action {
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  justify-content: center;
+  width: 100%;
+  font: 600 13px/1.4 system-ui;
+  color: var(--green);
+  background: white;
+  min-height: 45px;
+  cursor: pointer;
+  padding: 8px;
+}
+.sp [data-tier="pro"] .sp-action,
+.sp-dialog button:last-child,
+.sp .sp-action:hover:enabled {
+  background: var(--green);
+  color: white;
+}
+.sp .sp-action:disabled {
+  cursor: default;
+  color: var(--muted);
+  background: #edf1ed;
+  border-color: transparent;
+}
+.sp .sp-note {
+  margin-top: 13px;
+}
+.sp-table {
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  background: white;
+}
+.sp table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+  font-size: 13px;
+}
+.sp th,
+.sp td {
+  padding: 12px 7px;
+  text-align: center;
+  font-weight: 600;
+}
+.sp th:first-child {
+  width: 40%;
+  text-align: left;
+  padding-left: 18px;
+}
+.sp tbody th {
+  font-weight: 450;
+}
+.sp thead {
+  background: #edf3ef;
+}
+.sp tbody tr {
+  border-top: 1px solid #e8eee9;
+}
+.sp tbody td:nth-child(3) {
+  background: #f6fcf8;
+}
+.sp td svg {
+  display: block;
+  margin: auto;
+}
+.sp td .sp-no {
+  color: #879791;
+  stroke-width: 1.5;
+}
+.sp-short {
+  display: none;
+}
+.sp .sp-dialog {
+  margin: auto;
+  border: none;
+  border-radius: 20px;
+  width: min(420px, 92vw);
+  padding: 24px;
+  color: var(--ink);
+  background: white;
+}
+.sp-dialog::backdrop {
+  background: #061e18a1;
+}
+.sp-dialog p {
+  margin: 14px 0;
+}
+.sp-dialog form > div {
+  margin-top: 22px;
+}
+.sp-sign {
+  padding: 0;
+  border: 0;
+}
+.sp-sign legend {
+  font-weight: 600;
+}
+.sp-sign label {
+  display: flex;
+  gap: 10px;
+  padding: 13px;
+  align-items: center;
+  border-radius: 12px;
+  background: white;
+  border: 1px solid var(--line);
+  cursor: pointer;
+  margin: 9px 0;
+}
+.sp-sign label[data-picked="true"] {
+  background: #effbf4;
+  border-color: var(--green);
+}
+.sp-sign input {
+  accent-color: var(--green);
+  flex: none;
+  width: 18px;
+  height: 18px;
+}
+.sp-sign label > b {
+  margin-left: auto;
+}
+.sp-sign small {
+  display: block;
+}
+.sp-sign summary {
+  padding: 10px 0;
+}
+@container (max-width:900px) {
+  .sp article {
+    padding: 15px;
+  }
+  .sp-cards {
+    gap: 10px;
+  }
+  .sp-name {
+    min-height: 57px;
+    align-content: flex-start;
+    gap: 4px;
+  }
+  .sp-summary {
+    gap: 15px;
+    padding: 20px;
+  }
+  .sp-usage {
+    gap: 10px;
+  }
+  .sp-name h3 {
+    width: 100%;
+  }
+}
+@container (max-width:710px) {
+  .sp-cards,
+  .sp-summary {
+    grid-template-columns: 1fr;
+  }
+  .sp-name {
+    min-height: auto;
+  }
+  .sp-name h3 {
+    width: auto;
+  }
+  .sp article {
+    padding: 19px;
+  }
+  .sp article p {
+    min-height: auto;
+  }
+  .sp .sp-price {
+    margin: 4px 0;
+  }
+  .sp-meter span {
+    font-size: 12px;
+  }
+  .sp-summary {
+    gap: 18px;
+  }
+  .sp-usage {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .sp-meter {
+    flex: 1;
+  }
+  .sp-usage > small {
+    white-space: normal;
+    width: 100%;
+  }
+  .sp-title span {
+    width: 100%;
+  }
+  .sp .sp-long {
+    display: none;
+  }
+  .sp .sp-short {
+    display: inline;
+  }
+  .sp th,
+  .sp td {
+    padding: 11px 2px;
+    font-size: 12px;
+  }
+  .sp th:first-child {
+    padding-left: 9px;
+    width: 41%;
+  }
+  .sp h2 {
+    font-size: 19px;
+  }
+  .sp-current h2 {
+    font-size: 26px;
+  }
+  .sp-heading a {
+    font-size: 12px;
+  }
+  .sp .sp-meter svg {
+    display: none;
+  }
+}
+@container (max-width:410px) {
+  .sp-meter {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    width: 100%;
+    flex: auto;
+    align-items: center;
+  }
+  .sp-meter progress {
+    grid-column: 1/-1;
+  }
+  .sp-meter b {
+    font-size: 15px;
+    margin: 0 0 3px;
+  }
+  .sp-meter small {
+    font-size: 13px;
+  }
+  .sp .sp-meter svg {
+    display: block;
+  }
+  .sp-title h1 {
+    font-size: 29px;
+  }
+  .sp table th {
+    font-size: 11.5px;
+  }
+  .sp-sign label {
+    padding: 9px;
+    font-size: 13px;
+  }
+  .sp-sign small {
+    font-size: 12px;
+  }
+}

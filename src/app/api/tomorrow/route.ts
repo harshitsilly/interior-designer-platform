@@ -1,3 +1,4 @@
+import {canDesign} from "@/lib/plan-access";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
@@ -101,6 +102,7 @@ export async function GET() {
   const session = await requireSessionUser();
   if (!session.ok) return session.response;
   if (session.user.role !== "CONTRACTOR") return jsonError("Forbidden", 403);
+  if(!await canDesign(session.user.id))return jsonError("Professional or AI Studio access required.",403);
   const owner = session.user.id,
     date = nextDay(new Date());
   try {
@@ -135,6 +137,7 @@ export async function POST(req: Request) {
   const session = await requireSessionUser();
   if (!session.ok) return session.response;
   if (session.user.role !== "CONTRACTOR") return jsonError("Forbidden", 403);
+  if(!await canDesign(session.user.id))return jsonError("Professional or AI Studio access required.",403);
   const owner = session.user.id;
   try {
     const input = approval.parse(await req.json());

@@ -1,3 +1,4 @@
+import {canDesign} from "@/lib/plan-access";
 import { NextRequest } from "next/server";
 import { z } from "zod";
 
@@ -89,6 +90,7 @@ export async function POST(request: NextRequest) {
     if (body.clientUserId != null && !(await knownClient(sessionResult.user.id, body.clientUserId)))
       return jsonError("Invite this client from the Team page first.", 403);
 
+    const design=await canDesign(sessionResult.user.id);
     const project = await prisma.$transaction(async tx=>{
     const row=await tx.project.create({
       data: {
@@ -100,10 +102,10 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    if(row.status==="ACTIVE")await tx.$executeRaw`INSERT INTO interior_ops.project_programmes(project_id) VALUES(${row.id}) ON CONFLICT DO NOTHING`;
+    if(design&&row.status==="ACTIVE")await tx.$executeRaw`INSERT INTO interior_ops.project_programmes(project_id) VALUES(${row.id}) ON CONFLICT DO NOTHING`;
     return row;
     });
-    return jsonOk(project,201);
+    return jsonOk({...project,canDesign:design},201);
   } catch (error) {
     return apiErrorResponse(error);
   }

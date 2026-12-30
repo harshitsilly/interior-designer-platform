@@ -10,6 +10,7 @@ const api=()=>"/api/projects/"+encodeURIComponent(project)+"/inspection";
 function cache(){try{sessionStorage.setItem(cacheKey(),JSON.stringify({draft,version,pending}));}catch{}}
 function loadCache(){try{const c=JSON.parse(sessionStorage.getItem(cacheKey())||"null");if(c?.draft){draft=c.draft;version=c.version;pending=!!c.pending;}}catch{}}
 function checklist(){
+ if(document.documentElement.dataset.film!=="yes"){$("checklist").textContent="Voice and video analysis are available on AI Studio.";return}
  $("checklist").textContent=[["Plan",planBlob],["Video",videoBlob],["Conversation",audioBlob]].map(([k,v])=>k+(v?" ✓":" · optional")).join("   /   ");
 }
 checklist();
@@ -40,7 +41,7 @@ if(tourButton)tourButton.onclick=async()=>{
   if(!window.InteriorStudio)await new Promise((resolve,reject)=>{
    const script=document.createElement("script");
    script.onload=resolve;script.onerror=reject;
-   script.src="/studio.js?tour=6";document.head.append(script)
+   script.src="/studio.js?tour=7";document.head.append(script)
   });
   if(draft!==source||busy)return;
   const rooms=source.rooms;

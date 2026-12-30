@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import { requireSessionUser, jsonError, jsonOk } from "@/app/api/_utils";
-import { sharedKey, reserveAI, reservePaidAI } from "@/lib/shared-ai";
+import { sharedKey, withAIQuota, reservePaidAI } from "@/lib/shared-ai";
 export const maxDuration = 60;
 const catalog: Record<string, number[]> = {
   sink: [800, 600, 860],
@@ -111,8 +111,7 @@ export async function POST(req: NextRequest) {
     });
   }
   try {
-    const reason = await reserveAI(s.user.id, isBill ? "bill" : "layout");
-    if (reason) return jsonError(reason, 429);
+    return await withAIQuota(s.user.id,isBill ? "bill" : "layout",false,async()=>{
     const call = (model:string,timeout:number,paid=false) => fetch(
       "https://openrouter.ai/api/v1/chat/completions",
       {
@@ -218,6 +217,7 @@ export async function POST(req: NextRequest) {
       summary: plan.summary,
       skipped: plan.items.length - items.length,
     });
+  });
   } catch {
     return jsonError(
       "No usable AI result. Check the input or try again later.",

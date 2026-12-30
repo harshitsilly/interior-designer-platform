@@ -4,7 +4,8 @@ import { randomBytes } from "node:crypto";
 import { hash, compare } from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { digest, getInvite } from "@/lib/workspace";
+import {requestIssue} from "./plans";
+import { effective,type Workspace, digest, getInvite } from "@/lib/workspace";
 import { requireDashboardSession } from "@/lib/dashboard-auth";
 const tier = z.enum(["starter", "pro", "studio"]);
 const email = z.string().trim().toLowerCase().email().max(254);
@@ -59,11 +60,20 @@ export async function signup(form: FormData) {
 }
 export async function requestPlan(form: FormData) {
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
-  const plan = tier.parse(form.get("plan"));
-  await prisma.$executeRaw`UPDATE interior_ops.workspaces SET requested=${plan} WHERE owner_id=${user.id} AND status<>'suspended'`;
-  redirect(
-    "/contractor/subscription?success=Plan%20request%20sent%20for%20review",
-  );
+  const path="/contractor/subscription";
+  const parsed=tier.safeParse(form.get("plan"));
+  if(!parsed.success)fail(path,"Select a valid plan.");
+  const plan=parsed.data;
+  const error=await prisma.$transaction(async tx=>{
+    const [w]=await tx.$queryRaw<Workspace[]>`SELECT owner_id id,business,phone,plan,requested,status,valid_until AS until FROM interior_ops.workspaces WHERE owner_id=${user.id} FOR UPDATE`;
+    if(!w||form.get("current")!==w.plan||form.get("previous")!==(w.requested??""))return "Your plan details changed. Review them and try again.";
+    const count=await tx.project.count({where:{contractorId:user.id,status:"ACTIVE"}});
+    const issue=requestIssue(effective(w),plan,count);
+    if(issue)return issue;
+    await tx.$executeRaw`UPDATE interior_ops.workspaces SET requested=${plan} WHERE owner_id=${user.id}`;
+  })
+  if(error)fail(path,error)
+  redirect(path+"?success=review")
 }
 export async function invite(form: FormData) {
   const { user } = await requireDashboardSession(["CONTRACTOR"]);

@@ -1,9 +1,11 @@
-import { notFound } from "next/navigation";
+import {canDesign} from "@/lib/plan-access";
+import { notFound,redirect } from "next/navigation";
 import { requireDashboardSession } from "@/lib/dashboard-auth";
 import { prisma } from "@/lib/prisma";
 
 export default async function ProjectFloorPlan({params,searchParams}: {params: Promise<{projectId:string}>;searchParams:Promise<{materials?:string;walk?:string}>}) {
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
+  if(!await canDesign(user.id))redirect("/contractor/subscription?feature=design");
   const {projectId}=await params;
   const project=await prisma.project.findFirst({where:{id:projectId,contractorId:user.id},select:{id:true,name:true,status:true}});
   if(!project)notFound();

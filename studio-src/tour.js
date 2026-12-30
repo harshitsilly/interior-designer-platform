@@ -26,7 +26,8 @@ function createTour({app,root,$,rooms,settings,view,close}){
   if(explorer.active())explorer.paint();else{current=-1;paint(time)}
   controls()
  };
- $('record').hidden=!format&&!avc;
+ const exportAllowed=document.documentElement.dataset.film==="yes";
+ $('record').hidden=!exportAllowed||(!format&&!avc);
  $('fullscreen').hidden=!root.requestFullscreen||!document.fullscreenEnabled;
  function controls(){
   const label=explorer.active()?'Resume film':playing?'Pause':time>=total?'Replay':'Play';
@@ -197,7 +198,12 @@ function createTour({app,root,$,rooms,settings,view,close}){
   ready(job,studioMP4(config.width,config.height,fps,description,samples),'mp4');paint(total);controls()
  }
  $('record').onclick=async()=>{
-  if(recording||(!avc&&!format))return;
+  if(!exportAllowed||recording||(!avc&&!format))return;
+  $('record').disabled=true;
+  const access=await fetch("/api/studio-assets/export",{cache:"no-store"}).catch(()=>null);
+  $('record').disabled=false;
+  if(access?.status!==204){change('notice',access?.status===403?'Video export requires AI Studio.':'Could not check video access. Try again.');return}
+  if(!visible||recording)return;
   pause();resumeFilm();releaseURL();$('capture').hidden=false;$('cancel').hidden=false;
   change('notice','Preparing walkthrough…');
   let stream,job;
