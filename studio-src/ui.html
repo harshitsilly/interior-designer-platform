@@ -7,16 +7,25 @@
  <div class="controls"><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="reset">Reset view</button><span>Drag to orbit · Select furniture to edit</span><button id="fold">Hide panel</button></div>
  <div class="presentation" id="player" hidden>
   <div class="film-top">
-   <label class="chapter"><small id="number"></small><select id="chapter" aria-label="Jump to shot or inspect a room"></select></label>
+   <label class="chapter"><small id="number"></small><select id="chapter" aria-label="Jump to shot or explore a room"></select></label>
    <div class="film-actions">
     <button id="record" type="button">Save 20s film</button>
     <button id="stop" type="button">Exit tour</button>
    </div>
   </div>
+  <button id="map" type="button" aria-label="Expand floor plan" aria-expanded="false" hidden>
+   <canvas id="mini" width="620" height="620"></canvas>
+   <span id="map-label">Floor plan ↗</span>
+  </button>
+  <div id="joystick" role="group" aria-label="Drag to walk" hidden><span id="knob"></span></div>
+  <span id="walk-message" role="status" hidden></span>
   <div class="film-bottom">
    <div class="film-options">
+    <button type="button" id="roam" aria-pressed="false"><svg width="16" height="18" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="3" r="1.7"/><path d="M4 12l2-4 5-2 3 5 4 1m-7-6-2 7 4 3 1 5m-5-8-2 5-4 2"/></svg><span id="walk-label">Walk freely</span></button>
     <button id="film-decor" type="button" title="Show or hide preview styling in the tour and saved video">Décor</button>
 
+    <span id="renderer-note" hidden>Basic 3D · WebGL needed for export</span>
+    <span id="move-hint" hidden><span>WASD to walk · Drag to look · Click floor to move</span><span>Swipe to look · Tap floor to walk</span></span>
    </div>
    <div class="capture" id="capture" hidden><span role="status" aria-live="polite" id="notice"></span><a id="download" hidden>Download video</a><button id="cancel" hidden>Cancel</button></div>
    <div class="transport">

@@ -63,14 +63,18 @@ export default async function Subscription({
       </div>
       <form
         action={requestPlan}
-        className="space-y-5 rounded-2xl border border-stone-200 bg-white p-5"
+        className="space-y-5 rounded-2xl border border-stone-200 bg-white p-3 sm:p-5"
       >
         {requested && (
           <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
             Requested plan · {plans[requested] ?? requested}
           </p>
         )}
-        <PlanPicker selected={requested ?? (plans[plan] ? plan : "pro")} />
+        <PlanPicker
+          current={plan}
+          active={active}
+          selected={requested ?? (plans[plan] ? plan : "pro")}
+        />
         <p className="text-sm text-stone-600">
           The platform team reviews plan requests. Submitting a request does not
           charge you.

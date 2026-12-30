@@ -1,18 +1,19 @@
 // A single timeline drives the live camera and the optional, local-only video.
 function createTour({app,root,$,rooms,settings,view,close}){
  let timeline,total;
- let inspection=null;
+ const explorer=createExplorer({$,view,settings,enabled:()=>visible&&!recording,
+    shot:()=>({...timeline[current],index:current}),pause,changed:controls,play});
  const canvas=$('view').querySelector('canvas');
  let time=0,current=-1,anim=0,last=null,playing=false,recording=null,url=null,visible=false;
  const formats=['video/mp4;codecs=avc1.42E01E','video/webm;codecs=vp8','video/webm','video/mp4'];
- const avc=window.VideoEncoder&&window.VideoFrame;
- const format=window.MediaRecorder?.isTypeSupported&&canvas.captureStream&&formats.find(x=>MediaRecorder.isTypeSupported(x));
+ const avc=!view.lite&&window.VideoEncoder&&window.VideoFrame;
+ const format=!view.lite&&window.MediaRecorder?.isTypeSupported&&canvas.captureStream&&formats.find(x=>MediaRecorder.isTypeSupported(x));
  const stamp=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const change=(id,value)=>{if($(id).textContent!==value)$(id).textContent=value};
  function setChapters(){
   const reel=document.createElement('optgroup'),each=document.createElement('optgroup');
-  reel.label='20 second film';each.label='Inspect a room';
+  reel.label='20 second film';each.label='Explore a room';
   timeline.forEach((part,i)=>reel.append(new Option(part.title,'shot-'+i)));
   rooms.forEach((r,i)=>each.append(new Option(r.name,String(i))));
   $('chapter').replaceChildren(reel,each);
@@ -21,28 +22,30 @@ function createTour({app,root,$,rooms,settings,view,close}){
  $('film-decor').onclick=()=>{
   if(recording)return;
   settings.decor=!settings.decor;
-  releaseURL();$('capture').hidden=true;current=-1;paint(time);controls()
+  releaseURL();$('capture').hidden=true;
+  if(explorer.active())explorer.paint();else{current=-1;paint(time)}
+  controls()
  };
  $('record').hidden=!format&&!avc;
  $('fullscreen').hidden=!root.requestFullscreen||!document.fullscreenEnabled;
  function controls(){
-  const label=inspection?'Resume film':playing?'Pause':time>=total?'Replay':'Play';
+  const label=explorer.active()?'Resume film':playing?'Pause':time>=total?'Replay':'Play';
   change('play',label);$('play').setAttribute('aria-label',label+' walkthrough');
   $('film-decor').setAttribute('aria-pressed',String(settings.decor));
   change('film-decor',settings.decor?'Décor on':'Décor off');
-  for(const id of ['film-decor','play','prev','next','scrub','chapter','record','fullscreen'])$(id).disabled=!!recording;
+  for(const id of ['roam','film-decor','play','prev','next','scrub','chapter','record','fullscreen'])$(id).disabled=!!recording;
   $('prev').hidden=$('next').hidden=timeline.length===1;
  }
  function paint(t){
   time=Math.min(total,Math.max(t,0));
   const i=timeline.findLastIndex(part=>part.start<=time);
-  const part=inspection||timeline[i];
+  const part=timeline[i];
   if(i!==current){
    current=i;view.stage(part,settings);
-   $('chapter').value=inspection?String(rooms.indexOf(part.room)):'shot-'+i;
-   change('number',inspection?'Room preview':'Film   ·   '+(i+1)+' / '+timeline.length)
+   $('chapter').value='shot-'+i;
+   change('number','Film   ·   '+(i+1)+' / '+timeline.length)
   }
-  view.film(part,inspection?.at??(time-part.start)/(part.end-part.start),!!recording||playing&&!reduced.matches);
+  view.film(part,(time-part.start)/(part.end-part.start),!!recording||playing&&!reduced.matches);
   $('scrub').value=String(time);change('clock',stamp(time)+' / '+stamp(total));
   if(recording)copyFrame(recording)
  }
@@ -67,11 +70,11 @@ function createTour({app,root,$,rooms,settings,view,close}){
   playing=true;last=null;controls();anim=requestAnimationFrame(tick)
  }
  function resumeFilm(){
-  if(inspection){inspection=null;current=-1;paint(time)}
+  if(explorer.active()){explorer.leave();current=-1;paint(time)}
  }
  function seek(t){
   if(recording)return;
-  if(inspection){inspection=null;current=-1}
+  if(explorer.active()){explorer.leave();current=-1}
   paint(t);last=null;
   if(time>=total)pause();else controls()
  }
@@ -79,16 +82,18 @@ function createTour({app,root,$,rooms,settings,view,close}){
   // Undo in the finish editor replaces a room object. Resolve fresh
   // references each time the player opens.
   timeline=filmSequence(rooms);total=timeline.at(-1).end;
-  inspection=null;visible=true;app.classList.add('walk');$('player').hidden=false;
+  explorer.reset();visible=true;app.classList.add('walk');$('player').hidden=false;
   setChapters();current=-1;paint(0);controls();
   if(!reduced.matches)play();
  }
  function dispose(){
+  explorer.dispose();
   visible=false;cancelRecording();pause();releaseURL();
   document.removeEventListener('visibilitychange',visibility);
   document.removeEventListener('fullscreenchange',screenLabel)
  }
  function stop(){
+  explorer.reset();
   if(!visible)return;
   visible=false;cancelRecording();pause();releaseURL();
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{});
@@ -97,6 +102,7 @@ function createTour({app,root,$,rooms,settings,view,close}){
  }
  function visibility(){
   if(!visible||!document.hidden)return;
+  explorer.halt();
   if(recording)cancelRecording('Export stopped when the tab was hidden. Keep this tab open and try again.');
   pause()
  }
@@ -109,14 +115,16 @@ function createTour({app,root,$,rooms,settings,view,close}){
  $('chapter').onchange=()=>{
   const selected=$('chapter').value;
   if(selected.startsWith('shot-'))return seek(timeline[Number(selected.slice(5))].start);
-  pause();inspection={room:rooms[Number(selected)],lens:'room',at:.42};current=-1;paint(time);
-  controls()
+  explorer.jump(Number(selected));$('chapter').blur()
  };
  $('scrub').oninput=()=>seek(Number($('scrub').value));
  $('fullscreen').onclick=async()=>{try{if(document.fullscreenElement===root)await document.exitFullscreen();else await root.requestFullscreen()}catch{change('fullscreen','Unavailable')}};
  function key(e){
   if(e.key==='Escape'){e.preventDefault();stop();return}
-  if(recording||['SELECT','BUTTON','A','INPUT'].includes(e.composedPath()[0]?.tagName))return;
+  if(recording)return;
+  const tag=e.composedPath()[0]?.tagName;
+  if(['INPUT','SELECT'].includes(tag)&&!/^Key[WASD]$/.test(e.code))return;
+  if(e.metaKey||e.altKey||e.ctrlKey||explorer.key(e)||['BUTTON','A'].includes(tag))return;
   if(e.code==='Space'){e.preventDefault();$('play').click()}
   if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();seek(time+(e.key==='ArrowRight'?3:-3))}
  }

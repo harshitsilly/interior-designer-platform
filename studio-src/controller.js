@@ -64,7 +64,12 @@ function openStudio(cfg){
  function destroy(){player?.dispose();document.removeEventListener('keydown',keyboard,true);view?.dispose();root.remove();document.body.style.overflow=prevOverflow}
  let player;
  try{view=createView($('view'),id=>{if(!r.items.some(v=>v.id===id&&canFinish(v))){set('feedback','Select furniture, walls or floor to apply a finish.');return}if(dirty&&!confirm('Discard the unapplied finish?'))return;$('item').value=id;target();app.classList.remove('fold');set('fold','Hide panel');shadow.querySelector('aside').scrollTop=0})}
- catch(e){root.remove();cfg.fallback?.(e);return}
+ catch(e){
+   if(!cfg.tour){root.remove();cfg.fallback?.(e);return}
+   $('view').replaceChildren();view=createLiteView($('view'),rooms);
+   $('film-decor').hidden=true;
+   $('renderer-note').hidden=false
+ }
  document.body.style.overflow='hidden';
  function update(){
    $('enclosure').hidden=!isBalcony(r);
@@ -179,7 +184,7 @@ function openStudio(cfg){
  $('cost').onclick=bill;$('closeBill').onclick=()=>$('bill').close();
  $('quote').hidden=!cfg.quote;$('quote').onclick=()=>{$('bill').close();destroy();cfg.quote(index,t?.id)};
  player=createTour({app,root,$,rooms,settings,view,close(){
-    if(cfg.presentationOnly){destroy();cfg.exit?.();return}
+    if(cfg.presentationOnly||view.lite){destroy();cfg.exit?.(index,t?.id);return}
     update();view.orbit()
  }});
  $('tour').onclick=()=>player.start();
