@@ -6,11 +6,11 @@ import type { DayPlan, Proposal } from "@/lib/tomorrow";
 import "./tomorrow.css";
 
 const api = "/api/tomorrow";
-export function Tomorrow({ manual }: { manual: React.ReactNode }) {
+export function Tomorrow({ manual, initialSite="" }: { manual: React.ReactNode; initialSite?:string }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
   const [plan, setPlan] = useState<DayPlan | null>(null),
-    [site, selectSite] = useState("");
+    [site, selectSite] = useState(initialSite);
   const [loading, load] = useState(false),
     [error, fail] = useState(""),
     [busy, setBusy] = useState("");

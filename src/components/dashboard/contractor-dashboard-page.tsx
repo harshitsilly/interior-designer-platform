@@ -1,11 +1,23 @@
-import {canDesign} from "@/lib/plan-access";
-import {Tomorrow} from "./tomorrow";
-import {SiteCalendar} from "./site-calendar";
+import { AskInterior, ProjectCards, SwitchFlat } from "./contractor-shell";
+import { approvedWork } from "./approved-work";
+import { canDesign } from "@/lib/plan-access";
+import { Tomorrow } from "./tomorrow";
+import { SiteCalendar } from "./site-calendar";
 import { workspaceWorkers } from "@/app/api/_utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  FolderOpen,
+  Wallet,
+  CalendarDays,
+  Camera,
+  SwatchBook,
+  Box,
+  Ruler,
+  Play,
+  NotebookPen,
+  MessageSquare,
+  BookOpen,
+  ArrowUpRight,
   Users,
   ClipboardList,
   FileText,
@@ -44,10 +56,12 @@ export async function ContractorDashboardPage({
   create?: boolean;
 }) {
   if (projectId && view === "estimates") {
-    return <QuotePage owner quote={quote} projectId={projectId} create={create} />;
+    return (
+      <QuotePage owner quote={quote} projectId={projectId} create={create} />
+    );
   }
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
-  const design=await canDesign(user.id);
+  const design = await canDesign(user.id);
   const now = new Date(),
     day = indiaDay(now),
     today = new Date(day + "T00:00:00+05:30");
@@ -57,7 +71,9 @@ export async function ContractorDashboardPage({
     select: {
       id: true,
       name: true,
-      description: true, clientUserId:true,
+      description: true,
+      clientUserId: true,
+      clientUser: { select: { name: true } },
       status: true,
       estimates: {
         orderBy: { updatedAt: "desc" },
@@ -83,13 +99,19 @@ export async function ContractorDashboardPage({
         where: {
           status: { in: ["ASSIGNED", "IN_PROGRESS"] },
           AND: [
-            { OR: [{ startsOn: null }, { startsOn: { lt: new Date(today.getTime()+2*86400000) } }] },
+            {
+              OR: [
+                { startsOn: null },
+                { startsOn: { lt: new Date(today.getTime() + 2 * 86400000) } },
+              ],
+            },
             { OR: [{ endsOn: null }, { endsOn: { gte: today } }] },
           ],
         },
         select: {
           laborUserId: true,
-          startsOn:true, endsOn:true,
+          startsOn: true,
+          endsOn: true,
           workOrderId: true,
           laborUser: { select: { name: true } },
         },
@@ -116,7 +138,13 @@ export async function ContractorDashboardPage({
         where: { NOT: { id: { startsWith: "issue-review-" } } },
         orderBy: { createdAt: "desc" },
         take: view === "progress-updates" ? 50 : 1,
-        select: { message: true, createdAt: true, id: true,mediaUrl:true,percentComplete:true },
+        select: {
+          message: true,
+          createdAt: true,
+          id: true,
+          mediaUrl: true,
+          percentComplete: true,
+        },
       },
     },
   });
@@ -129,20 +157,33 @@ export async function ContractorDashboardPage({
   const live = all.filter((p) =>
     ["PLANNING", "ACTIVE", "ON_HOLD"].includes(p.status),
   );
-  const onSiteNow = (a:Site["laborAssignments"][number])=> !a.startsOn||a.startsOn<=now;
-  const tomorrow = indiaDay(new Date(today.getTime()+86400000));
+  const onSiteNow = (a: Site["laborAssignments"][number]) =>
+    !a.startsOn || a.startsOn <= now;
+  const tomorrow = indiaDay(new Date(today.getTime() + 86400000));
   const orders = all.flatMap((p) =>
     p.workOrders.map((w) => ({
       p,
       w,
-      team: p.laborAssignments.filter((a) => a.workOrderId === w.id && (
-       w.description.startsWith("[Planned "+tomorrow+"]") ? (!a.endsOn||a.endsOn.getTime()>=today.getTime()+86400000) : onSiteNow(a))),
+      team: p.laborAssignments.filter(
+        (a) =>
+          a.workOrderId === w.id &&
+          (w.description.startsWith("[Planned " + tomorrow + "]")
+            ? !a.endsOn || a.endsOn.getTime() >= today.getTime() + 86400000
+            : onSiteNow(a)),
+      ),
     })),
   );
   const open = orders.filter(({ w }) =>
     ["OPEN", "IN_PROGRESS"].includes(w.status),
   );
-  const scheduled = open.map(x=>({...x, planned:x.w.description.match(/^\[Planned (\d{4}-\d{2}-\d{2})\]/)?.[1] || ""})).filter(x=>x.planned).sort((a,b)=>a.planned.localeCompare(b.planned));
+  const scheduled = open
+    .map((x) => ({
+      ...x,
+      planned:
+        x.w.description.match(/^\[Planned (\d{4}-\d{2}-\d{2})\]/)?.[1] || "",
+    }))
+    .filter((x) => x.planned)
+    .sort((a, b) => a.planned.localeCompare(b.planned));
   const flags = open.filter((x) => x.w.progressUpdates.length);
   const free = open.filter(
     (x) => !x.team.length && !x.w.progressUpdates.length,
@@ -184,7 +225,9 @@ export async function ContractorDashboardPage({
     ...here,
     ...all
       .filter((p) => p.status === "ACTIVE")
-      .flatMap((p) => p.laborAssignments.filter(onSiteNow).map((a) => a.laborUserId)),
+      .flatMap((p) =>
+        p.laborAssignments.filter(onSiteNow).map((a) => a.laborUserId),
+      ),
   ]);
   const people =
     view === "work-orders"
@@ -290,40 +333,36 @@ export async function ContractorDashboardPage({
         task("Site update due", p.name, link(p, "progress-updates"), p.id),
       ),
   ];
-  const identity = (p: Site) => {
-    const initial = p.name.trim().split(/\s+/u).filter(w=>w && !/^[·|—-]+$/.test(w)).slice(0,2).map(w=>Array.from(w)[0]).join("").toUpperCase();
-    const index = Array.from(p.id).reduce((n,c)=>(31*n+c.charCodeAt(0))>>>0,0);
-    const palette=["#dcece0","#f8e4cd","#dbe9f4","#e8e2f4","#f3deda","#e6ebce"];
-    const detail = p.description?.match(/^Flat type: (.+?) BHK$/m);
-    const area = p.description?.match(/^([0-9]+) sq ft$/m);
-    const facts = [detail?.[1] && (detail[1]==="Other"?"Other / villa":detail[1]+" BHK"),area?.[0]].filter(Boolean);
-    const update=p.progressUpdates[0];
-    return <div className="cs-identity">
-      <span aria-hidden="true" style={{background:palette[index%palette.length]}}>{initial||"⌂"}</span>
-      <div><strong>{facts.join(" · ") || (update ? "Last update · "+date(update.createdAt) : "No site updates yet")}</strong>
-        {facts.length>0 && <small>{update ? "Last update · "+date(update.createdAt) : "No site updates yet"}</small>}
-      </div>
-    </div>;
-  };
-  const cards = (list: Site[]) => (
-    <div className="cs-cards">
-      {list.map((p) => (
-        <Link className="cs-card" key={p.id} href={base(p.id)}>
-          {identity(p)}
-          <div>
-            <header>
-              <h3>{p.name}</h3>
-              <span>{p.status.replace("_", " ").toLowerCase()}</span>
-            </header>
-            <p>
-              {open.filter((o) => o.p === p).length} open work orders ·{" "}
-              {waiting.filter((x) => x.p === p).length} awaiting approval
-            </p>
-            <b>Open project →</b>
-          </div>
-        </Link>
-      ))}
-    </div>
+  const facts = (p: Site) =>
+    [
+      p.description?.match(/^Flat type: (.+?) BHK$/m)?.[1],
+      p.description?.match(/^([0-9]+) sq ft$/m)?.[0],
+    ]
+      .map((v, i) =>
+        v && i === 0 ? (v === "Other" ? "Other / villa" : v + " BHK") : v,
+      )
+      .filter(Boolean)
+      .join(" · ");
+  const cards = (list: Site[], filter = false) => (
+    <ProjectCards
+      filter={filter}
+      items={list.map((p) => ({
+        id: p.id,
+        name: p.name,
+        status: p.status,
+        progress:
+          p.progressUpdates[0]?.percentComplete == null
+            ? null
+            : Number(p.progressUpdates[0].percentComplete),
+        detail: [
+          facts(p),
+          p.clientUser?.name,
+          open.filter((o) => o.p === p).length + " open",
+        ]
+          .filter(Boolean)
+          .join(" · "),
+      }))}
+    />
   );
   const strip = one && <ProjectNavigation project={one} view={view} />;
   const header = (title: string) => (
@@ -338,7 +377,13 @@ export async function ContractorDashboardPage({
           <h1>Projects</h1>
           <SiteAction kind="New project" inspect={design} auto={create} />
         </header>
-        {cards(all)}
+        <div className="iw-buttons">
+          <Link href="/contractor/studio">Design Studio</Link>
+          <Link href="/contractor/team">Team &amp; invites</Link>
+          <Link href="/contractor/diaries">Site diaries</Link>
+          <Link href="/contractor/improvement-requests">Client requests</Link>
+        </div>
+        {cards(all, true)}
       </div>
     );
   if (view === "work-orders")
@@ -354,7 +399,7 @@ export async function ContractorDashboardPage({
             auto={create}
           />
         </header>
-        {one && design && <SiteCalendar key={one.id} id={one.id}/>}
+        {one && design && <SiteCalendar key={one.id} id={one.id} />}
         {!orders.length && <p>No work orders yet.</p>}
         {orders.map(({ p, w, team }) => (
           <article key={w.id}>
@@ -426,10 +471,9 @@ export async function ContractorDashboardPage({
             )}
             {Array.from(
               new Map(
-                [...p.laborAssignments.filter(onSiteNow), ...p.attendance].map((a) => [
-                  a.laborUserId,
-                  a.laborUser.name,
-                ]),
+                [...p.laborAssignments.filter(onSiteNow), ...p.attendance].map(
+                  (a) => [a.laborUserId, a.laborUser.name],
+                ),
               ).entries(),
             ).map(([id, name]) => {
               const mark = p.attendance.find((a) => a.laborUserId === id);
@@ -475,8 +519,20 @@ export async function ContractorDashboardPage({
                   {x.id.startsWith("daily-") ? "Client timeline" : "Internal"}
                 </small>
                 {x.message}
-                {x.percentComplete!=null&&<small>{x.percentComplete}% complete</small>}
-                {x.mediaUrl && /^(https:\/\/|\/api\/worker-media\/)/.test(x.mediaUrl)&&<a className="cs-btn" target="_blank" rel="noreferrer" href={x.mediaUrl}>Open attachment ↗</a>}
+                {x.percentComplete != null && (
+                  <small>{x.percentComplete}% complete</small>
+                )}
+                {x.mediaUrl &&
+                  /^(https:\/\/|\/api\/worker-media\/)/.test(x.mediaUrl) && (
+                    <a
+                      className="cs-btn"
+                      target="_blank"
+                      rel="noreferrer"
+                      href={x.mediaUrl}
+                    >
+                      Open attachment ↗
+                    </a>
+                  )}
               </div>
             </div>
           ))}
@@ -489,7 +545,13 @@ export async function ContractorDashboardPage({
       <div className="cs-page">
         {strip}
         <article>
-          <Link className="cs-btn" href={"/contractor/money?projectId="+encodeURIComponent(one.id)}>Expenses, receipts &amp; profit →</Link><h2>Open invoices</h2>
+          <Link
+            className="cs-btn"
+            href={"/contractor/money?projectId=" + encodeURIComponent(one.id)}
+          >
+            Expenses, receipts &amp; profit →
+          </Link>
+          <h2>Open invoices</h2>
           {!one.invoices.length && <p>No outstanding invoices.</p>}
           {one.invoices.map((i) => (
             <div key={i.id} className="cs-task">
@@ -505,158 +567,426 @@ export async function ContractorDashboardPage({
       </div>
     );
   if (one && view) notFound();
-  if (one)
+  const plan = (
+    <Tomorrow
+      initialSite={one?.id}
+      manual={
+        <SiteAction
+          kind="New work order"
+          sites={sites}
+          site={one?.id}
+          plannedDay={tomorrow}
+          manual
+        />
+      }
+    />
+  );
+  const planner = design ? (
+    plan
+  ) : (
+    <SiteAction
+      kind="New work order"
+      sites={sites}
+      site={one?.id}
+      plannedDay={tomorrow}
+    />
+  );
+  if (one) {
+    const pid = encodeURIComponent(one.id),
+      money = "/contractor/money?projectId=" + pid;
+    const [sum] = await prisma.$queryRaw<
+      { cost: string; received: string }[]
+    >`SELECT
+      COALESCE(SUM(amount) FILTER (WHERE category <> 'Client receipt'),0)::text AS cost,
+      COALESCE(SUM(amount) FILTER (WHERE category = 'Client receipt'),0)::text AS received
+      FROM interior_ops.ledger WHERE owner_id=${user.id} AND project_id=${one.id} AND voided_at IS NULL`;
+    const value = approvedWork(one.estimates).value,
+      costs = Math.round(Number(sum?.cost || 0) * 100);
+    const last = one.progressUpdates[0],
+      progress = last?.percentComplete;
+    const studio = link(one, "floor-plan"),
+      invite = "/contractor/team?projectId=" + pid;
+    const row = (
+      Icon: typeof Users,
+      url: string,
+      title: string,
+      detail: string,
+    ) => (
+      <Link className="iw-row" href={url}>
+        <Icon size={21} />
+        <span>
+          <b>{title}</b>
+          <small>{detail}</small>
+        </span>
+        <ChevronRight size={17} />
+      </Link>
+    );
+    const mainJob =
+      scheduled.find((s) => s.planned === day)?.w.title ||
+      open.find((x) => x.w.status === "IN_PROGRESS")?.w.title ||
+      open[0]?.w.title;
+    const theme = one.id
+      .split("")
+      .reduce((n, c) => (31 * n + c.charCodeAt(0)) % 4, 0);
     return (
-      <div className="cs-page">
-        {strip}
-        <nav className="cs-hub" aria-label="Project workspace">
-          <section>
-            <h2>Design &amp; quote</h2>
-            {design?<><a href={"/survey-demo.html?project="+encodeURIComponent(one.id)}>Inspection <small>Plan, photos &amp; brief</small></a>
-            <Link href={link(one,"floor-plan")} target="_blank" rel="noopener">Design Studio ↗ <small>2D, 3D &amp; materials</small></Link></>:<Link href="/contractor/subscription?feature=design">Design Studio <small>Explore Professional</small></Link>}
-            <Link href={link(one,"estimates")}>Estimate <small>{waiting.length ? waiting.length+" awaiting approval" : "Prepare a quote"}</small></Link>
-          </section>
-          <section>
-            <h2>On site</h2>
-            <Link href={link(one,"work-orders")}>{design?"Work & calendar":"Work orders"} <small>{open.length} open · {free.length} unassigned</small></Link>
-            <Link href={link(one,"team")}>Team <small>{here.size} checked in</small></Link>
-            <Link href={link(one,"progress-updates")}>Worker updates <small>Daily progress</small></Link>
-          </section>
-          <section>
-            <h2>Records &amp; money</h2>
-            <Link href={link(one,"diary")}>Site diary <small>Notes, photos &amp; bills</small></Link>
-            <Link href={"/contractor/money?projectId="+encodeURIComponent(one.id)}>Expenses &amp; profit <small>Record costs</small></Link>
-            <Link href={link(one,"payments")}>Payments <small>{one.invoices.length} outstanding invoices</small></Link>
-          </section>
-        </nav>
-        <div className="cs-grid" style={{gridTemplateColumns:"1fr"}}>
-          <article>
-            <h2>Site details</h2>
-            <p style={{whiteSpace:"pre-line"}}>{one.description}</p>
-            <p>
-              {one.progressUpdates[0]
-                ? "Latest site note · " + date(one.progressUpdates[0].createdAt)
-                : "No site updates yet."}
-            </p>
-            {["PLANNING", "ON_HOLD"].includes(one.status) && (
-              <>
-                <p>Activate this site when workers are ready to report.</p>
-                <SiteAction kind="Mark active" site={one.id} />
-              </>
-            )}
-          </article>
-
+      <div className="iw-page">
+        <div className="iw-trail">
+          <Link href="/contractor/projects">← Projects</Link>
+          <SwitchFlat />
         </div>
-
+        <div className="iw-line">
+          <div>
+            <h1>{one.name}</h1>
+            <p>
+              {[facts(one), one.clientUser?.name].filter(Boolean).join(" · ")}
+            </p>
+          </div>
+          <Link className="iw-pill" href={invite + "&role=client"}>
+            {one.clientUserId ? "Client access" : "Invite client"}
+            <ArrowUpRight size={16} />
+          </Link>
+        </div>
+        <section className="iw-feature">
+          <div className={"iw-photo iw-img" + theme}>
+            {design && (
+              <Link href={studio + "?walk=1"} target="_blank" rel="noopener">
+                <Play size={16} />
+                Walkthrough
+              </Link>
+            )}
+          </div>
+          <div className="iw-info">
+            <div className="iw-line">
+              <span className="iw-tag">
+                {one.status.replaceAll("_", " ").toLowerCase()}
+              </span>
+              {progress != null && <small>Last reported · {progress}%</small>}
+            </div>
+            {progress != null && (
+              <progress
+                aria-label="Last reported progress"
+                value={Number(progress)}
+                max={100}
+              />
+            )}
+            <h2>
+              {mainJob ||
+                (one.status === "PLANNING"
+                  ? "Plan your site visit"
+                  : "Project overview")}
+            </h2>
+            <p>
+              {last
+                ? "Last site update · " + date(last.createdAt)
+                : "No worker updates yet"}
+            </p>
+            <div className="iw-buttons">
+              {design ? (
+                <>
+                  <Link href={studio} target="_blank" rel="noopener">
+                    <Ruler />
+                    2D planner
+                  </Link>
+                  <Link href={studio + "?3d=1"} target="_blank" rel="noopener">
+                    <Box />
+                    3D view
+                  </Link>
+                  <Link
+                    href={studio + "?materials=1"}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <SwatchBook />
+                    Materials
+                  </Link>
+                  <a href={"/survey-demo.html?project=" + pid}>
+                    <Camera />
+                    Inspection
+                  </a>
+                </>
+              ) : (
+                <Link href="/contractor/subscription?feature=design">
+                  Explore Design Studio
+                </Link>
+              )}
+            </div>
+          </div>
+        </section>
+        <div className="iw-grid">
+          <section className="iw-panel">
+            <div className="iw-line">
+              <h2>Site work</h2>
+              {planner}
+            </div>
+            {["PLANNING", "ON_HOLD"].includes(one.status) && (
+              <div className="iw-line">
+                <p>Activate for daily reporting</p>
+                <SiteAction kind="Mark active" site={one.id} />
+              </div>
+            )}
+            {row(
+              CalendarDays,
+              link(one, "work-orders"),
+              design ? "Work orders & calendar" : "Work orders",
+              open.length + " open · " + free.length + " unassigned",
+            )}
+            {row(
+              Users,
+              link(one, "team"),
+              "Team & attendance",
+              here.size + " checked in",
+            )}
+            {row(
+              BookOpen,
+              link(one, "progress-updates"),
+              "Worker updates",
+              last?.message.slice(0, 105) || "Daily progress reports",
+            )}
+            {row(
+              NotebookPen,
+              link(one, "diary"),
+              "Site diary & bills",
+              "Notes, photos and scans",
+            )}
+            {row(
+              MessageSquare,
+              "/contractor/improvement-requests",
+              "Client requests",
+              one.improvementRequests.length + " open for this flat",
+            )}
+            {row(
+              Users,
+              invite,
+              "Members & invitations",
+              "Manage project access",
+            )}
+          </section>
+          <section className="iw-panel">
+            <div className="iw-line">
+              <h2>Project money</h2>
+              <Link href={money}>Details →</Link>
+            </div>
+            <Link href={money} className="iw-profit">
+              <div>
+                <strong>{value ? cash((value - costs) / 100) : "—"}</strong>
+                <small>
+                  {value ? "Approved work less costs" : "Awaiting approval"}
+                </small>
+              </div>
+              <div>
+                <strong>
+                  {value
+                    ? (((value - costs) * 100) / value).toFixed(1) + "%"
+                    : "—"}
+                </strong>
+                <small>Margin to date</small>
+              </div>
+            </Link>
+            {[
+              ["Approved work", value / 100],
+              ["Expenses", costs / 100],
+              ["Client receipts", Number(sum?.received || 0)],
+            ].map(([k, v]) => (
+              <div className="iw-pair" key={k}>
+                {k}
+                <b>{cash(Number(v))}</b>
+              </div>
+            ))}
+            {row(
+              FileText,
+              link(one, "estimates"),
+              "Estimates & revisions",
+              waiting.length + " awaiting approval",
+            )}
+            {row(
+              Wallet,
+              link(one, "payments"),
+              "Invoices & payments",
+              one.invoices.length + " open invoices",
+            )}
+            <div className="iw-buttons">
+              <Link href={money + "#add-entry"}>Add expense</Link>
+              <Link href={money + "&entry=receipt#add-entry"}>
+                Record receipt
+              </Link>
+            </div>
+          </section>
+        </div>
+        {one.description && (
+          <details className="iw-panel">
+            <summary>Site details</summary>
+            <p style={{ whiteSpace: "pre-line" }}>{one.description}</p>
+          </details>
+        )}
       </div>
     );
-  const pending = waiting.reduce((sum, x) => sum + Number(x.q.amount), 0);
-  const stats = [
-    {
-      name: "Projects",
-      number: live.length,
-      detail:
-        live.filter((p) => p.status === "ACTIVE").length +
-        " active · " +
-        live.filter((p) => p.status === "PLANNING").length +
-        " planning",
-      href: "projects",
-      Icon: FolderOpen,
-    },
-    {
-      name: "Work orders",
-      number: open.length,
-      detail: free.length + " unassigned",
-      href: "work-orders",
-      Icon: ClipboardList,
-    },
-    {
-      name: "Awaiting approval",
-      number: waiting.length,
-      detail: cash(pending) + " submitted",
-      href: "estimates",
-      Icon: FileText,
-    },
-    {
-      name: "Attendance",
-      number: here.size + " / " + workforce.size,
-      detail: "Present or half day",
-      href: "attendance",
-      Icon: Users,
-    },
+  }
+  const pending = waiting.reduce((s, x) => s + Number(x.q.amount), 0);
+  const todayJobs = scheduled.filter((x) => x.planned === day),
+    future = scheduled.filter((x) => x.planned > day),
+    past = scheduled.filter((x) => x.planned < day);
+  const undated = open.filter(
+    (x) =>
+      !x.w.description.match(/^\[Planned \d{4}-\d{2}-\d{2}\]/) &&
+      x.w.status === "IN_PROGRESS",
+  );
+  const entries = [
+    ...todayJobs,
+    ...undated.map((x) => ({ ...x, planned: "" })),
+    ...future,
   ];
-  const todayJobs=scheduled.filter(x=>x.planned===day);
-  const future=scheduled.filter(x=>x.planned>day);
-  const past=scheduled.filter(x=>x.planned<day);
-  const workRow=({p,w,planned,team}:typeof scheduled[number])=><Link key={w.id} className="cs-task" href={link(p,"work-orders")}><span><b>{w.title}</b><small>{planned===tomorrow?"Tomorrow":planned===day?"Today":date(new Date(planned+"T00:00:00+05:30"))} · {p.name} · {team.length?team.length+" assigned":"Assign workers"}</small></span><ChevronRight/></Link>;
+  const workRow = ({ p, w, planned, team }: (typeof scheduled)[number]) => (
+    <Link key={w.id} className="iw-job" href={link(p, "work-orders")}>
+      <b>
+        {!planned
+          ? "Ongoing"
+          : planned === day
+            ? "Today"
+            : planned === tomorrow
+              ? "Tomorrow"
+              : date(new Date(planned + "T00:00:00+05:30"))}
+      </b>
+      <span>
+        <strong>{w.title}</strong>
+        <small>
+          {p.name} · {team.length ? team.length + " assigned" : "Unassigned"}
+        </small>
+      </span>
+      <ChevronRight size={16} />
+    </Link>
+  );
+  const hour = Number(
+    now.toLocaleString("en-GB", {
+      hour: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Asia/Kolkata",
+    }),
+  );
+  const first = user.name?.trim().split(/\s+/)[0];
+  const tiles = [
+    ["work-orders", ClipboardList, open.length, "Open work orders"],
+    ["attendance", Users, here.size + " / " + workforce.size, "Attendance"],
+    ["estimates", FileText, waiting.length, "Awaiting approval"],
+    [
+      "invoices",
+      Wallet,
+      all.reduce((n, p) => n + p.invoices.length, 0),
+      "Open invoices",
+    ],
+  ] as const;
   return (
-    <div className="cs-page cs-today">
-      <header>
-        <div><h1>Today</h1><p>{date(now)}</p></div>
-        {design?<Tomorrow manual={<SiteAction kind="New work order" sites={sites} plannedDay={tomorrow} manual/>}/>:<SiteAction kind="New work order" sites={sites} plannedDay={tomorrow} manual/>}
-      </header>
-      <div className="cs-grid cs-day">
-        <article>
-          <h2>Needs attention</h2>
-          {tasks.length ? tasks.slice(0,3) : <p>No urgent actions today.</p>}
-          {tasks.length>3&&<details><summary>{tasks.length-3} more actions</summary>{tasks.slice(3)}</details>}
-          {past.length>0&&<details><summary>{past.length} overdue {past.length===1?"task":"tasks"}</summary>{past.map(workRow)}</details>}
-        </article>
-        <article>
-          <header><h2>Site work</h2><Link href="/contractor/work-orders">All work →</Link></header>
-          {todayJobs.length?todayJobs.map(workRow):<p>No work dated today.</p>}
-          {future.length>0&&<details open><summary>Upcoming · {future.length}</summary>{future.slice(0,4).map(workRow)}{future.length>4&&<details><summary>See all dates</summary>{future.slice(4).map(workRow)}</details>}</details>}
-          <div className="cs-day-links"><Link href="/contractor/attendance">Attendance</Link><Link href="/contractor/progress-updates">Worker updates</Link><Link href="/contractor/diaries">Scan bill</Link></div>
-        </article>
-      </div>
-      <div className="cs-stats">
-        {stats.map(({ name, number, detail, href, Icon }) => (
-          <Link href={"/contractor/" + href} key={name}>
-            <header>
-              {name}
-              <Icon size={19} />
-            </header>
-            <strong>{number}</strong>
-            <small>{detail}</small>
+    <div className="iw-page">
+      <section className="iw-welcome">
+        <b>
+          <CalendarDays size={16} />
+          {now.toLocaleDateString("en-IN", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+            timeZone: "Asia/Kolkata",
+          })}
+        </b>
+        <h1>
+          Good {hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}
+          {first ? ", " + first : ""}
+        </h1>
+        <p>
+          {live.length} current {live.length === 1 ? "project" : "projects"} ·{" "}
+          {here.size} checked in · {tasks.length + past.length} items to review
+        </p>
+        <AskInterior />
+      </section>
+      <div className="iw-metrics">
+        {tiles.map(([href, Icon, n, label]) => (
+          <Link key={href} href={"/contractor/" + href}>
+            <Icon />
+            <span>
+              <strong>{n}</strong>
+              <small>{label}</small>
+            </span>
           </Link>
         ))}
       </div>
-      <div className="cs-grid cs-balance">
-        <article className="cs-feature">
-          <small>{waiting.length ? waiting.some(x=>!x.p.clientUserId)?"Client invites needed":"Waiting on client" : "Estimates"}</small>
-          <h1>{waiting.length ? cash(pending) : "Prepare a quote"}</h1>
-          {waiting.length ? (
-            waiting.map(({ p, q }) => (
-              <Link
-                className="cs-task"
-                href={
-                  !p.clientUserId?"/contractor/team?role=client&projectId="+encodeURIComponent(p.id):link(p, "estimates") + "?quote=" + encodeURIComponent(q.id)
-                }
-                key={q.id}
-              >
-                <span>
-                  <b>{p.name}</b>
-                  <small>
-                    {q.title} · {cash(Number(q.amount))}{!p.clientUserId?" · Invite client to review →":""}
-                  </small>
-                </span>
-                <ChevronRight />
-              </Link>
-            ))
-          ) : (
-            <p>Start with a blank estimate or home template.</p>
+      <div className="iw-grid">
+        <section className="iw-panel" id="attention">
+          <div className="iw-line">
+            <h2>
+              Needs attention{" "}
+              <span className="iw-count">{tasks.length + past.length}</span>
+            </h2>
+          </div>
+          {!tasks.length && !past.length && (
+            <p>
+              {live.length
+                ? "No urgent actions right now."
+                : "Start with a society and flat number."}
+            </p>
           )}
-          <Link className="cs-btn" href="/contractor/estimates">
-            {waiting.length ? "Review estimates" : "Open estimates"} →
+          {tasks.slice(0, 3)}
+          {tasks.length > 3 && (
+            <details>
+              <summary>{tasks.length - 3} more actions</summary>
+              {tasks.slice(3)}
+            </details>
+          )}
+          {past.length > 0 && (
+            <details>
+              <summary>{past.length} overdue work orders</summary>
+              {past.map(workRow)}
+            </details>
+          )}
+          {waiting.length > 0 && (
+            <details>
+              <summary>{cash(pending)} awaiting client approval</summary>
+              {waiting.map(({ p, q }) =>
+                task(
+                  p.name,
+                  q.title +
+                    " · " +
+                    cash(Number(q.amount)) +
+                    (!p.clientUserId ? " · Invite client" : ""),
+                  !p.clientUserId
+                    ? "/contractor/team?role=client&projectId=" +
+                        encodeURIComponent(p.id)
+                    : link(p, "estimates") +
+                        "?quote=" +
+                        encodeURIComponent(q.id),
+                  q.id,
+                ),
+              )}
+            </details>
+          )}
+          {!live.length && <SiteAction kind="New project" inspect={design} />}
+        </section>
+        <section className="iw-panel" id="schedule">
+          <div className="iw-line">
+            <h2>Site schedule</h2>
+            {planner}
+          </div>
+          {entries.length ? (
+            entries.slice(0, 3).map(workRow)
+          ) : (
+            <p>No upcoming work scheduled.</p>
+          )}
+          {entries.length > 3 && (
+            <details>
+              <summary>{entries.length - 3} more jobs</summary>
+              {entries.slice(3).map(workRow)}
+            </details>
+          )}
+          <Link className="iw-more" href="/contractor/work-orders">
+            All work orders →
           </Link>
-        </article>
+        </section>
       </div>
-      <header>
-        <h2>Your projects</h2>
-        <SiteAction kind="New project" />
-      </header>
-      {cards(live)}
+      <div className="iw-line">
+        <h2>
+          Current projects <span className="iw-count">{live.length}</span>
+        </h2>
+        <Link href="/contractor/projects">View all →</Link>
+      </div>
+      {cards(live.slice(0, 6))}
     </div>
   );
 }
-

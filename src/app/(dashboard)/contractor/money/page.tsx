@@ -6,7 +6,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireDashboardSession } from "@/lib/dashboard-auth";
 import { indiaDay } from "@/lib/daily";
-import { successor } from "@/lib/quote-server";
+import { approvedWork } from "@/components/dashboard/approved-work";
 import "./money.css";
 
 
@@ -97,7 +97,7 @@ export default async function Money({
   if (!sites.length)
     return (
       <div className="cs-page">
-        <h1>Expenses &amp; profit</h1>
+        <h1>Money</h1>
         <Link href="/contractor/projects?create=1">
           Create your first project →
         </Link>
@@ -116,12 +116,13 @@ export default async function Money({
       return {...site,cost:paise(row?.cost || "0"),received:paise(row?.received || "0")};
     });
     return <section className="ledger cs-ledger-home">
-      <h1>Expenses &amp; profit</h1>
+      <div className="iw-line"><h1>Money</h1><div className="iw-buttons"><Link href="/contractor/estimates">Estimates</Link><Link href="/contractor/invoices">Invoices &amp; payments</Link></div></div>
       <div className="cs-totals">
+        <div>Cash balance<strong>{cash(list.reduce((total,p)=>total+p.received-p.cost,0))}</strong></div>
         <div>Expenses<strong>{cash(list.reduce((total,p)=>total+p.cost,0))}</strong></div>
         <div>Client receipts<strong>{cash(list.reduce((total,p)=>total+p.received,0))}</strong></div>
       </div>
-      <p>Choose a project to add an entry or review its profit.</p>
+      <p>Cash balance is receipts minus recorded costs. Open a flat to add a bill or review profit.</p>
       <div className="cs-ledger-list">{list.map(p=><Link key={p.id} href={url(p.id)}>
         <strong>{p.name}</strong>
         <span>Expenses <b>{cash(p.cost)}</b></span>
@@ -142,17 +143,7 @@ export default async function Money({
       Row[]
     >`select id::text,category,amount::text,note,day::text,bill,voided_at is not null as voided from interior_ops.ledger where project_id=${id} and owner_id=${user.id} order by day desc,created_at desc`,
   ]);
-  const byId = new Map(quotes.map((r) => [r.id, r]));
-  const approved = quotes.filter((r) => {
-    if (r.status !== "APPROVED") return false;
-    let next = byId.get(successor(r.id));
-    while (next) {
-      if (next.status === "APPROVED") return false;
-      next = byId.get(successor(next.id));
-    }
-    return true;
-  });
-  const value = approved.reduce((s, r) => s + paise(String(r.amount)), 0);
+  const {approved,value}=approvedWork(quotes);
   const totals = categories.map((c) =>
     rows.reduce(
       (s, r) => (!r.voided && r.category === c ? s + paise(r.amount) : s),
@@ -168,7 +159,7 @@ export default async function Money({
   const base = "/contractor/projects/" + encodeURIComponent(id);
   return (
     <div className="ledger">
-      <Link href={path}>← All projects</Link>
+      <Link href={path}>All project balances →</Link>
       <h1>{project.name}</h1>
       {q.result && Object.hasOwn(messages, q.result) && (
         <p role="status">{messages[q.result]}</p>
@@ -216,7 +207,7 @@ export default async function Money({
             <input type="hidden" name="bill" value={bill} />
             <label>
               Category
-              <select name="category">
+              <select name="category" defaultValue={!bill&&q.entry==="receipt"?"Client receipt":"Materials"}>
                 {categories
                   .filter((c) => !bill || c !== "Client receipt")
                   .map((c) => (
