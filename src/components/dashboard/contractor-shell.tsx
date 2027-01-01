@@ -325,7 +325,7 @@ export function ContractorShell({
       1,
     ],
     ["Invite a member", root + "/team" + param, "worker client team", 1],
-    ["Plan tomorrow", root + "#schedule", "schedule next day tomorrow कल"],
+    ["Plan tomorrow", (flat ? base : root) + "#schedule", "schedule next day tomorrow कल"],
     ["Needs attention", root + "#attention", "issues pending decisions alerts"],
     [
       "Work orders & calendar",

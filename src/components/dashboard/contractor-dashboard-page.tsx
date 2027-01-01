@@ -568,18 +568,7 @@ export async function ContractorDashboardPage({
     );
   if (one && view) notFound();
   const plan = (
-    <Tomorrow
-      initialSite={one?.id}
-      manual={
-        <SiteAction
-          kind="New work order"
-          sites={sites}
-          site={one?.id}
-          plannedDay={tomorrow}
-          manual
-        />
-      }
-    />
+    <Tomorrow key={one?.id ?? 'all'} project={one ? {id:one.id,name:one.name,status:one.status} : undefined} />
   );
   const planner = design ? (
     plan
@@ -713,7 +702,7 @@ export async function ContractorDashboardPage({
           </div>
         </section>
         <div className="iw-grid">
-          <section className="iw-panel">
+          <section className="iw-panel" id="schedule">
             <div className="iw-line">
               <h2>Site work</h2>
               {planner}

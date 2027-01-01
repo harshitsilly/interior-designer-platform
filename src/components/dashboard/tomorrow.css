@@ -100,3 +100,7 @@ dialog.next-day {
   color: #17483e;
   text-decoration: underline;
 }
+
+.next-day .nd-site{display:grid;gap:4px;background:#e6f4ee;border-radius:12px;padding:14px;margin:12px 0}
+.next-day .nd-site strong{font-size:18px}
+.next-day .nd-site small{font-size:14px}

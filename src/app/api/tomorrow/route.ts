@@ -98,16 +98,19 @@ async function drafts(
   return { list, sites };
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const session = await requireSessionUser();
   if (!session.ok) return session.response;
   if (session.user.role !== "CONTRACTOR") return jsonError("Forbidden", 403);
   if(!await canDesign(session.user.id))return jsonError("Professional or AI Studio access required.",403);
+  const requested = new URL(req.url).searchParams.getAll("projectId");
+  if (requested.length > 1 || (requested.length && !requested[0].trim()))
+    return jsonError("Choose one project.",400);
   const owner = session.user.id,
     date = nextDay(new Date());
   try {
     const [{ list }, people] = await Promise.all([
-      drafts(prisma, owner, date),
+      drafts(prisma, owner, date, requested[0]),
       prisma.user.findMany({
         where: workspaceWorkers(owner),
         select: { id: true, name: true },
