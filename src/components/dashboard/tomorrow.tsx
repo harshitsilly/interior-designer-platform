@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiGet, apiPost } from "./api-client";
 import type { DayPlan, Proposal } from "@/lib/tomorrow";
@@ -15,6 +15,19 @@ export function Tomorrow({
 }) {
   const router = useRouter();
   const dialog = useRef<HTMLDialogElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const fromShortcut = () => {
+      if (window.location.hash !== "#plan-tomorrow" || !trigger.current) return;
+      // Consume once so refresh and subsequent choices cannot reopen a stale site.
+      const { pathname, search } = window.location;
+      window.history.replaceState(window.history.state, "", pathname + search);
+      if (!dialog.current?.open) trigger.current.click();
+    };
+    fromShortcut();
+    window.addEventListener("hashchange", fromShortcut);
+    return () => window.removeEventListener("hashchange", fromShortcut);
+  }, []);
   const [plan, setPlan] = useState<DayPlan | null>(null),
     [choice, selectSite] = useState("");
   const site = project?.id ?? choice;
@@ -24,6 +37,7 @@ export function Tomorrow({
   const [message, say] = useState("");
   const selected = selectedProject(plan?.sites, project?.id, choice);
   async function open() {
+    if (!dialog.current?.open) selectSite("");
     dialog.current?.showModal();
     if (project && project.status !== "ACTIVE") return;
     load(true);
@@ -106,7 +120,7 @@ export function Tomorrow({
   const ready = (i: Proposal) => i.kind === "stage" || i.kind === "continue";
   return (
     <>
-      <button className="cs-btn" disabled={loading} onClick={open}>
+      <button ref={trigger} className="cs-btn" disabled={loading} onClick={open}>
         Plan tomorrow
       </button>
       <dialog

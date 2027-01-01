@@ -325,7 +325,7 @@ export function ContractorShell({
       1,
     ],
     ["Invite a member", root + "/team" + param, "worker client team", 1],
-    ["Plan tomorrow", (flat ? base : root) + "#schedule", "schedule next day tomorrow कल"],
+    ["Plan tomorrow", (flat ? base : root) + "#plan-tomorrow", "schedule next day tomorrow कल"],
     ["Needs attention", root + "#attention", "issues pending decisions alerts"],
     [
       "Work orders & calendar",
@@ -467,6 +467,15 @@ export function ContractorShell({
     mode === "Switch flat" ||
     (mode === "Find anything" && !!term);
   const row = (label: string, url: string) => {
+    // A native fragment also fires hashchange on the current dashboard.
+    if (url.endsWith("#plan-tomorrow")) {
+      return (
+        <a key={label} href={url} onClick={close}>
+          {label}
+          <ChevronRight />
+        </a>
+      );
+    }
     const ext = url.includes("/floor-plan") || url.startsWith("/survey-demo");
     return url ? (
       <Link
