@@ -123,7 +123,7 @@ export function AskInterior() {
           aria-label="Ask Interior"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder={listening ? "Listening…" : "Ask Interior…"}
+          placeholder={listening ? "Listening…" : "Find a project or task…"}
         />
         <button
           type="button"
@@ -166,6 +166,7 @@ export function ProjectCards({
   filter?: boolean;
 }) {
   const [s, set] = useState("");
+  const [compact, setCompact] = useState(false);
   const list = items.filter((p) =>
     searchText(p.name + " " + p.detail + " " + p.status).includes(
       searchText(s),
@@ -174,7 +175,7 @@ export function ProjectCards({
   return (
     <>
       {filter && items.length > 0 && (
-        <label className="iw-search">
+        <div className="in-filter"><label className="iw-search">
           <Search size={19} />
           <input
             aria-label="Find a project"
@@ -182,7 +183,7 @@ export function ProjectCards({
             value={s}
             onChange={(e) => set(e.target.value)}
           />
-        </label>
+        </label><button type="button" aria-pressed={compact} onClick={()=>setCompact(!compact)}>{compact ? "Show cards" : "List view"}</button></div>
       )}
       {!list.length ? (
         <p>
@@ -191,7 +192,7 @@ export function ProjectCards({
             : "No current projects. Use Add to start a flat."}
         </p>
       ) : (
-        <div className="iw-cards">
+        <div className={compact ? "iw-cards in-compact" : "iw-cards"}>
           {list.map((p) => (
             <Link
               className="iw-card"
@@ -206,7 +207,7 @@ export function ProjectCards({
                     .reduce((n, c) => (31 * n + c.charCodeAt(0)) % 4, 0)
                 }
               >
-                <span>{p.status.replaceAll("_", " ").toLowerCase()}</span>
+                <span data-status={p.status}>{p.status.replaceAll("_", " ").toLowerCase()}</span>
               </div>
               <div>
                 <strong>{p.name}</strong>
@@ -218,7 +219,10 @@ export function ProjectCards({
                   )}
                 </span>
               </div>
-              <small>{p.detail}</small>
+              <small>{p.detail}</small>{compact && <small>{p.status.toLowerCase().replaceAll("_", " ")}</small>}
+              {p.progress != null && (
+                <progress aria-label="Latest reported progress" max={100} value={p.progress} />
+              )}
               <Pending />
             </Link>
           ))}
@@ -289,20 +293,20 @@ export function ContractorShell({
     flat ? base + "/" + local : root + "/" + global;
   const tools = [
     [
-      "New project",
+      "New flat",
       root + "/projects?create=1",
-      "flat society onboard नया घर",
+      "new project flat society onboard नया घर",
       1,
     ],
     [
       "New work order",
-      route("work-orders", "work-orders") + "?create=1",
+      flat ? base + "/work-orders?create=1" : "",
       "task assign labour काम",
       1,
     ],
     [
       "New estimate",
-      route("estimates", "estimates") + "?create=1",
+      flat ? base + "/estimates?create=1" : "",
       "quote boq quotation बजट",
       1,
     ],
@@ -324,7 +328,7 @@ export function ContractorShell({
       "received paid payment पैसे",
       1,
     ],
-    ["Invite a member", root + "/team" + param, "worker client team", 1],
+    ["Invite a member", flat ? root + "/team" + param : "", "worker client team", 1],
     ["Plan tomorrow", (flat ? base : root) + "#plan-tomorrow", "schedule next day tomorrow कल"],
     ["Needs attention", root + "#attention", "issues pending decisions alerts"],
     [
@@ -365,7 +369,7 @@ export function ContractorShell({
       root + "/money" + param,
       "costs revenue margin receipts money",
     ],
-    ["Client requests", root + "/improvement-requests", "changes feedback"],
+    ["Client requests", root + "/improvement-requests" + param, "changes feedback"],
     [
       "Team & invitations",
       root + "/team" + param,
@@ -412,13 +416,24 @@ export function ContractorShell({
           : mode === "Find anything" &&
             (!words.length || score(x[0] + " " + x[2])),
     )
+    .filter(x => projects.length || x[1])
     .sort((a, b) => score(b[0] + " " + b[2]) - score(a[0] + " " + a[2]));
+  function group(label:string) {
+    if (["Subscription", "Needs attention", "Assign workers", "New flat"].includes(label)) return "Workspace";
+    if (["Design Studio", "Inspect flat", "Materials", "Walkthrough"].includes(label)) return "Design";
+    if (["Invite a member", "Team & invitations", "Attendance", "Worker updates", "Client requests"].includes(label)) return "People";
+    if (/estimate|invoice|expense|receipt/i.test(label)) return "Money";
+    return "Site";
+  }
   const results = projects
     .filter((p) => !words.length || score(p.name))
     .sort((a, b) => score(b.name) - score(a.name));
   function switchTo(p: Flat) {
     const pid = encodeURIComponent(p.id),
       b = root + "/projects/" + pid;
+    if (mode === "Choose a project" && choice === "New estimate") return b + "/estimates?create=1";
+    if (mode === "Choose a project" && choice === "New work order") return b + "/work-orders?create=1";
+    if (mode === "Choose a project" && choice === "Invite a member") return root + "/team?projectId=" + pid;
     if (mode === "Choose a project")
       return choice === "Inspect flat"
         ? "/survey-demo.html?project=" + pid
@@ -435,7 +450,7 @@ export function ContractorShell({
               (choice === "Record client receipt" ? "&entry=receipt" : "") +
               "#add-entry";
     if (mode === "Switch flat") {
-      if (segment === "money" || segment === "team")
+      if (segment === "money" || segment === "team" || segment === "improvement-requests")
         return root + "/" + segment + "?projectId=" + pid;
       if (section) return b + "/" + section;
     }
@@ -447,7 +462,7 @@ export function ContractorShell({
         [
           ["Today", root, Sun],
           ["Projects", root + "/projects", FolderClosed],
-          ["Money", root + "/money", Wallet],
+          ["Money", root + "/money" + (current ? "?projectId=" + encodeURIComponent(current) : ""), Wallet],
         ] as const
       ).map(([title, url, Icon]) => (
         <Link
@@ -520,9 +535,9 @@ export function ContractorShell({
               >
                 <Search size={20} />
               </button>
-              <button className="iw-add" onClick={() => launch("Add")}>
+              <button aria-label="Add" className="iw-add" onClick={() => launch("Add")}>
                 <Plus size={17} />
-                Add
+                <span>Add</span>
               </button>
               <Link
                 className="iw-alert"
@@ -608,7 +623,7 @@ export function ContractorShell({
                         value={pick?.id || ""}
                         onChange={(e) => setFlat(e.target.value)}
                       >
-                        <option value="">All projects</option>
+                        <option value="">{mode === "Add" ? "Choose a project" : "All projects"}</option>
                         {projects.map((p) => (
                           <option value={p.id} key={p.id}>
                             {p.name}
@@ -627,9 +642,12 @@ export function ContractorShell({
                     <ChevronRight />
                   </Link>
                 ))}
-              {actions.map(([label, url]) => row(label, url))}
+              {mode === "Find anything" ? ["Site", "Design", "Money", "People", "Workspace"].flatMap(name=>{
+                const subset = actions.filter(([label])=>group(label)===name);
+                return subset.length ? [<h3 className="in-drawer-label" key={name}>{name}</h3>, ...subset.map(([label,url])=>row(label,url))] : [];
+              }) : actions.map(([label,url])=>row(label,url))}
               {mode === "Account" && (
-                <button onClick={() => signOut({ callbackUrl: "/" })}>
+                <button className="in-logout" onClick={() => signOut({ callbackUrl: "/" })}>
                   Sign out
                   <LogOut />
                 </button>
@@ -643,7 +661,7 @@ export function ContractorShell({
               )}
               {!projects.length &&
                 !actions.length &&
-                row("New project", root + "/projects?create=1")}
+                row("New flat", root + "/projects?create=1")}
             </div>
           </div>
         </dialog>

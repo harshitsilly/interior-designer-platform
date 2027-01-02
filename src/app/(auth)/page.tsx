@@ -21,7 +21,7 @@ export default async function AuthLandingPage({
     redirect(roleHomePath(session.user.role));
   }
   return (
-    <main className="grid min-h-screen bg-stone-50 text-emerald-950 md:grid-cols-[minmax(290px,0.8fr)_1.2fr]">
+    <main className="in-auth grid min-h-screen bg-stone-50 text-emerald-950 md:grid-cols-[minmax(290px,0.8fr)_1.2fr]">
       <aside className="flex flex-col justify-between gap-9 bg-emerald-950 px-6 py-8 text-white md:p-12">
         <StudioBrand />
         <div className="hidden max-w-md md:block md:pb-12">

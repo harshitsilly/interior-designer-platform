@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 type Society = { name: string; city: string; locality: string };
-export function SocietyField() {
+export function SocietyField({inspect=false}:{inspect?:boolean}) {
   const [bhk,setBhk]=useState("");
   const [value, setValue] = useState(""),
     [focused, setFocused] = useState(false),
@@ -109,7 +109,15 @@ export function SocietyField() {
         </div>
       )}
       <label>Flat configuration<select name="bhk" value={bhk} onFocus={()=>setFocused(false)} onChange={e=>setBhk(e.target.value)}><option value="">Choose BHK (optional)</option>{["1","2","3","4","5","Other"].map(n=><option key={n} value={n}>{n==="Other"?"Other / villa":n+" BHK"}</option>)}</select></label>
-      <small>{/irish pearl/i.test(value)&&bhk==="3"?"Irish Pearls 3 BHK · 1,590 sq ft reference available. Confirm the tower/variant in the next step.":"Next, choose a saved layout or upload your plan."}</small>
+      {inspect && /\birish pearls?\b/i.test(value) && bhk==="3" ?
+        <details className="in-layout" key={value}>
+          <summary>Preview layout · Towers A–B · 1,590 sq ft</summary>
+          <img src="/workspace/irish-ab.svg" width="280" height="270" alt="Irish Pearls reference. Three bedrooms, three bathrooms and four open balconies."/>
+          <p>Check the tower, entrance and balconies. This is a reference drawing. Verify measurements on site.</p>
+          <label><input type="checkbox" name="source" value="irish-ab-1590"/> Start the inspection with this layout</label>
+          <small>Leave unchecked to upload another plan at inspection.</small>
+        </details>
+        : inspect ? <small>Next, choose a matching saved layout or upload your own plan.</small> : null}
       {value.trim()&&bhk&&<a href={"https://www.google.com/search?q="+encodeURIComponent(value+" "+bhk+" BHK official builder floor plan brochure")} target="_blank" rel="noopener noreferrer">Find builder floor plan online ↗</a>}
     </div>
   );

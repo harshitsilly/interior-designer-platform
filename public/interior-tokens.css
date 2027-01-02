@@ -1,0 +1,68 @@
+:root {
+  --in-brand-50: #F4FBFA;
+  --in-brand-100: #E9F8F5;
+  --in-brand-200: #CBEFE8;
+  --in-brand-300: #A9E5DA;
+  --in-brand-400: #7FDBCA;
+  --in-brand-500: #53D1BB;
+  --in-brand-600: #32C6AC;
+  --in-brand-700: #29A992;
+  --in-brand-800: #208B78;
+  --in-brand-900: #197161;
+  --in-brand-950: #104E43;
+  --in-neutral-50: #F6F8F8;
+  --in-neutral-100: #EEF2F1;
+  --in-neutral-200: #D7E0DE;
+  --in-neutral-300: #BDCBC9;
+  --in-neutral-400: #9EB3AF;
+  --in-neutral-500: #7E9A95;
+  --in-neutral-600: #67837E;
+  --in-neutral-700: #556D68;
+  --in-neutral-800: #435652;
+  --in-neutral-900: #34423F;
+  --in-neutral-950: #1F2826;
+  --in-success: #12883E;
+  --in-warning: #B45309;
+  --in-error: #DC2626;
+  --in-info: #2563EB;
+  --in-color-background: #FFFFFF;
+  --in-color-surface: #F6F8F8;
+  --in-color-border: #D7E0DE;
+  --in-color-text: #34423F;
+  --in-color-text-muted: #617C77;
+  --in-color-primary: #104E43;
+  --in-color-on-primary: #FFFFFF;
+  --in-color-focus-ring: #104E43;
+  --in-space-1: 4px;
+  --in-space-2: 8px;
+  --in-space-3: 12px;
+  --in-space-4: 16px;
+  --in-space-5: 24px;
+  --in-space-6: 32px;
+  --in-space-7: 40px;
+  --in-space-8: 48px;
+  --in-space-9: 64px;
+  --in-radius-small: 6px;
+  --in-radius-medium: 10px;
+  --in-radius-large: 16px;
+  --in-radius-button: 10px;
+  --in-font-size-display: 49px;
+  --in-font-size-h1: 39px;
+  --in-font-size-h2: 31px;
+  --in-font-size-h3: 25px;
+  --in-font-size-h4: 20px;
+  --in-font-size-body: 16px;
+  --in-font-size-small: 13px;
+  --in-font-size-caption: 12px;
+  --in-shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+  --in-shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+  --in-shadow-lg: 0 12px 32px rgba(0,0,0,0.12);
+}
+:root {
+  --in-font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --in-control: 44px;
+  --in-input-border: #668970;
+  --in-secondary: var(--in-neutral-700);
+}
+@font-face {font-family:Inter;src:url('/workspace/inter-400.woff') format('woff');font-weight:400 500;font-display:swap}
+@font-face {font-family:Inter;src:url('/workspace/inter-700.woff') format('woff');font-weight:600 900;font-display:swap}

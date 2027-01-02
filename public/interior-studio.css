@@ -1,0 +1,16 @@
+/* Shared surfaces on the standalone inspection and drawing documents. */
+@media screen{
+ :root{--forest:var(--in-brand-950);--ink:var(--in-color-text);--line:var(--in-color-border);--muted:var(--in-secondary)}
+ body{font:400 16px/1.5 var(--in-font);background:var(--in-color-surface);color:var(--in-color-text)}
+ header{background-color:var(--in-brand-950)}
+ header a{display:inline-flex;align-items:center;min-height:44px}
+ :is(button,.upload,.back){min-height:44px;border-radius:var(--in-radius-button);font-family:inherit;font-weight:600}
+ :is(input:not([type=checkbox],[type=range],[type=color],[type=file],[type=radio]),select,textarea){min-height:44px;font:400 16px/1.4 var(--in-font);border:1px solid var(--in-input-border);border-radius:6px;max-width:100%}
+ :is(.primary,button.primary,button.active){background:var(--in-color-primary);color:white}
+ :is(.source,.capture-grid .source,dialog){border-radius:var(--in-radius-large)}
+ :is(input,button,a,select,textarea):focus-visible{outline:3px solid var(--in-color-focus-ring);outline-offset:2px;box-shadow:0 0 0 2px white}
+ .panel,.tools,.workspace{font-size:14px}
+ .workspace button{min-height:40px}
+ .workspace :is(input,select){min-width:0}
+ @media (pointer:coarse){.workspace button{min-height:44px}}
+}

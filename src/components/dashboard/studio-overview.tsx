@@ -33,7 +33,7 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
 
   const quota=await allowance;
   return (
-    <section className="cs-page">
+    <section className="cs-page in-studio-list">
       <header>
         <div>
           <h1>{diary ? "Choose a site diary" : "Design studio"}</h1>
@@ -44,10 +44,10 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
           </p>
         </div>
         {diary ? <Link className="cs-btn" href="/contractor/projects?create=1">
-          <Plus size={18} /> New project
+          <Plus size={18} /> New flat
         </Link> : <SiteAction kind="New project" inspect />}
       </header>
-      {!diary && <a className="cs-tour-example" href="/floor-plan.html?example=walk" target="_blank" rel="noopener">▶ Preview a furnished walkthrough <small>Sample · 3 rooms ↗</small></a>}
+      {!diary && <details className="in-help"><summary>Help &amp; example</summary><a className="cs-tour-example" href="/floor-plan.html?example=walk" target="_blank" rel="noopener">▶ Preview a furnished walkthrough <small>Sample · 3 rooms ↗</small></a></details>}
       {quota&&tier&&<details id="ai" className="cs-ai">
        <summary>{diary?quota.bill+" of "+tier.bill+" AI bill scans used":quota.layout+" of "+tier.layout+" AI design credits used"} this month</summary>
        <p>Only share authorised material. AI providers may retain inputs. <Link href="/contractor/subscription">Review plan and usage</Link></p>
@@ -77,7 +77,7 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                 </header>
                 {!diary && (
                   <p>
-                    {rooms > 0 ? rooms + (rooms === 1 ? " space" : " spaces") + " · Inspection saved" : saved
+                    {saved
                       ? "Plan v" +
                         version +
                         " · Saved " +
@@ -87,11 +87,11 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                           month: "short",
                           year: "numeric",
                         })
-                      : "Ready for inspection"}
+                      : rooms > 0 ? rooms + (rooms === 1 ? " space" : " spaces") + " · Inspection saved" : "Ready for inspection"}
                   </p>
                 )}
-                <div className="mt-4 flex flex-wrap items-center gap-4">
-                  {!diary && <a className="cs-btn" href={"/survey-demo.html?project="+encodeURIComponent(id)}>{rooms ? "Review inspection" : "Inspect flat"}</a>}
+                <div className="in-studio-actions">
+                  {!diary && <a className="in-review-survey" href={"/survey-demo.html?project="+encodeURIComponent(id)}>{rooms ? "Review inspection" : "Inspect flat"}</a>}
                   {diary ? (
                     <Link href={base + "/diary"} className="cs-btn">
                       <Camera size={18} /> Open diary
@@ -99,7 +99,7 @@ export async function StudioOverview({ diary = false }: { diary?: boolean }) {
                   ) : (
                     <Link href={base + "/floor-plan"} target="_blank" rel="noopener" className="cs-btn">
                       <DraftingCompass size={18} />{" "}
-                      {saved ? "Edit floor plan" : rooms ? "Furnish rooms ↗" : "Open planner ↗"}
+                      {saved ? "Resume design" : rooms ? "Furnish rooms ↗" : "Open planner ↗"}
                     </Link>
                   )}
                   {!diary && (!!saved || rooms>0) && <Link className="cs-tour-link" href={base+"/floor-plan?walk=1"} target="_blank" rel="noopener" aria-label={"Play walkthrough of "+name}>▶ Play walkthrough</Link>}

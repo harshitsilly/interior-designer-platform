@@ -137,7 +137,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
 }
 @media(max-width:760px) { .workspace #viewport{min-height:128px} .workspace .editor {min-height:calc(128px + 78px)} .workspace:has(#scene) .editor {min-height:calc(128px + 120px)} }
 </style>
-</head>
+<link rel="stylesheet" href="/interior-tokens.css"><link rel="stylesheet" href="/interior-studio.css"></head>
 <body>
 <header><a href="/contractor/studio" target="_top" class="brand" style="color:white;text-decoration:none">‹ Studio</a><div class="divider"></div><p id="breadcrumb">Projects / 4 BHK Noida / Kitchen</p><div class="top-actions"><button id="project-save" hidden>Save to project</button><button id="refresh-plan" hidden>Load saved version</button><button id="capture">AI layout</button><button id="handoff" class="accent">Design handoff</button></div></header>
 <main>
@@ -169,7 +169,7 @@ dialog:has(#walk) .dialog-head h2{font:600 17px system-ui;margin:0;color:white}
   </div>
 </main>
 <dialog id="modal"></dialog>
-<script src="/studio.js?tour=7"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
+<script src="/studio.js?tour=8"></script><script src="/interior-ai.js"></script><script src="/material-catalogue.js?v=1"></script><script>
 "use strict";
 const byId = id => document.getElementById(id);
 const catalogue = {

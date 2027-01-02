@@ -38,23 +38,24 @@ export function SiteCalendar({id}:{id:string}){
  <fieldset disabled={busy}>
  <div className="sc-actions">{["Calendar","Materials"].map(x=><button key={x} aria-pressed={mode===x} onClick={()=>choose(x)}>{x}</button>)}</div>
  {mode==="Calendar"?<>
+ <p className="in-context" aria-live="polite">{focus?label(focus)+" · "+(onDate(focus).map(x=>x.name).join(" + ")||"No planned work"):"Select a date for the day’s work."}</p>
+ <details className="in-settings"><summary>Edit schedule</summary>
  <div className="sc-actions"><label>Start <input type="date" value={p.start} onChange={e=>{if(/^20\d{2}-/.test(e.target.value)){change({start:e.target.value});monthTo("");focusOn("")}}}/></label>
  <label><input type="checkbox" checked={p.sundays} onChange={e=>change({sundays:e.target.checked})}/> Work Sundays</label></div>
- <p>Set days to 0 to skip a stage. A negative gap overlaps trades. Check drying times and society rules. Existing work orders keep their dates.</p>
+ <p>Set days to 0 to skip a stage. A negative gap overlaps trades. Check drying times and society rules. Existing work orders keep their dates.</p></details>
  <div className="sc-actions"><button aria-label="Previous month" onClick={()=>move(-1)}>‹</button><strong>{date.toLocaleString("en-IN",{month:"long",year:"numeric",timeZone:"UTC"})}</strong><button aria-label="Next month" onClick={()=>move(1)}>›</button></div>
  <div className="sc-month">{["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(x=><small key={x}>{x}</small>)}{Array.from({length},(_,n)=>{
  const d=current+"-"+String(n+1).padStart(2,"0"),stages=onDate(d);
  return <button key={d} style={n?{}:{gridColumn:((date.getUTCDay()+6)%7)+1}} data-work={!!stages.length} aria-pressed={focus===d} title={stages.map(x=>x.name).join(", ")} onClick={()=>focusOn(d)}>{n+1}<span>{stages[0]?.name}</span></button>
  })}</div>
- <p aria-live="polite">{focus?label(focus)+" · "+(onDate(focus).map(x=>x.name).join(" + ")||"No planned work"):"Select a date to see the work. Expand a stage below to adjust it."}</p>
- <div className="sc-list">{rows.map(r=><details key={r.i}><summary>{r.done?"✓ ":""}{r.name} <small>{label(r.from)}{r.days>1?" – "+label(r.to):""}</small></summary>
+ <details className="in-stages"><summary>Review all stages ({rows.length})</summary><div className="sc-list">{rows.map(r=><details key={r.i}><summary>{r.done?"✓ ":""}{r.name} <small>{label(r.from)}{r.days>1?" – "+label(r.to):""}</small></summary>
  <div className="sc-actions"><label>Stage<input maxLength={90} value={r.name} onChange={e=>update(r.i,{name:e.target.value})}/></label>
  <label>Work days<input type="number" min={0} max={180} value={r.days} onChange={e=>update(r.i,{days:Math.min(180,Math.max(0,Math.round(+e.target.value)))})}/></label>
  <label>Gap in days<input type="number" min={-90} max={180} defaultValue={r.gap} onBlur={e=>{const gap=Math.min(180,Math.max(-90,Math.round(+e.target.value)));e.target.value=String(gap);update(r.i,{gap})}}/></label>
  <label><input type="checkbox" checked={r.done} onChange={e=>update(r.i,{done:e.target.checked})}/> Done</label>
  {r.from&&!r.done&&<SiteAction key={r.name+r.from} kind="New work order" site={id} plannedDay={r.from} workTitle={r.name}/>}</div>
  </details>)}</div>
- <button disabled={p.steps.length>=50} onClick={()=>change({steps:[...p.steps,{name:"Additional work",days:1,done:false,gap:0}]})}>+ Add stage</button>
+ <button disabled={p.steps.length>=50} onClick={()=>change({steps:[...p.steps,{name:"Additional work",days:1,done:false,gap:0}]})}>+ Add stage</button></details>
  </>:<>
  <div className="sc-actions">{["Laminate","Paint","Wallpaper","Hardware","Tiles","Lighting","Other"].map(k=><button key={k} aria-pressed={k===kind} onClick={()=>{filter(k);select("")}}>{k}</button>)}</div>
  <div className="sc-brands">{sources.filter(b=>b.kind===kind).map(b=>{

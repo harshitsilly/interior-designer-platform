@@ -78,6 +78,13 @@ async function init(){
  setBusy(true);
  try{const r=await fetch("/api/projects?limit=100",{cache:"no-store"});if(r.ok){availableProjects=(await r.json()).data.items;for(const p of availableProjects){const opt=document.createElement("option");opt.value=p.id;opt.textContent=p.name;$("project").append(opt);}if(!availableProjects.some(p=>p.id===project))project="";$("project").value=project;}else report("project-status","Sign in as a contractor to analyse or save.");}catch{}
  try{await openProject();}finally{setBusy(false);autoPlan();}
+ const chosen=availableProjects.find(p=>p.id===project);
+ if(chosen && project===params.get("project") && params.get("layout")==="irish-ab-1590" && !draft &&
+   /\birish pearls?\b/i.test(String(chosen.description||"").split("\n")[0]) &&
+   String(chosen.description||"").split("\n").includes("Flat type: 3 BHK")){
+   irishReference();
+   history.replaceState(null,"",location.pathname+"?project="+encodeURIComponent(project));
+ }
 }
 $("project").onchange=()=>{if(busy)return;if(pending&&!confirm("Switch project? Your unsaved draft stays in this tab.")){$("project").value=project;return;}if(activeStream||activeRecorder?.state==="recording"){$("project").value=project;status("Stop recording before switching.");return}
  if((planBlob||videoBlob||audioBlob)&&!confirm("Clear attached media and switch projects?")){$("project").value=project;return}

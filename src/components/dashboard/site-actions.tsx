@@ -10,6 +10,7 @@ export function SiteAction({
   sites = [],
   people = [],
   site,
+  siteName,
   order,
   flagged = false,
   inspect = false,
@@ -28,6 +29,7 @@ export function SiteAction({
   sites?: Choice[];
   people?: Choice[];
   site?: string;
+  siteName?: string;
   order?: string;
   flagged?: boolean;
   inspect?: boolean;
@@ -64,17 +66,19 @@ export function SiteAction({
           >("/api/projects", {
             name: value("title") || [value("society").split(",")[0],value("unit"),value("bhk")&&value("bhk")+" BHK"].filter(Boolean).join(" · ").slice(0,140)||"New flat",
             description: [
-              value("society"),
+              value("society").slice(0,160),
               value("bhk")&&"Flat type: "+value("bhk")+" BHK",
               value("unit"),
               value("area") && value("area") + " sq ft",
+              value("source")==="irish-ab-1590" && "Layout selected: Irish Pearls A–B, 1,590 sq ft reference",
               value("description"),
             ]
               .filter(Boolean)
               .join("\n"),
             status: "PLANNING",
           });
-          const search=new URLSearchParams({project:p.id,society:value("society"),bhk:value("bhk")});
+          const search=new URLSearchParams({project:p.id});
+          if(value("source"))search.set("layout",value("source"));
           window.location.assign(p.canDesign?"/survey-demo.html?"+search.toString():"/contractor/projects/"+encodeURIComponent(p.id));
           return;
         }
@@ -130,12 +134,14 @@ export function SiteAction({
           }}
         >
           <h2>{label}</h2>
+          {siteName && <strong className="in-context">{siteName}</strong>}
           {kind === "New work order" &&
             !site &&
             (sites.length ? (
               <label>
                 Project
-                <select required name="site">
+                <select required name="site" defaultValue="">
+                  <option value="" disabled>Choose a project</option>
                   {sites.map((p) => (
                     <option value={p.id} key={p.id}>
                       {p.name}
@@ -151,7 +157,7 @@ export function SiteAction({
           {kind==="New work order" && <label>Work date (IST)<input name="planned" type="date" required={!!plannedDay} defaultValue={plannedDay}/></label>}
           {kind === "New project" && (
             <>
-              <SocietyField />
+              <SocietyField inspect={inspect} />
               <div className="cs-flat-pair">
               <label>
                 Tower, flat &amp; floor
@@ -201,13 +207,13 @@ export function SiteAction({
                 </select>
               </label>
             ) : (
-              <Link href="/contractor/team">
+              <Link href={site ? "/contractor/team?projectId="+encodeURIComponent(site) : "/contractor/team"}>
                 No workers available. Invite a team member
               </Link>
             ))}
           {kind === "Mark active" && (
             <p>
-              Make this project visible to workers with current assignments?
+              Activating this flat enables daily reports and planning suggestions. Assigned workers will see their work. You still approve each new task.
             </p>
           )}
           {kind === "Flag duplicate" && (

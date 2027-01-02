@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import {
@@ -1346,8 +1347,13 @@ export function ImprovementRequestsPage({
   canCreate: boolean;
   canEdit: boolean;
 }) {
+  const params = useSearchParams();
+  const scoped = usePathname().startsWith("/contractor/") ? params.get("projectId") || "" : "";
+  return <RequestList key={scoped} scoped={scoped} canCreate={canCreate} canEdit={canEdit} />;
+}
+function RequestList({scoped,canEdit,canCreate}:{scoped:string;canEdit:boolean;canCreate:boolean}) {
   const [status, setStatus] = useState("");
-  const query = useMemo(() => toQueryString({ status }), [status]);
+  const query = useMemo(() => toQueryString({ status, projectId: scoped }), [status, scoped]);
   const { data, loading, error } = useList<ImprovementRequest>(
     `/api/improvement-requests${query}`,
   );
@@ -1359,7 +1365,7 @@ export function ImprovementRequestsPage({
     error: projectsError,
   } = useList<Project>("/api/projects?limit=100");
 
-  const [projectId, setProjectId] = useState("");
+  const [projectId, setProjectId] = useState(scoped);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [mediaUrl, setMediaUrl] = useState("");
@@ -1393,7 +1399,7 @@ export function ImprovementRequestsPage({
   }
 
   async function updateRequest() {
-    throwIf(!editId.trim(), "Request ID is required");
+    throwIf(!data.some(row=>row.id===editId && (!scoped || row.projectId===scoped)), "Select a request from this list.");
 
     await apiPatch(`/api/improvement-requests/${editId}`, {
       title: title || undefined,
@@ -1413,9 +1419,10 @@ export function ImprovementRequestsPage({
   return (
     <div className="space-y-4">
       <SectionHeader
-        title="Improvement Requests"
+        title={scoped ? (projects.find(p=>p.id===scoped)?.name || "Selected flat") + " · Client requests" : "Improvement Requests"}
         description="Raise and track improvements with status and media."
       />
+      {scoped && <Link href="/contractor/improvement-requests">All project requests →</Link>}
       <Card>
         <CardContent className="space-y-4">
           {toast ? (
@@ -1441,12 +1448,12 @@ export function ImprovementRequestsPage({
                   <p className="text-sm text-red-600">{projectsError}</p>
                 ) : (
                   <Select
-                    value={projectId}
+                    disabled={!!scoped} value={projectId}
                     onChange={(e) => setProjectId(e.target.value)}
                     required
                   >
                     <option value="">Select Project</option>
-                    {projects.map((project) => (
+                    {projects.filter(p=>!scoped || p.id===scoped).map((project) => (
                       <option key={project.id} value={project.id}>
                         {project.name}
                       </option>
@@ -1483,18 +1490,20 @@ export function ImprovementRequestsPage({
                 </Select>
               </FormDialog>
             ) : null}
-            {canEdit ? (
+            {canEdit && data.length > 0 ? (
               <FormDialog
                 triggerLabel="Edit request"
                 title="Edit Improvement Request"
                 onSubmit={updateRequest}
               >
-                <Input
-                  placeholder="Request ID"
-                  value={editId}
-                  onChange={(e) => setEditId(e.target.value)}
-                  required
-                />
+                <Select aria-label="Request" required value={editId} onChange={e=>{
+                  const row=data.find(r=>r.id===e.target.value);
+                  setEditId(row?.id||"");setTitle(row?.title||"");setDescription(row?.description||"");
+                  setResponse(row?.response||"");setMediaUrl(row?.mediaUrl||"");setNewStatus(row?.status||"OPEN");
+                }}>
+                  <option value="">Select request</option>
+                  {data.map(row=><option key={row.id} value={row.id}>{row.title} · {row.id.slice(-6)}</option>)}
+                </Select>
                 <Input
                   placeholder="Title"
                   value={title}
@@ -1549,7 +1558,7 @@ export function ImprovementRequestsPage({
                 <p className="text-sm text-neutral-600 dark:text-neutral-400">
                   {row.description}
                 </p>
-                <p className="text-xs text-neutral-500">ID: {row.id}</p>
+                <p className="text-sm">{projects.find(p=>p.id===row.projectId)?.name} · {row.id.slice(-6)}</p>
               </div>
             ))}
           </div>

@@ -139,3 +139,13 @@ dialog::backdrop{background:#081c16a8}table{border-collapse:collapse;width:100%;
  .presentation .film-options button{min-height:32px;padding-block:4px}
 }
 #renderer-note{color:#fff;background:#102e27e6;font-size:11px;padding:6px 9px;border-radius:9px;max-width:54%}
+
+/* Shadow DOM inherits the shared tokens from the containing planner. */
+:host{--pine:var(--in-brand-950,#104e43);--line:var(--in-color-border,#d7e0de);font-family:var(--in-font,system-ui);background:var(--in-color-surface,#f6f8f8)}
+header{background:var(--pine)}
+header strong,aside h2{font:700 20px/1.3 var(--in-font,system-ui);letter-spacing:-.03em}
+:is(button,select,input){border-radius:var(--in-radius-button,10px)}
+aside :is(input:not([type=range],[type=color],[type=checkbox]),select),.tools select{border-color:var(--in-input-border,#668970);font-size:16px;border-radius:6px}
+:is(header,.tools,aside,.controls,.transport) :is(button,select):not([hidden]){min-height:44px}
+:is(button,select,input):focus-visible{outline:3px solid var(--pine);box-shadow:0 0 0 3px white;outline-offset:3px}
+@media(max-width:490px){.tools select{min-width:0;max-width:145px}.tools>*{flex-shrink:0}}

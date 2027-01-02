@@ -16,7 +16,7 @@ import {
 } from "@/lib/quote";
 import "./estimates.css";
 type Props = {
-  projects: Project[];
+  projects: (Project & { bedrooms?: string })[];
   initial: Quote[];
   owner: boolean;
   create?: boolean;
@@ -53,6 +53,9 @@ export function EstimateStudio({
   const [reason, setReason] = useState("");
   const [editor, setEditor] = useState<Line | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
+  const single = projects.length === 1 ? projects[0] : undefined;
+  const [templateProject, setTemplateProject] = useState(single?.id || "");
+  const selectedFlat = projects.find(p=>p.id===templateProject);
   const [mode, setMode] = useState("");
   useEffect(() => {
     if (create && owner && projects.length) {
@@ -243,7 +246,7 @@ export function EstimateStudio({
           <button
             className="accent"
             disabled={busy || dirty}
-            onClick={() => modal("New estimate")}
+            onClick={() => {setTemplateProject(single?.id || "");modal("New estimate")}}
           >
             + New estimate
           </button>
@@ -578,7 +581,8 @@ export function EstimateStudio({
             <>
               <label>
                 Project
-                <select name="projectId" required defaultValue={q?.projectId}>
+                <select name="projectId" required value={templateProject} onChange={e=>setTemplateProject(e.target.value)}>
+                  <option value="" disabled>Choose a project</option>
                   {projects.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
@@ -597,7 +601,7 @@ export function EstimateStudio({
               </label>
               <label>
                 Template
-                <select name="bedrooms" defaultValue="4">
+                <select name="bedrooms" key={templateProject} defaultValue={selectedFlat?.bedrooms || "0"}>
                   {[4, 3, 2, 0].map((n) => (
                     <option key={n} value={n}>
                       {n

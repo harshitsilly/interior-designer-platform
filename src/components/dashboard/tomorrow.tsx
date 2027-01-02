@@ -1,4 +1,5 @@
 "use client";
+import { CalendarPlus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiGet, apiPost } from "./api-client";
@@ -120,8 +121,8 @@ export function Tomorrow({
   const ready = (i: Proposal) => i.kind === "stage" || i.kind === "continue";
   return (
     <>
-      <button ref={trigger} className="cs-btn" disabled={loading} onClick={open}>
-        Plan tomorrow
+      <button ref={trigger} className="cs-btn in-plan" disabled={loading} onClick={open}>
+        <CalendarPlus size={18} aria-hidden /> Plan tomorrow
       </button>
       <dialog
         className="next-day"
@@ -158,9 +159,8 @@ export function Tomorrow({
         {project && project.status !== "ACTIVE" && (
           <>
             <p className="nd-warn">
-              This project is{" "}
-              {project.status.toLowerCase().replaceAll("_", " ")}. Automatic
-              planning is available only for active projects.
+              This project is in the{" "}
+              {project.status.toLowerCase().replaceAll("_", " ")} stage. Automatic planning starts when the project is active.
             </p>
             {["PLANNING", "ON_HOLD"].includes(project.status) && (
               <p>

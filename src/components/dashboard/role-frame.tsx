@@ -18,7 +18,7 @@ export function RoleFrame({ role, children }: RoleFrameProps) {
   }
 
   return (
-    <main className="min-h-screen bg-neutral-50 p-4 dark:bg-neutral-950 md:p-6">
+    <main className="in-client min-h-screen bg-neutral-50 p-4 dark:bg-neutral-950 md:p-6">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-4 md:flex-row md:gap-6">
         <details className="md:hidden">
           <summary className="cursor-pointer p-2 font-medium">Menu</summary>

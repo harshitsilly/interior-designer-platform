@@ -23,7 +23,7 @@ export async function QuotePage({
       where: owner
         ? { contractorId: user.id, id: projectId }
         : { clientUserId: user.id },
-      select: { id: true, name: true, status: true },
+      select: { id: true, name: true, status: true, description: true },
       orderBy: { name: "asc" },
     }),
     prisma.estimate.findMany({
@@ -37,7 +37,9 @@ export async function QuotePage({
     <EstimateStudio
       owner={owner}
       create={create}
-      projects={projects}
+      projects={projects.map(({id,name,description})=>({
+        id,name, bedrooms: owner ? (/(?:^Flat type:\s*)([234])\s*BHK\b/im.exec(description||"") || /\b([234])\s*BHK\b/i.exec(name))?.[1] : undefined
+      }))}
       key={quote || projectId}
       initial={rows
         .sort((a, b) => Number(b.id === quote) - Number(a.id === quote))

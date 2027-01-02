@@ -156,6 +156,7 @@ export default async function Money({
   const today = indiaDay(new Date());
   const posted = q.bill && rows.some((r) => r.bill === q.bill && !r.voided);
   const bill = posted ? "" : q.bill || "";
+  const receipt = !bill && q.entry==="receipt";
   const base = "/contractor/projects/" + encodeURIComponent(id);
   return (
     <div className="ledger">
@@ -188,28 +189,32 @@ export default async function Money({
         </div>
         <div>
           Client receipts<strong>{cash(received)}</strong>
-          {received > value ? "Above approved by " : "Uncollected "}
+          <a href="#history">View receipts ↓</a> · {received > value ? "Above approved by " : "Uncollected "}
           {cash(Math.abs(value - received))}
         </div>
       </section>
       <p>
-        Projected profit uses approved estimates less costs entered so far.
+        Projected profit is approved work minus recorded expenses. Cash balance is receipts minus expenses.
         Include remaining costs for a full forecast. Record receipts here
         separately, even for paid invoices. Entries do not update invoice
         status.
       </p>
       <div className="books">
         <article id="add-entry" style={{scrollMarginTop:16}}>
-          <h2>{bill ? "Review diary bill" : "Add entry"}</h2>
+          <h2>{bill ? "Review diary bill" : receipt ? "Money received" : "Add expense"}</h2>
+          {!bill && <div className="in-entry">
+            <Link aria-current={!receipt?"page":undefined} href={url(id)+"#add-entry"}>Expense</Link>
+            <Link aria-current={receipt?"page":undefined} href={url(id)+"&entry=receipt#add-entry"}>Money received</Link>
+          </div>}
           <p>Project · <strong>{project.name}</strong></p>
           <form key={randomUUID()} action={save.bind(null, id)}>
             <input type="hidden" name="id" value={randomUUID()} />
             <input type="hidden" name="bill" value={bill} />
             <label>
               Category
-              <select name="category" defaultValue={!bill&&q.entry==="receipt"?"Client receipt":"Materials"}>
+              <select name="category" defaultValue={receipt?"Client receipt":"Materials"}>
                 {categories
-                  .filter((c) => !bill || c !== "Client receipt")
+                  .filter((c) => receipt ? c === "Client receipt" : c !== "Client receipt")
                   .map((c) => (
                     <option key={c}>{c}</option>
                   ))}
@@ -251,8 +256,8 @@ export default async function Money({
                 defaultValue={bill ? "Diary bill" : ""}
               />
             </label>
-            <button>Save entry</button>
-            <Link href={base + "/diary"}>Open site diary →</Link>
+            <button>{receipt ? "Save receipt" : "Save expense"}</button>
+            {receipt ? <Link href={base + "/payments"}>View invoices and payments →</Link> : <Link href={base + "/diary"}>Scan a bill in the diary →</Link>}
           </form>
         </article>
         <article id="history">

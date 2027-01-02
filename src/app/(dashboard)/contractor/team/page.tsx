@@ -21,10 +21,9 @@ export default async function Team({
 }) {
   const { user } = await requireDashboardSession(["CONTRACTOR"]);
   const person = { select: { name: true, email: true } };
-  const [{ error, success, token, projectId,role }, projects] = await Promise.all([
-    searchParams,
-    prisma.project.findMany({
-      where: { contractorId: user.id },
+  const { error, success, token, projectId, role } = await searchParams;
+  const projects = await prisma.project.findMany({
+      where: { contractorId: user.id, ...(projectId ? { id: projectId } : {}) },
       orderBy: { name: "asc" },
       select: {
         id: true,
@@ -32,12 +31,12 @@ export default async function Team({
         clientUser: person,
         members: { select: { role: true, user: person } },
       },
-    }),
-  ]);
+    });
   return (
-    <section className="mx-auto max-w-5xl space-y-5 pb-10">
+    <section className="in-team mx-auto max-w-5xl space-y-5 pb-10">
       <header>
-        <h1 className="font-serif text-3xl">Project team</h1>
+        <h1 className="font-serif text-3xl">{projectId && projects[0] ? projects[0].name : "Project team"}</h1>
+        {projectId && <Link href="/contractor/team">All project teams →</Link>}
         <p className="mt-1 text-stone-600">
           Invite clients and workers to a specific project. Workers are
           unlimited.
@@ -45,7 +44,7 @@ export default async function Team({
       </header>
       <Notice error={error} success={success} />
       {token && <InviteLink key={token} token={token} />}
-      {projects.length === 0 ? (
+      {projectId && !projects.length ? <p role="status">This project is unavailable. Choose another flat.</p> : projects.length === 0 ? (
         <Link
           className="inline-block rounded-xl bg-emerald-900 px-5 py-3 text-white"
           href="/contractor/projects?create=1"

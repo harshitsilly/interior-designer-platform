@@ -7,6 +7,7 @@ import { workspaceWorkers } from "@/app/api/_utils";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
+  UserRoundPlus, TriangleAlert, MessageSquareText, Clock3, ReceiptText,
   Wallet,
   CalendarDays,
   Camera,
@@ -253,8 +254,16 @@ export async function ContractorDashboardPage({
           },
         })
       : [];
-  const task = (title: string, detail: string, url: string, key: string) => (
+  const task = (title: string, detail: string, url: string, key: string) => {
+    const Icon = title === "Assign labour" ? UserRoundPlus
+      : title === "Review change request" ? MessageSquareText
+      : title === "Overdue invoice" ? ReceiptText
+      : title === "Site update due" ? Clock3 : TriangleAlert;
+    return (
     <Link className="cs-task" key={key} href={url}>
+      <i className={Icon === TriangleAlert || Icon === ReceiptText ? "in-flag" : "in-note"}>
+        <Icon size={20} aria-hidden />
+      </i>
       <span>
         <b>{title}</b>
         <small>{detail}</small>
@@ -262,6 +271,7 @@ export async function ContractorDashboardPage({
       <ChevronRight size={18} />
     </Link>
   );
+  };
   const tasks = [
     ...issueList.map((x, i) =>
       task(
@@ -372,7 +382,7 @@ export async function ContractorDashboardPage({
   );
   if (view === "projects")
     return (
-      <div className="cs-page">
+      <div className="cs-page in-projects">
         <header>
           <h1>Projects</h1>
           <SiteAction kind="New project" inspect={design} auto={create} />
@@ -396,6 +406,7 @@ export async function ContractorDashboardPage({
             kind="New work order"
             sites={sites}
             site={one?.id}
+            siteName={one?.name}
             auto={create}
           />
         </header>
@@ -432,7 +443,7 @@ export async function ContractorDashboardPage({
                   {!w.progressUpdates.length && (
                     <SiteAction
                       kind="Assign labour"
-                      site={p.id}
+                      site={p.id} siteName={p.name}
                       order={w.id}
                       people={people.filter(
                         (t) => !team.some((a) => a.laborUserId === t.id),
@@ -441,7 +452,7 @@ export async function ContractorDashboardPage({
                   )}
                   <SiteAction
                     kind="Flag duplicate"
-                    site={p.id}
+                    site={p.id} siteName={p.name}
                     order={w.id}
                     flagged={!!w.progressUpdates.length}
                   />
@@ -485,7 +496,7 @@ export async function ContractorDashboardPage({
                   ) : p.status === "ACTIVE" ? (
                     <SiteAction
                       kind="Check in"
-                      site={p.id}
+                      site={p.id} siteName={p.name}
                       people={[{ id, name }]}
                     />
                   ) : (
@@ -618,7 +629,7 @@ export async function ContractorDashboardPage({
       .split("")
       .reduce((n, c) => (31 * n + c.charCodeAt(0)) % 4, 0);
     return (
-      <div className="iw-page">
+      <div className="iw-page in-flat">
         <div className="iw-trail">
           <Link href="/contractor/projects">← Projects</Link>
           <SwitchFlat />
@@ -630,10 +641,13 @@ export async function ContractorDashboardPage({
               {[facts(one), one.clientUser?.name].filter(Boolean).join(" · ")}
             </p>
           </div>
+          <div className="in-project-actions" data-stage={one.status}>
+          {planner}
           <Link className="iw-pill" href={invite + "&role=client"}>
             {one.clientUserId ? "Client access" : "Invite client"}
             <ArrowUpRight size={16} />
           </Link>
+          </div>
         </div>
         <section className="iw-feature">
           <div className={"iw-photo iw-img" + theme}>
@@ -646,7 +660,7 @@ export async function ContractorDashboardPage({
           </div>
           <div className="iw-info">
             <div className="iw-line">
-              <span className="iw-tag">
+              <span className="iw-tag" data-status={one.status}>
                 {one.status.replaceAll("_", " ").toLowerCase()}
               </span>
               {progress != null && <small>Last reported · {progress}%</small>}
@@ -690,7 +704,7 @@ export async function ContractorDashboardPage({
                   </Link>
                   <a href={"/survey-demo.html?project=" + pid}>
                     <Camera />
-                    Inspection
+                    {one.status === "PLANNING" ? "Review survey" : "Inspection"}
                   </a>
                 </>
               ) : (
@@ -705,12 +719,11 @@ export async function ContractorDashboardPage({
           <section className="iw-panel" id="schedule">
             <div className="iw-line">
               <h2>Site work</h2>
-              {planner}
             </div>
             {["PLANNING", "ON_HOLD"].includes(one.status) && (
               <div className="iw-line">
-                <p>Activate for daily reporting</p>
-                <SiteAction kind="Mark active" site={one.id} />
+                <p>Check the survey and schedule before activating this site.</p>
+                <SiteAction kind="Mark active" siteName={one.name} site={one.id} />
               </div>
             )}
             {row(
@@ -739,7 +752,7 @@ export async function ContractorDashboardPage({
             )}
             {row(
               MessageSquare,
-              "/contractor/improvement-requests",
+              "/contractor/improvement-requests?projectId=" + pid,
               "Client requests",
               one.improvementRequests.length + " open for this flat",
             )}
@@ -826,7 +839,7 @@ export async function ContractorDashboardPage({
   ];
   const workRow = ({ p, w, planned, team }: (typeof scheduled)[number]) => (
     <Link key={w.id} className="iw-job" href={link(p, "work-orders")}>
-      <b>
+      <b className="in-when">
         {!planned
           ? "Ongoing"
           : planned === day
@@ -855,7 +868,7 @@ export async function ContractorDashboardPage({
   const tiles = [
     ["work-orders", ClipboardList, open.length, "Open work orders"],
     ["attendance", Users, here.size + " / " + workforce.size, "Attendance"],
-    ["estimates", FileText, waiting.length, "Awaiting approval"],
+    ["estimates", FileText, waiting.length, "Estimates pending"],
     [
       "invoices",
       Wallet,
@@ -864,7 +877,7 @@ export async function ContractorDashboardPage({
     ],
   ] as const;
   return (
-    <div className="iw-page">
+    <div className="iw-page in-today">
       <section className="iw-welcome">
         <b>
           <CalendarDays size={16} />
@@ -881,8 +894,10 @@ export async function ContractorDashboardPage({
           {first ? ", " + first : ""}
         </h1>
         <p>
-          {live.length} current {live.length === 1 ? "project" : "projects"} ·{" "}
-          {here.size} checked in · {tasks.length + past.length} items to review
+          {live.length ? (
+            <>{tasks.length + past.length || "No"} {tasks.length + past.length === 1 ? "item" : "items"} to review across{" "}
+            {live.length} {live.length === 1 ? "project" : "projects"}</>
+          ) : "Add your first flat to start planning."}
         </p>
         <AskInterior />
       </section>

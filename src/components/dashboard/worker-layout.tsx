@@ -18,7 +18,7 @@ export function WorkerLayout({ children }: WorkerLayoutProps) {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-gray-50">
+    <div lang={language} className="in-worker flex min-h-screen flex-col bg-gray-50">
       {/* Header */}
       <header className="sticky top-0 z-50 border-b border-gray-200 bg-white px-4 py-3 shadow-sm">
         <div className="flex items-center justify-between gap-2">

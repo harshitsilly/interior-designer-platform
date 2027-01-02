@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./interior.css";
 
 export const metadata: Metadata = {
   title: "Interior Designer Platform",
@@ -14,7 +15,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body suppressHydrationWarning className="antialiased">
+      <head><link rel="stylesheet" href="/interior-tokens.css" /></head>
+      <body suppressHydrationWarning className="antialiased interior-app">
         {children}
       </body>
     </html>
